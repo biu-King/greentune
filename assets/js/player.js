@@ -73,8 +73,16 @@
       });
     },
 
+    autoNext: true,     // 播完自动切下一首（可在个人中心关闭）
+
     on: function (evt, fn) {
       (this.listeners[evt] = this.listeners[evt] || []).push(fn);
+      return this;
+    },
+    off: function (evt, fn) {
+      var l = this.listeners[evt] || [];
+      var i = l.indexOf(fn);
+      if (i >= 0) l.splice(i, 1);
       return this;
     },
     emit: function (evt) {
@@ -187,6 +195,11 @@
 
     onFinished: function () {
       if (this.mode === 1) { this.load(this.index, true); return; }
+      if (!this.autoNext) {
+        this.ws.pause();
+        this.emit('state', 'paused');
+        return;
+      }
       this.next(false);
     },
 

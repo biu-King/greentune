@@ -201,32 +201,83 @@
     });
   }
 
+  /* 搜索: 歌手 / 专辑 (用于搜索类型 Tab)
+   * 中文艺名在 iTunes entity=artist 常无结果，先做别名扩展，
+   * 仍为空则从歌曲搜索结果聚合歌手兜底。 */
+  function itunesArtistSearch(term, limit) {
+    var terms = expandTerm(term);
+    var jobs = terms.map(function (t) {
+      return fetchJSON(ITUNES + encodeURIComponent(t) + '&entity=artist&limit=' + (limit || 20))
+        .then(function (res) { return res.results || []; })
+        .catch(function () { return []; });
+    });
+    return Promise.all(jobs).then(function (lists) {
+      var seen = Object.create(null);
+      var out = [];
+      lists.forEach(function (list) {
+        list.forEach(function (r) {
+          if (!r.artistId || seen[r.artistId]) return;
+          seen[r.artistId] = 1;
+          out.push({
+            id: 'ar_' + r.artistId,
+            name: r.artistName,
+            genre: r.primaryGenreName || '歌手',
+            art: (r.artworkUrl100 || '').replace('100x100', '400x400'),
+            artistId: r.artistId
+          });
+        });
+      });
+      if (out.length) return out;
+      // 兜底: 聚合歌曲结果中的歌手
+      return itunesSearch(term, 30).then(function (songs) {
+        var s2 = Object.create(null);
+        songs.forEach(function (t) {
+          if (!t.artistId || s2[t.artistId]) return;
+          s2[t.artistId] = 1;
+          out.push({ id: 'ar_' + t.artistId, name: t.artist, genre: t.genre || '歌手', art: t.art, artistId: t.artistId });
+        });
+        return out.slice(0, limit || 20);
+      });
+    });
+  }
+
+  function itunesAlbumSearch(term, limit) {
+    return fetchJSON(ITUNES + encodeURIComponent(term) + '&entity=album&limit=' + (limit || 20))
+      .then(function (res) {
+        return (res.results || []).filter(function (r) { return r.wrapperType === 'collection'; })
+          .map(mapAlbum);
+      }).catch(function () { return []; });
+  }
+
   /* ---------------- Audius (开源平台, 完整长度音频) ---------------- */
+
+  function mapAudius(t) {
+    var art = t.artwork || {};
+    return {
+      id: 'au_' + t.id,
+      source: 'audius',
+      title: t.title,
+      artist: (t.user && t.user.name) || '未知艺术家',
+      album: t.genre || '开源曲库',
+      genre: t.genre || '开源',
+      duration: Math.round(t.duration || 0),
+      year: (t.release_date ? parseInt(String(t.release_date).slice(0, 4), 10) : 0),
+      art: art['480x480'] || art['150x150'] || '',
+      artLarge: art['1000x1000'] || art['480x480'] || '',
+      src: (t.stream && t.stream.url) || '',
+      preview: false,
+      plays: t.play_count || 0,
+      likes: t.like_count || 0,
+      audiusId: t.id
+    };
+  }
 
   function audiusTracks(query, limit) {
     var url = AUDIUS + 'tracks/search?query=' + encodeURIComponent(query) +
       '&app_name=' + APP_NAME;
     return fetchJSON(url).then(function (res) {
-      return (res.data || []).slice(0, limit || 30).map(function (t) {
-        var art = t.artwork || {};
-        return {
-          id: 'au_' + t.id,
-          source: 'audius',
-          title: t.title,
-          artist: (t.user && t.user.name) || '未知艺术家',
-          album: t.genre || '开源曲库',
-          genre: t.genre || '开源',
-          duration: Math.round(t.duration || 0),
-          year: (t.release_date ? parseInt(String(t.release_date).slice(0, 4), 10) : 0),
-          art: art['480x480'] || art['150x150'] || '',
-          artLarge: art['1000x1000'] || art['480x480'] || '',
-          src: (t.stream && t.stream.url) || '',
-          preview: false,
-          plays: t.play_count || 0,
-          likes: t.like_count || 0,
-          audiusId: t.id
-        };
-      }).filter(function (t) { return t.src; });
+      return (res.data || []).slice(0, limit || 30).map(mapAudius)
+        .filter(function (t) { return t.src; });
     });
   }
 
@@ -254,6 +305,27 @@
         };
       }).filter(function (t) { return t.src; });
     });
+  }
+
+  /* 按曲目 id 还原元数据（刷新后恢复播放队列用） */
+  function resolveTrack(id) {
+    if (id.indexOf('it_') === 0) {
+      return fetchJSON('https://itunes.apple.com/lookup?id=' + id.slice(3)).then(function (res) {
+        var r = (res.results || []).filter(function (x) { return x.wrapperType === 'track' && x.previewUrl; })[0];
+        return r ? mapITunesResult(r) : null;
+      });
+    }
+    if (id.indexOf('au_') === 0) {
+      return fetchJSON(AUDIUS + 'tracks/' + id.slice(3) + '?app_name=' + APP_NAME).then(function (res) {
+        var t = (res.data || [])[0];
+        return t ? mapAudius(t) : null;
+      });
+    }
+    if (id.indexOf('lc') === 0) {
+      var lt = (window.GT.Local.tracks() || []).filter(function (t) { return t.id === id; })[0];
+      return Promise.resolve(lt || null);
+    }
+    return Promise.resolve(null);
   }
 
   /* ---------------- LRCLIB 歌词 ---------------- */
@@ -362,13 +434,16 @@
       if (!rec) return null;
       var tl = window.GT.Lyrics.fromLRCLIB(rec);
       if (!tl) return null;
+      var translation = rec.translationLyrics ?
+        window.GT.Lyrics.parseLRC(rec.translationLyrics) : null;
       return {
         timeline: tl,
         plain: rec.plainLyrics || '',
         synced: !!(rec.syncedLyrics),
         wordSync: !!rec.hasWordSync,
         provider: 'LRCLIB',
-        id: rec.id
+        id: rec.id,
+        translation: translation && translation.length ? translation : null
       };
     });
   }
@@ -380,7 +455,10 @@
     itunesAlbumTracks: itunesAlbumTracks,
     itunesArtist: itunesArtist,
     itunesArtistByName: itunesArtistByName,
+    itunesArtistSearch: itunesArtistSearch,
+    itunesAlbumSearch: itunesAlbumSearch,
     audiusTracks: audiusTracks,
+    resolveTrack: resolveTrack,
     audiusTrending: audiusTrending,
     fetchLyrics: fetchLyrics
   };

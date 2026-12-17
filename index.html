@@ -6,9 +6,14 @@
 <title>绿音音乐 GreenTune — 发现好音乐，听见每一句歌词</title>
 <meta name="description" content="绿音音乐 — 接入 iTunes 官方音乐库、Audius 开源曲库与 LRCLIB 逐字歌词的在线音乐网站。真实歌手、真实专辑、歌词与播放进度逐句对齐。">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
+
+<canvas id="fxCanvas" aria-hidden="true"></canvas>
 
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
 <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a2 2 0 0 0-1-1h-4a2 2 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
@@ -71,6 +76,15 @@
       <svg class="search__icon" aria-hidden="true"><use href="#i-search"></use></svg>
       <input id="searchInput" type="search" placeholder="搜索歌曲、歌手、专辑" autocomplete="off" aria-label="搜索歌曲、歌手、专辑">
       <button id="searchClear" class="search__clear" type="button" hidden aria-label="清空搜索">×</button>
+      <div class="search-panel" id="searchPanel" hidden>
+        <div class="sp-tabs" role="tablist">
+          <button class="sp-tab is-active" type="button" data-stype="song">单曲</button>
+          <button class="sp-tab" type="button" data-stype="artist">歌手</button>
+          <button class="sp-tab" type="button" data-stype="album">专辑</button>
+        </div>
+        <div class="sp-block" id="spHistory"></div>
+        <div class="sp-block" id="spHot"></div>
+      </div>
     </div>
   </div>
 
@@ -82,8 +96,9 @@
     <button class="icon-btn" type="button" title="皮肤" aria-label="皮肤">
       <svg aria-hidden="true"><use href="#i-palette"></use></svg>
     </button>
-    <button class="btn btn--ghost" type="button">登录</button>
-    <button class="btn btn--solid" type="button">注册</button>
+    <button class="btn btn--neon" type="button" id="vipBtn">VIP</button>
+    <button class="btn btn--ghost" type="button" id="loginBtn">登录</button>
+    <button class="user-chip" type="button" id="userChip" hidden aria-label="个人中心"><span class="user-chip__avatar" id="userAvatar">音</span><span class="user-chip__name" id="userName"></span></button>
   </div>
 </header>
 
@@ -101,6 +116,8 @@
       <p class="sidebar__label">我的音乐</p>
       <a class="side-item" href="#fav" data-view="fav"><svg aria-hidden="true"><use href="#i-heart"></use></svg><span>我喜欢</span></a>
       <a class="side-item" href="#history" data-view="history"><svg aria-hidden="true"><use href="#i-clock"></use></svg><span>最近播放</span></a>
+      <a class="side-item" href="#follow" data-view="follow"><svg aria-hidden="true"><use href="#i-mic"></use></svg><span>我的关注</span></a>
+      <a class="side-item" href="#me" data-view="me"><svg aria-hidden="true"><use href="#i-user"></use></svg><span>个人中心</span></a>
       <a class="side-item" href="#opensource" data-view="home"><svg aria-hidden="true"><use href="#i-download"></use></svg><span>本地下载</span></a>
     </div>
   </aside>
@@ -193,6 +210,41 @@
       <div class="mini-list" id="historyList"></div>
     </section>
 
+    <section class="section" id="followView" hidden>
+      <div class="section__head"><h2 class="section__title">我的关注</h2><span class="section__hint">点击歌手查看艺人页</span></div>
+      <div class="album-row" id="followList"></div>
+    </section>
+
+    <section class="section" id="meView" hidden>
+      <div class="me-card">
+        <div class="me-card__avatar" id="meAvatar">音</div>
+        <div class="me-card__meta">
+          <h2 class="me-card__name" id="meName">未登录</h2>
+          <p class="me-card__sub" id="meSub">登录后可收藏、评论与关注歌手（本地演示账号）</p>
+        </div>
+        <button class="btn btn--neon" type="button" id="meLoginBtn">登录 / 注册</button>
+      </div>
+      <div class="me-stats">
+        <div class="mstat"><b id="statFav">0</b><span>收藏歌曲</span></div>
+        <div class="mstat"><b id="statHis">0</b><span>播放记录</span></div>
+        <div class="mstat"><b id="statFollow">0</b><span>关注歌手</span></div>
+        <div class="mstat"><b id="statVip">免费版</b><span>会员等级</span></div>
+      </div>
+      <div class="me-settings">
+        <h3 class="section__title" style="font-size:16px">偏好设置</h3>
+        <label class="set-row"><span>自动播放下一首</span><input type="checkbox" id="setAutoNext" checked></label>
+        <div class="set-row"><span>主题色</span>
+          <div class="swatches">
+            <button class="swatch is-active" type="button" data-accent="green" style="--sw:#31c27c" aria-label="春绿"></button>
+            <button class="swatch" type="button" data-accent="cyan" style="--sw:#38e1ff" aria-label="电青"></button>
+            <button class="swatch" type="button" data-accent="violet" style="--sw:#a06bff" aria-label="霓虹紫"></button>
+            <button class="swatch" type="button" data-accent="amber" style="--sw:#ffb347" aria-label="琥珀"></button>
+          </div>
+        </div>
+        <button class="btn btn--ghost" type="button" id="logoutBtn" hidden>退出登录</button>
+      </div>
+    </section>
+
     <footer class="foot">
       <p>绿音音乐 GreenTune · 音乐数据来自 iTunes 与 Audius 开放接口 · 歌词来自 LRCLIB (词级同步)</p>
       <p class="foot__tech">WaveSurfer.js · Howler.js · SortableJS · Lucide Icons · iTunes Search API · Audius API · LRCLIB</p>
@@ -244,6 +296,63 @@
 </div>
 <div class="scrim" id="scrim3" hidden></div>
 
+<!-- 评论弹窗 -->
+<div class="modal modal--comment" id="commentModal" hidden role="dialog" aria-modal="true" aria-label="歌曲评论">
+  <div class="modal__head">
+    <div class="modal__cover" id="cmCover"></div>
+    <div class="modal__meta"><h3 id="cmTitle"></h3><p id="cmArtist"></p></div>
+    <button class="icon-btn" id="cmClose" type="button" aria-label="关闭"><svg aria-hidden="true"><use href="#i-x"></use></svg></button>
+  </div>
+  <div class="modal__body">
+    <div class="cm-input">
+      <textarea id="cmText" maxlength="140" rows="2" placeholder="说点什么…"></textarea>
+      <button class="btn btn--neon" type="button" id="cmSend">发布</button>
+    </div>
+    <div class="cm-list" id="cmList"></div>
+  </div>
+</div>
+<div class="scrim" id="scrim4" hidden></div>
+
+<!-- 登录弹窗 -->
+<div class="modal modal--login" id="loginModal" hidden role="dialog" aria-modal="true" aria-label="登录">
+  <div class="modal__head">
+    <div class="modal__meta"><h3>登录绿音</h3><p>本地演示账号 · 数据仅存于你的浏览器</p></div>
+    <button class="icon-btn" id="loginClose" type="button" aria-label="关闭"><svg aria-hidden="true"><use href="#i-x"></use></svg></button>
+  </div>
+  <div class="modal__body">
+    <label class="login-field"><span>昵称</span><input id="loginNick" maxlength="16" placeholder="给你的音乐人格起个名字"></label>
+    <label class="login-field"><span>邮箱</span><input id="loginMail" type="email" placeholder="you@example.com"></label>
+    <div class="login-actions">
+      <button class="btn btn--neon" type="button" id="loginGo">进入绿音</button>
+      <button class="btn btn--ghost" type="button" id="loginCancel">暂不登录</button>
+    </div>
+  </div>
+</div>
+<div class="scrim" id="scrim5" hidden></div>
+
+<!-- VIP 弹窗 -->
+<div class="modal modal--vip" id="vipModal" hidden role="dialog" aria-modal="true" aria-label="会员中心">
+  <div class="modal__head">
+    <div class="modal__meta"><h3>绿音 VIP</h3><p>演示版 · 不产生真实扣费</p></div>
+    <button class="icon-btn" id="vipClose" type="button" aria-label="关闭"><svg aria-hidden="true"><use href="#i-x"></use></svg></button>
+  </div>
+  <div class="modal__body">
+    <table class="vip-table">
+      <tr><th>权益</th><th>免费</th><th>VIP</th></tr>
+      <tr><td>整曲试听片段</td><td class="ok">✓</td><td class="ok">✓</td></tr>
+      <tr><td>逐字歌词 / 翻译对照</td><td class="ok">✓</td><td class="ok">✓</td></tr>
+      <tr><td>320k 高品质标识</td><td>—</td><td class="ok">✓</td></tr>
+      <tr><td>无损 FLAC 标识解锁</td><td>—</td><td class="ok">✓</td></tr>
+      <tr><td>沉浸模式动态主题</td><td class="ok">✓</td><td class="ok">✓</td></tr>
+    </table>
+    <div class="vip-buy">
+      <button class="btn btn--neon" type="button" id="vipBuy">立即开通（模拟支付）</button>
+      <p class="vip-tip" id="vipTip"></p>
+    </div>
+  </div>
+</div>
+<div class="scrim" id="scrim6" hidden></div>
+
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
 <!-- 底部播放器 -->
@@ -275,6 +384,7 @@
       </button>
       <button class="ctrl ctrl--text is-on" id="lyricBtn" type="button" title="歌词" aria-label="歌词">词</button>
       <button class="ctrl ctrl--text" id="rateBtn" type="button" title="倍速" aria-label="倍速">倍速</button>
+      <button class="ctrl ctrl--text" id="qualityBtn" type="button" title="音质切换">128k</button>
     </div>
     <div class="progress">
       <span class="progress__time" id="curTime">00:00</span>
@@ -297,12 +407,52 @@
         <div class="volume__knob" id="volKnob"></div>
       </div>
     </div>
+    <button class="icon-btn" id="commentBtn" type="button" title="评论" aria-label="评论">
+      <svg aria-hidden="true"><use href="#i-mic-2"></use></svg>
+    </button>
+    <button class="icon-btn" id="expandBtn" type="button" title="沉浸模式" aria-label="沉浸模式">
+      <svg aria-hidden="true"><use href="#i-video"></use></svg>
+    </button>
     <button class="icon-btn" id="drawerBtn" type="button" title="播放列表" aria-label="打开播放列表">
       <svg aria-hidden="true"><use href="#i-list"></use></svg>
       <span class="badge" id="queueCount">0</span>
     </button>
   </div>
+  <div class="note-layer" id="noteLayer" aria-hidden="true"></div>
 </footer>
+
+<!-- 沉浸式播放器 -->
+<div class="immersive" id="immersive" hidden aria-label="沉浸式播放器">
+  <div class="immersive__bg" id="immBg"></div>
+  <div class="immersive__veil"></div>
+  <button class="icon-btn immersive__close" id="immClose" type="button" aria-label="退出沉浸模式"><svg aria-hidden="true"><use href="#i-chevron-left"></use></svg></button>
+  <div class="immersive__grid">
+    <div class="immersive__left">
+      <div class="disc" id="immDisc">
+        <img id="immCoverImg" alt="专辑封面">
+        <div class="disc__hole" aria-hidden="true"></div>
+      </div>
+      <h2 class="immersive__title" id="immTitle">未在播放</h2>
+      <p class="immersive__artist" id="immArtist"></p>
+      <div class="immersive__meta" id="immMeta"></div>
+      <canvas id="immSpectrum" class="immersive__spectrum" aria-hidden="true"></canvas>
+      <div class="immersive__progress">
+        <span id="immCur">00:00</span>
+        <div class="progress__track" id="immSeek" role="slider" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"></div>
+        <span id="immDur">00:00</span>
+      </div>
+      <div class="immersive__controls">
+        <button class="ctrl" id="immLike" type="button" aria-label="喜欢"><svg aria-hidden="true"><use href="#i-heart"></use></svg></button>
+        <button class="ctrl" id="immPrev" type="button" aria-label="上一首"><svg aria-hidden="true"><use href="#i-skip-back"></use></svg></button>
+        <button class="ctrl ctrl--play" id="immPlay" type="button" aria-label="播放或暂停"><svg id="immPlayIcon" aria-hidden="true"><use href="#i-play"></use></svg></button>
+        <button class="ctrl" id="immNext" type="button" aria-label="下一首"><svg aria-hidden="true"><use href="#i-skip-forward"></use></svg></button>
+        <button class="ctrl ctrl--text" id="immComment" type="button">评论</button>
+      </div>
+    </div>
+    <div class="immersive__lyrics" data-lyricroot="imm" id="immLyrics"></div>
+  </div>
+  <div class="note-layer note-layer--imm" id="immNotes" aria-hidden="true"></div>
+</div>
 
 <!-- 歌词面板 -->
 <div class="lyric" id="lyricPanel">
@@ -319,7 +469,7 @@
       </span>
     </div>
     <canvas id="spectrum" class="lyric__spectrum" aria-hidden="true"></canvas>
-    <div class="lyric__lines" id="lyricLines"></div>
+    <div class="lyric__lines" data-lyricroot="panel" id="lyricLines"></div>
   </div>
 </div>
 
@@ -330,6 +480,7 @@
 <script src="assets/js/sources.js"></script>
 <script src="assets/js/align.js"></script>
 <script src="assets/js/local.js"></script>
+<script src="assets/js/fx.js"></script>
 <script src="assets/js/player.js"></script>
 <script src="assets/js/app.js"></script>
 </body>
