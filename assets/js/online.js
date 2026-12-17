@@ -68,14 +68,17 @@
       var parts = id.split('_');
       if (parts.length === 2 && /^\d+$/.test(parts[1])) neteaseId = parts[1];
     }
-    // 网易云直连: GDStudio 镜像 → m701.music.126.net CDN
-    var direct = 'https://music-api.gdstudio.xyz/api.php?types=url&source=netease&id='
+    // === 多 CDN 回退链: 用 | 分隔, player.js _resolveSrc 逐个尝试 ===
+    // 主源: Meting API (稳定, 直接 302 → m701.music.126.net CDN mp3)
+    var s1 = 'https://api.injahow.cn/meting/?type=url&id=' + encodeURIComponent(neteaseId);
+    // 备用 1: GDStudio (JSON 解析 → mp3 URL)
+    var s2 = 'https://music-api.gdstudio.xyz/api.php?types=url&source=netease&id='
       + encodeURIComponent(neteaseId) + '&br=320';
-    // 后端代理 fallback (GDStudio 挂了时用)
+    // 备用 2: 后端代理
     var A = api();
     var base = A && A.getBase ? A.getBase() : '';
-    var fallback = base + '/netease/stream/' + encodeURIComponent(neteaseId);
-    return direct + '&__fb=' + encodeURIComponent(fallback);
+    var s3 = base + '/netease/stream/' + encodeURIComponent(neteaseId);
+    return s1 + '|' + s2 + '|' + s3;
   }
 
   function artists(area, initial, limit, offset) {
