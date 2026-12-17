@@ -725,6 +725,30 @@ html[data-theme="dark"] .sng-hero, html[data-theme="dark"] .artists-hero, html[d
   .pcard, .plq-card, .sng-card, .acard { transition: none; }
 }
 
+/* ---------- 热门活动卡片：柔和 Ins 渐变，保证文字可读 ---------- */
+.promo-card {
+  border: 1px solid rgba(255, 255, 255, .62) !important;
+  box-shadow: 0 18px 46px rgba(110, 90, 72, .14) !important;
+}
+.promo-card--blue { background: linear-gradient(135deg, #a9bdd6 0%, #c9d9e8 55%, #ecd9cb 100%) !important; }
+.promo-card--pink { background: linear-gradient(135deg, #d7a9b9 0%, #f0cdd6 55%, #f4e4d6 100%) !important; }
+.promo-card--violet { background: linear-gradient(135deg, #b3a4d4 0%, #d9cdec 55%, #f1dfe1 100%) !important; }
+.promo-card--amber { background: linear-gradient(135deg, #d8b18b 0%, #f0d5b3 55%, #ead9c8 100%) !important; }
+.promo-card__inner { color: #2b241e !important; text-shadow: none !important; }
+.promo-card__tag {
+  background: rgba(255, 255, 255, .58) !important;
+  color: #51443a !important;
+  border: 1px solid rgba(255, 255, 255, .7);
+}
+.promo-card__inner p { opacity: .78 !important; }
+.promo-card:hover h3 { text-shadow: none !important; }
+html[data-theme="dark"] .promo-card--blue { background: linear-gradient(135deg, #34465f 0%, #4b5f78 55%, #6a5a50 100%) !important; }
+html[data-theme="dark"] .promo-card--pink { background: linear-gradient(135deg, #5e3f4c 0%, #7a5261 55%, #6d5747 100%) !important; }
+html[data-theme="dark"] .promo-card--violet { background: linear-gradient(135deg, #4a3f66 0%, #63527e 55%, #6a5650 100%) !important; }
+html[data-theme="dark"] .promo-card--amber { background: linear-gradient(135deg, #5c4734 0%, #7a5e42 55%, #5e5145 100%) !important; }
+html[data-theme="dark"] .promo-card__inner { color: #f6efe6 !important; }
+html[data-theme="dark"] .promo-card__tag { background: rgba(255, 246, 235, .14) !important; color: #f1e5d7 !important; border-color: rgba(255, 246, 235, .18); }
+
 /* ---------- 歌词页：居中大舞台（Folia 风格氛围） ---------- */
 .lyric {
   left: 50% !important;
