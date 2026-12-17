@@ -9,6 +9,7 @@
 
   var GT = window.GT = window.GT || {};
   var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var lightweight = true;  // ⚠️ 轻量模式（限制粒子数/关 shadowBlur/只画粒子）— 解决卡帧+眼花缭乱
   var TAU = Math.PI * 2;
 
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -140,7 +141,10 @@
   Surface.prototype.build = function () {
     var small = this.kind === 'lyric';
     var area = this.w * this.h;
-    var n = clamp(Math.round(area / (small ? 5200 : 8600)), 22, small ? 70 : 140);
+    // ⚠️ 轻量模式: 粒子数减半（解决卡帧 + 眼花缭乱）
+    var maxN = lightweight ? (small ? 50 : 70) : (small ? 70 : 140);
+    var minN = lightweight ? (small ? 18 : 28) : (small ? 22 : 22);
+    var n = clamp(Math.round(area / (small ? (lightweight ? 7800 : 5200) : (lightweight ? 17000 : 8600))), minN, maxN);
     var arr = [];
     for (var i = 0; i < n; i++) {
       var z = 0.25 + Math.random() * 0.75;
@@ -435,9 +439,12 @@
     s.t += dt;
     var t = s.t, w = s.w, h = s.h;
     var small = s.kind === 'lyric';
+    var isImm = !!(s.kind === 'imm');
     var wantLight = (small && !isDarkTheme()) ? 1 : 0;
     s.lightMix += (wantLight - s.lightMix) * (1 - Math.exp(-dt * 4));
     var light = s.lightMix;
+    // ⚠️ 轻量模式标记: 歌词面板强制轻量，沉浸模式可酌情
+    var isLite = lightweight || small;
 
     // 0) 底色（浅色歌词面板偏亮 / 深色沉浸模式深底霓虹）
     ctx.globalCompositeOperation = 'source-over';
@@ -466,7 +473,7 @@
     ctx.globalCompositeOperation = 'source-over';
 
     // 说唱: 方块网格脉冲
-    if (weights.rap > 0.02) {
+    if (!isLite && weights.rap > 0.02) {
       var wr = weights.rap;
       var gap = Math.max(16, Math.min(w, h) / (small ? 11 : 16));
       var cols = Math.ceil(w / gap), rows = Math.ceil(h / gap);
@@ -483,8 +490,8 @@
       }
     }
 
-    // 2) 音频响应: 底部频谱柱（电音预设下让位给环形频谱柱）
-    var barW = 1 - weights.club * 0.6;
+    // 2) 音频响应: 底部频谱柱（轻量模式跳过 — 只留粒子更突出+丝滑）
+    var barW = isLite ? 0 : (1 - weights.club * 0.6);
     if (barW > 0.03) {
       var nBars = small ? 28 : 56;
       var bw = w / nBars;
@@ -508,9 +515,9 @@
       }
     }
 
-    // 电音: 环形频谱柱
+    // 电音: 环形频谱柱（轻量模式跳过）
     var hcx = w * 0.5, hcy = h * (small ? 0.42 : 0.46);
-    if (weights.club > 0.02) {
+    if (!isLite && weights.club > 0.02) {
       var wc = weights.club;
       var R0 = Math.min(w, h) * (0.2 + bass * 0.025 + hype * 0.02);
       var nR = small ? 44 : 64;
@@ -533,8 +540,8 @@
       ctx.lineCap = 'butt';
     }
 
-    // 3) 波形丝带（中高频起伏, 摇滚为锯齿, 舒缓为柔和波浪）
-    var nRib = small ? 2 : 3;
+    // 3) 波形丝带（轻量模式跳过 — 只留粒子更突出+丝滑）
+    var nRib = isLite ? 0 : (small ? 2 : 3);
     var pts = 34;
     var ribAmp = Math.min(w, h) * (small ? 0.075 : 0.07);
     var rockW = weights.rock, chillW = weights.chill;
@@ -601,7 +608,7 @@
       ctx.globalCompositeOperation = light > 0.5 ? 'source-over' : 'lighter';
       ctx.strokeStyle = rgba(hcol, ha);
       ctx.lineWidth = (small ? 1.1 : 1.6) + bass * 1.8 * bassGain + hk * 0.2 + (isImm ? bass * 2 : 0);
-      ctx.shadowBlur = isImm ? 22 + hype * 14 : 9 + hype * 10;
+      ctx.shadowBlur = isLite ? 0 : (isImm ? 22 + hype * 14 : 9 + hype * 10);
       ctx.shadowColor = rgba(hcol, 0.9);
       ctx.beginPath();
       ctx.arc(hcx, hcy, hr, 0, TAU);
@@ -673,9 +680,11 @@
       ctx.fill();
     }
 
-    // 7) 粒子星尘 / 萤火虫（能量加速增亮, 鼠标轻微视差, 沉浸模式加入漩涡旋转）
+    // 7) 粒子星尘 / 萤火虫（轻量模式: 粒子数上限收紧 + 无额外发光）
     var pool = s.parts;
-    var drawN = Math.min(pool.length, Math.floor(pool.length * density * (0.62 + energy * 0.25 + hype * 0.45)));
+    // ⚠️ 轻量模式: 硬上限 drawN 到 pool.length 的 50%（解决粒子太多眼花缭乱）
+    var densityCap = isLite ? 0.5 : 1;
+    var drawN = Math.min(pool.length, Math.floor(pool.length * densityCap * (0.62 + energy * 0.25 + hype * 0.45)));
     var parX = (smx - 0.5) * (small ? 12 : 30);
     var parY = (smy - 0.5) * (small ? 12 : 30);
     var speedF = (0.55 + energy * 2.3 + hype * 1.5 + weights.club * 0.7 + weights.rock * 0.4) * (light > 0.5 ? 0.75 : 1);
@@ -886,7 +895,10 @@
     setPlaying: setPlaying,
     burst: burst,
     preset: function () { return target.key; },
-    reduced: reduced
+    reduced: reduced,
+    // ⚠️ 轻量模式开关: true=限制粒子/关shadowBlur/只画粒子 (解决卡帧+眼花缭乱)
+    setLightweight: function (b) { lightweight = !!b; sync(); },
+    getLightweight: function () { return lightweight; }
   };
 
   function boot() {
