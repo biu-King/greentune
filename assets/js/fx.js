@@ -10,38 +10,55 @@
   var reduced = window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ---------- 音频能量采集 ---------- */
-  var audio = { ctx: null, analyser: null, data: null, energy: 0, bass: 0, playing: false, tried: false };
+  /* ---------- 音频能量采集（全站共享单例） ---------- */
+  var audio = { ctx: null, analyser: null, data: null, energy: 0, bass: 0, playing: false, failed: false };
 
-  function hookAudio() {
-    if (audio.tried) return;
+  // 首次调用时创建 AudioContext + MediaElementSource + AnalyserNode, 之后缓存复用。
+  // fx.js 星野 / app.js 频谱条 / stage.js 舞台引擎共用, 避免重复 createMediaElementSource 抛错。
+  // 返回 { ctx, analyser, data }; 无法创建(或跨域音频不可分析)时返回 null 并自动降级。
+  function ensureAudio() {
+    if (audio.analyser) return { ctx: audio.ctx, analyser: audio.analyser, data: audio.data };
+    if (audio.failed) return null;
     var P = window.GT && window.GT.Player;
-    if (!P || !P.ws) return;
-    audio.tried = true;
+    if (!P || !P.ws || !P.ws.getMediaElement) return null;
+    var me = null;
+    try { me = P.ws.getMediaElement(); } catch (e) { me = null; }
+    if (!me) return null;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { audio.failed = true; return null; }
     try {
-      var me = P.ws.getMediaElement ? P.ws.getMediaElement() : null;
-      if (me && (window.AudioContext || window.webkitAudioContext)) {
-        var AC = window.AudioContext || window.webkitAudioContext;
-        var ctx = new AC();
-        var src = ctx.createMediaElementSource(me);
-        var an = ctx.createAnalyser();
-        an.fftSize = 256;
-        an.smoothingTimeConstant = 0.82;
-        src.connect(an);
-        an.connect(ctx.destination);
-        audio.ctx = ctx; audio.analyser = an; audio.data = new Uint8Array(an.frequencyBinCount);
-      }
-    } catch (e) { /* 跨域音频不可分析时自动降级 */ }
-    if (P.on) {
+      var ctx = audio.ctx || (audio.ctx = new AC());
+      var src = ctx.createMediaElementSource(me);
+      var an = ctx.createAnalyser();
+      an.fftSize = 256;
+      an.smoothingTimeConstant = 0.82;
+      src.connect(an);
+      an.connect(ctx.destination);
+      audio.analyser = an;
+      audio.data = new Uint8Array(an.frequencyBinCount);
+      return { ctx: ctx, analyser: an, data: audio.data };
+    } catch (e) {
+      audio.failed = true;
+      return null;
+    }
+  }
+
+  var hooked = false;
+  function hookAudio() {
+    var P = window.GT && window.GT.Player;
+    if (P && P.on && !hooked) {
+      hooked = true;
       P.on('state', function (s) {
         audio.playing = (s === 'playing');
         if (audio.ctx && audio.ctx.state === 'suspended') audio.ctx.resume().catch(function () {});
       });
-      P.on('track', function () { audio.tried = false; if (!audio.ctx) hookAudio(); });
+      P.on('track', function () { audio.playing = false; ensureAudio(); });
     }
+    ensureAudio();
   }
 
   function sampleAudio(t) {
+    if (!audio.analyser && !audio.failed) ensureAudio();
     if (audio.analyser && audio.data) {
       audio.analyser.getByteFrequencyData(audio.data);
       var n = audio.data.length, sum = 0, bassSum = 0, bn = Math.max(4, Math.floor(n * 0.18));
@@ -227,6 +244,7 @@
   var noteTimer = null;
 
   var FX = {
+    ensureAudio: ensureAudio,
     spawnNote: function (container) {
       if (reduced || !container) return;
       var el = document.createElement('span');

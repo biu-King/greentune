@@ -9,8 +9,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=20261217c">
-<link rel="stylesheet" href="assets/css/fx2.css?v=20261217c">
+<link rel="stylesheet" href="assets/css/style.css?v=20261217d">
+<link rel="stylesheet" href="assets/css/fx2.css?v=20261217d">
+<link rel="stylesheet" href="assets/css/theme-light.css?v=20261217d">
+<link rel="stylesheet" href="assets/css/stage.css?v=20261217d">
 </head>
 <body>
 
@@ -96,7 +98,7 @@
       <svg aria-hidden="true"><use href="#i-bell"></use></svg>
       <span class="dot"></span>
     </button>
-    <button class="icon-btn" type="button" title="皮肤" aria-label="皮肤">
+    <button class="icon-btn" id="themeBtn" type="button" title="切换到深色" aria-label="切换到深色">
       <svg aria-hidden="true"><use href="#i-palette"></use></svg>
     </button>
     <button class="btn btn--neon" type="button" id="vipBtn">VIP</button>
@@ -454,7 +456,7 @@
       <button class="ctrl" id="nextBtn" type="button" title="下一首" aria-label="下一首">
         <svg aria-hidden="true"><use href="#i-skip-forward"></use></svg>
       </button>
-      <button class="ctrl ctrl--text is-on" id="lyricBtn" type="button" title="歌词" aria-label="歌词">词</button>
+      <button class="ctrl ctrl--text" id="lyricBtn" type="button" title="歌词" aria-label="歌词">词</button>
       <button class="ctrl ctrl--text" id="rateBtn" type="button" title="倍速" aria-label="倍速">倍速</button>
       <button class="ctrl ctrl--text" id="qualityBtn" type="button" title="音质切换">128k</button>
     </div>
@@ -497,6 +499,7 @@
 <div class="immersive" id="immersive" hidden aria-label="沉浸式播放器">
   <div class="immersive__bg" id="immBg"></div>
   <div class="immersive__veil"></div>
+  <canvas id="immStageCanvas" class="stage-canvas stage-canvas--imm" aria-hidden="true"></canvas>
   <button class="icon-btn immersive__close" id="immClose" type="button" aria-label="退出沉浸模式"><svg aria-hidden="true"><use href="#i-chevron-left"></use></svg></button>
   <div class="immersive__grid">
     <div class="immersive__left">
@@ -526,9 +529,11 @@
   <div class="note-layer note-layer--imm" id="immNotes" aria-hidden="true"></div>
 </div>
 
-<!-- 歌词面板 -->
-<div class="lyric" id="lyricPanel">
+<!-- 歌词面板（默认隐藏，点击播放栏「词」按钮展开） -->
+<div class="lyric" id="lyricPanel" hidden>
+  <canvas id="stageCanvas" class="stage-canvas" aria-hidden="true"></canvas>
   <div class="lyric__inner">
+    <button class="icon-btn lyric__close" id="lyricClose" type="button" aria-label="关闭歌词"><svg aria-hidden="true"><use href="#i-x"></use></svg></button>
     <p class="lyric__title" id="lyricTitle"></p>
     <p class="lyric__artist" id="lyricArtist"></p>
     <div class="lyric__meta">
@@ -552,10 +557,11 @@
 <script src="assets/js/sources.js"></script>
 <script src="assets/js/align.js"></script>
 <script src="assets/js/local.js"></script>
-<script src="assets/js/fx.js"></script>
+<script src="assets/js/fx.js?v=20261217d"></script>
 <script src="assets/js/player.js"></script>
-<script src="assets/js/api.js?v=20261217c"></script>
-<script src="assets/js/online.js?v=20261217c"></script>
-<script src="assets/js/app.js?v=20261217c"></script>
+<script src="assets/js/api.js?v=20261217d"></script>
+<script src="assets/js/online.js?v=20261217d"></script>
+<script src="assets/js/stage.js?v=20261217d"></script>
+<script src="assets/js/app.js?v=20261217d"></script>
 </body>
 </html>

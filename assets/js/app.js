@@ -52,6 +52,33 @@
     }
   };
 
+  /* ============ 浅色 / 深色主题 ============ */
+
+  function readTheme() {
+    var t = null;
+    try { t = localStorage.getItem('gt_theme'); } catch (e) {}
+    if (t) t = String(t).replace(/^"|"$/g, '');
+    return t === 'dark' ? 'dark' : 'light';
+  }
+
+  function applyTheme(theme) {
+    theme = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', theme);
+    var btn = document.getElementById('themeBtn');
+    if (btn) {
+      var label = theme === 'light' ? '切换到深色' : '切换到浅色';
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+    }
+    try { localStorage.setItem('gt_theme', theme); } catch (e) {}
+    if (window.GT && GT.Stage && GT.Stage.sync) GT.Stage.sync();
+    return theme;
+  }
+
+  var currentTheme = readTheme();
+  // 尽早写入 data-theme, 避免首屏闪烁
+  document.documentElement.setAttribute('data-theme', currentTheme);
+
   function fmtTime(sec) {
     if (!isFinite(sec) || sec < 0) sec = 0;
     var m = Math.floor(sec / 60);
@@ -798,6 +825,11 @@
     var cover = $('#nowCover');
     var title = $('#nowTitle');
     var artist = $('#nowArtist');
+    if (window.GT && GT.Stage) {
+      GT.Stage.setTrack(track || null);
+      GT.Stage.setPlaying(!!(P.ws && P.ws.isPlaying && P.ws.isPlaying()));
+      GT.Stage.sync();
+    }
     if (!track) {
       title.textContent = '未在播放';
       artist.textContent = '选择一首歌曲开始';
@@ -1075,32 +1107,35 @@
     img.src = track.art;
   }
 
-  /* ============ WebAudio 实时频谱 ============ */
+  /* ============ WebAudio 实时频谱（共享分析器: GT.FX.ensureAudio） ============ */
 
   var viz = { ac: null, analyser: null, data: null, raf: 0, failed: false };
 
   function initViz() {
-    if (viz.ac || viz.failed) return;
+    if (viz.analyser) return;
+    var shared = (window.GT && GT.FX && GT.FX.ensureAudio) ? GT.FX.ensureAudio() : null;
+    if (!shared || !shared.analyser) return;
+    viz.ac = shared.ctx;
+    viz.analyser = shared.analyser;
+    viz.data = shared.data;
+    viz.failed = false;
+  }
+
+  var vizColorCache = { t: 0, v: '#4f9dff' };
+  function vizColor() {
+    var now = Date.now();
+    if (now - vizColorCache.t < 1500) return vizColorCache.v;
+    vizColorCache.t = now;
     try {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) throw new Error('no AudioContext');
-      viz.ac = new AC();
-      var src = viz.ac.createMediaElementSource(P.ws.getMediaElement());
-      viz.analyser = viz.ac.createAnalyser();
-      viz.analyser.fftSize = 256;
-      viz.analyser.smoothingTimeConstant = 0.82;
-      src.connect(viz.analyser);
-      viz.analyser.connect(viz.ac.destination);
-      viz.data = new Uint8Array(viz.analyser.frequencyBinCount);
-    } catch (e) {
-      viz.failed = true;
-      viz.ac = null;
-    }
+      var c = (getComputedStyle(document.documentElement).getPropertyValue('--accent') || '').trim();
+      if (c) vizColorCache.v = c;
+    } catch (e) { /* 保持默认蓝色系 */ }
+    return vizColorCache.v;
   }
 
   function drawBars(cv, mirror) {
-    if (!cv || !cv.clientWidth || !viz.analyser) return;
-    var dpr = window.devicePixelRatio || 1;
+    if (!cv || !cv.clientWidth || !viz.analyser || !viz.data) return;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
     var w = cv.clientWidth, h = cv.clientHeight;
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
       cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
@@ -1109,21 +1144,24 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     viz.analyser.getByteFrequencyData(viz.data);
+    var col = vizColor();
     var n = mirror ? 56 : 44, bw = w / n;
     for (var i = 0; i < n; i++) {
       var v = viz.data[Math.floor(i * viz.data.length / n / 1.6)] / 255;
       var bh = Math.max(2, v * h * 0.94);
-      ctx.fillStyle = 'rgba(49,194,124,' + (0.22 + v * 0.75).toFixed(2) + ')';
+      ctx.fillStyle = col;
+      ctx.globalAlpha = Math.min(1, 0.22 + v * 0.75);
       var x = i * bw + bw * 0.2, barW = bw * 0.6;
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(x, h - bh, barW, bh, 3);
       else ctx.rect(x, h - bh, barW, bh);
       ctx.fill();
       if (mirror) { // 镜像辉光条
-        ctx.fillStyle = 'rgba(49,194,124,' + (v * 0.18).toFixed(2) + ')';
+        ctx.globalAlpha = Math.min(1, v * 0.18);
         ctx.fillRect(x, 0, barW, h - bh);
       }
     }
+    ctx.globalAlpha = 1;
   }
 
   function drawSpectrum() {
@@ -1132,7 +1170,9 @@
   }
 
   function startVizLoop() {
-    if (viz.raf || viz.failed) return;
+    if (viz.raf) return;
+    if (!viz.analyser) initViz();
+    if (!viz.analyser) return;
     var step = function () {
       var panelOpen = !$('#lyricPanel').hidden;
       var immOpen = !$('#immersive').hidden;
@@ -1157,11 +1197,13 @@
     $('#immersive').hidden = false;
     document.body.classList.add('imm-open');
     renderImmersive(P.currentTrack());
-    if (P.ws.isPlaying()) startVizLoop();
+    if (window.GT && GT.Stage) { GT.Stage.setPlaying(P.ws.isPlaying()); GT.Stage.sync(); }
+    if (P.ws.isPlaying()) { initViz(); startVizLoop(); }
   }
   function closeImmersive() {
     $('#immersive').hidden = true;
     document.body.classList.remove('imm-open');
+    if (window.GT && GT.Stage) GT.Stage.sync();
   }
 
   function renderImmersive(track) {
@@ -3175,6 +3217,7 @@
       } else {
         GT.FX.stopNotes();
       }
+      if (window.GT && GT.Stage) GT.Stage.setPlaying(playing);
     });
     P.on('time', function (cur, dur) {
       var pct = Math.round(dur ? (cur / dur) * 100 : 0);
@@ -3242,12 +3285,20 @@
     $('#drawerClose').addEventListener('click', closeDrawer);
     $('#scrim').addEventListener('click', closeDrawer);
     $('#drawerClear').addEventListener('click', function () { P.clearQueue(); closeDrawer(); });
-    $('#lyricBtn').addEventListener('click', function () {
+    // 歌词面板: 默认隐藏, 只在点击 #lyricBtn 时切换; #lyricClose 关闭
+    function setLyricPanel(open) {
       var panel = $('#lyricPanel');
-      panel.hidden = !panel.hidden;
-      $('#lyricBtn').classList.toggle('is-on', !panel.hidden);
-      if (!panel.hidden && P.ws.isPlaying()) startVizLoop();
+      if (!panel) return;
+      panel.hidden = !open;
+      $('#lyricBtn').classList.toggle('is-on', open);
+      if (open && P.ws.isPlaying()) { initViz(); startVizLoop(); }
+      if (window.GT && GT.Stage) GT.Stage.sync();
+    }
+    $('#lyricBtn').addEventListener('click', function () {
+      setLyricPanel($('#lyricPanel').hidden);
     });
+    var lyricCloseBtn = $('#lyricClose');
+    if (lyricCloseBtn) lyricCloseBtn.addEventListener('click', function () { setLyricPanel(false); });
     $('#muteBtn').addEventListener('click', function () {
       var muted = P.toggleMute();
       $('#volFill').style.width = (muted ? 0 : P.volume * 100) + '%';
@@ -3436,6 +3487,15 @@
     });
     $$('.swatch').forEach(function (s) {
       s.addEventListener('click', function () { setAccent(s.getAttribute('data-accent')); });
+    });
+
+    // 主题切换 (默认浅色; theme-light.css 由 :root / html[data-theme="dark"] 提供变量)
+    applyTheme(currentTheme);
+    var themeBtn = $('#themeBtn');
+    if (themeBtn) themeBtn.addEventListener('click', function () {
+      currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      applyTheme(currentTheme);
+      toast(currentTheme === 'dark' ? '已切换到深色模式' : '已切换到浅色模式');
     });
 
     // 恢复用户态
