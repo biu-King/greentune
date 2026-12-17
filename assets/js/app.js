@@ -1191,19 +1191,30 @@
     lyricRoots().forEach(function (el) { el.innerHTML = html; });
   }
 
-  /* ============ 沉浸式播放器 ============ */
+  /* ============ 沉浸式播放器（QQ音乐风格：入场/退场动画 + 封面缩放） ============ */
 
   function openImmersive() {
-    $('#immersive').hidden = false;
+    var el = $('#immersive');
+    // 清掉旧动画类，强制 reflow
+    el.classList.remove('imm-leave');
+    void el.offsetWidth;
+    el.hidden = false;
+    el.classList.add('imm-enter');
     document.body.classList.add('imm-open');
     renderImmersive(P.currentTrack());
     if (window.GT && GT.Stage) { GT.Stage.setPlaying(P.ws.isPlaying()); GT.Stage.sync(); }
     if (P.ws.isPlaying()) { initViz(); startVizLoop(); }
   }
   function closeImmersive() {
-    $('#immersive').hidden = true;
-    document.body.classList.remove('imm-open');
-    if (window.GT && GT.Stage) GT.Stage.sync();
+    var el = $('#immersive');
+    el.classList.remove('imm-enter');
+    el.classList.add('imm-leave');
+    setTimeout(function () {
+      el.hidden = true;
+      el.classList.remove('imm-leave');
+      document.body.classList.remove('imm-open');
+      if (window.GT && GT.Stage) GT.Stage.sync();
+    }, 380);
   }
 
   function renderImmersive(track) {
@@ -3299,14 +3310,10 @@
     $('#lyricBtn').addEventListener('click', function () {
       setLyricPanel($('#lyricPanel').hidden);
     });
-    // 封面圆盘点击 → 打开沉浸歌词面板（QQ音乐 点圆盘 → 展开完整歌词流程）
+    // 封面圆盘点击 → 直接全屏沉浸式播放器（QQ音乐 点封面 → 全屏歌词流程）
     var nowCoverEl = $('#nowCover');
     if (nowCoverEl) nowCoverEl.addEventListener('click', function () {
-      if (P.currentTrack()) {
-        setLyricPanel(true);
-        // 自动切换到沉浸模式（点封面 = 深度体验意图）
-        try { $('#immersive').hidden = false; } catch (e) {}
-      }
+      if (P.currentTrack()) openImmersive();
     });
     var lyricCloseBtn = $('#lyricClose');
     if (lyricCloseBtn) lyricCloseBtn.addEventListener('click', function () { setLyricPanel(false); });

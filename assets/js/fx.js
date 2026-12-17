@@ -84,6 +84,7 @@
   var running = false;
   var mouse = { x: -9999, y: -9999, tx: -9999, ty: -9999, active: false };
   var ripples = [];
+  var HUE_CYCLE = [152, 170, 190, 220, 262, 290, 320, 200];  // ins 风色轮：绿→青→紫→粉
 
   function startParticles() {
     if (!cv || reduced || running) return;
@@ -102,19 +103,24 @@
 
     function build() {
       parts = [];
-      var N = Math.min(130, Math.max(46, Math.floor(W * H / 18000)));
+      // 更多粒子: 原密度 18000 → 11000，提升 ~1.6x
+      var N = Math.min(260, Math.max(80, Math.floor(W * H / 11000)));
       for (var i = 0; i < N; i++) {
         var z = Math.random();
+        // 色轮采样 + 高频蓝紫粉点缀（ins 风）
+        var hi = Math.floor(Math.random() * HUE_CYCLE.length);
         parts.push({
           x: Math.random() * W, y: Math.random() * H,
           z: z,
-          r: 0.4 + z * 1.9,
-          vx: (Math.random() - 0.5) * (0.08 + z * 0.22),
-          vy: -(0.03 + z * 0.26),
+          r: 0.5 + z * 2.3,   // 更大粒子
+          vx: (Math.random() - 0.5) * (0.12 + z * 0.32),
+          vy: -(0.05 + z * 0.32),
           tw: Math.random() * Math.PI * 2,
-          tws: 0.6 + Math.random() * 1.6,
-          hue: Math.random() < 0.7 ? 152 : (Math.random() < 0.5 ? 190 : 262),
-          px: 0, py: 0
+          tws: 0.5 + Math.random() * 2.0,
+          hue: HUE_CYCLE[hi],
+          hueShift: 0.5 + Math.random() * 1.2,  // 颜色缓慢偏移
+          px: 0, py: 0,
+          born: Math.random() * 100
         });
       }
     }
@@ -149,21 +155,33 @@
       ctx.clearRect(0, 0, W, H);
 
       var energy = audio.energy, bass = audio.bass;
-      var flow = 1 + energy * 2.2;
+      var flow = 1 + energy * 2.5;
 
-      // 节拍脉冲: 低音能量跳变时生成扩散环
-      if (bass > 0.55 && t - lastBeat > 420) {
+      // === 节拍脉冲: 更低阈值 + 双环涟漪 ===
+      if (bass > 0.42 && t - lastBeat > 340) {
         lastBeat = t;
-        ripples.push({ x: W * 0.5, y: H * 0.78, r: 10, a: 0.28 + bass * 0.25, soft: true });
+        ripples.push({ x: W * 0.5 + (Math.random() - 0.5) * W * 0.2, y: H * 0.78 + (Math.random() - 0.5) * H * 0.12, r: 8, a: 0.6 + bass * 0.3, soft: false, glow: true });
+        if (bass > 0.65) {
+          ripples.push({ x: W * 0.5, y: H * 0.78, r: 4, a: 0.35 + bass * 0.2, soft: true, glow: true });
+        }
+        // 触发页面震动 class（有上限防过冲）
+        try {
+          if (energy > 0.4 && !document.body.classList.contains('page-bass-shake')) {
+            document.body.classList.add('page-bass-shake');
+            setTimeout(function () { document.body.classList.remove('page-bass-shake'); }, 180);
+          }
+        } catch (e) {}
       }
 
-      // 粒子位置与连线
+      // === 粒子位置 + 颜色缓慢循环偏移 ===
       var i, p, q;
       for (i = 0; i < parts.length; i++) {
         p = parts[i];
+        p.born += dt * 0.001;
+        // 颜色缓慢在色轮里漂移（ins 风自动换色）
+        p.hue = HUE_CYCLE[(Math.floor(p.born * p.hueShift) + (p.hue | 0)) % HUE_CYCLE.length];
         p.x += p.vx * flow;
         p.y += p.vy * flow;
-        // 鼠标引力(视差): 近处粒子被轻微吸引
         if (mouse.active) {
           var dx = mouse.x - p.x, dy = mouse.y - p.y;
           var d2 = dx * dx + dy * dy;
@@ -175,25 +193,26 @@
         if (p.y < -12) { p.y = H + 12; p.x = Math.random() * W; }
         if (p.x < -12) p.x = W + 12;
         if (p.x > W + 12) p.x = -12;
-        p.px = p.x + (mouse.x - W / 2) * -0.012 * p.z;
-        p.py = p.y + (mouse.y - H / 2) * -0.012 * p.z;
+        p.px = p.x + (mouse.x - W / 2) * -0.015 * p.z;
+        p.py = p.y + (mouse.y - H / 2) * -0.015 * p.z;
       }
 
-      // 星座连线(只连中近景粒子, 控制开销)
-      ctx.lineWidth = 0.6;
-      var maxD = 118 + energy * 40;
-      var step = parts.length > 90 ? 2 : 1;
-      for (i = 0; i < parts.length; i += step) {
+      // === 星座连线：更密 + 发光 ===
+      ctx.lineWidth = 0.7;
+      ctx.strokeStyle = '';
+      ctx.globalCompositeOperation = 'lighter';
+      var maxD = 140 + energy * 55;
+      for (i = 0; i < parts.length; i++) {
         p = parts[i];
-        if (p.z < 0.35) continue;
-        for (var j = i + step; j < parts.length; j += step) {
+        if (p.z < 0.3) continue;
+        for (var j = i + 1; j < parts.length; j++) {
           q = parts[j];
-          if (q.z < 0.35) continue;
+          if (q.z < 0.3) continue;
           var ddx = p.px - q.px, ddy = p.py - q.py;
           var dd = ddx * ddx + ddy * ddy;
           if (dd < maxD * maxD) {
-            var alpha = (1 - Math.sqrt(dd) / maxD) * (0.1 + energy * 0.16) * Math.min(p.z, q.z);
-            ctx.strokeStyle = 'hsla(' + p.hue + ',80%,70%,' + alpha.toFixed(3) + ')';
+            var alpha = (1 - Math.sqrt(dd) / maxD) * (0.14 + energy * 0.22) * Math.min(p.z, q.z);
+            ctx.strokeStyle = 'hsla(' + p.hue + ',85%,72%,' + alpha.toFixed(3) + ')';
             ctx.beginPath();
             ctx.moveTo(p.px, p.py);
             ctx.lineTo(q.px, q.py);
@@ -201,35 +220,54 @@
           }
         }
       }
+      ctx.globalCompositeOperation = 'source-over';
 
-      // 粒子本体
+      // === 粒子本体 + 光晕 ===
       for (i = 0; i < parts.length; i++) {
         p = parts[i];
-        var a = 0.18 + 0.45 * Math.abs(Math.sin(t / (1400 / p.tws) + p.tw)) + energy * 0.35;
-        var r = p.r * (1 + bass * 0.9 * p.z);
+        var a = 0.22 + 0.5 * Math.abs(Math.sin(t / (1200 / p.tws) + p.tw)) + energy * 0.4;
+        var r = p.r * (1 + bass * 1.0 * p.z);
+        // 光晕
+        if (p.z > 0.5) {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = 'hsla(' + p.hue + ',90%,75%,' + (0.04 + energy * 0.1 + bass * 0.08).toFixed(3) + ')';
+          ctx.beginPath();
+          ctx.arc(p.px, p.py, r * (3.5 + energy * 2.5), 0, 6.2832);
+          ctx.fill();
+          ctx.globalCompositeOperation = 'source-over';
+        }
+        // 核心
+        ctx.fillStyle = 'hsla(' + p.hue + ',80%,' + (65 + energy * 14) + '%,' + Math.min(1, a).toFixed(3) + ')';
         ctx.beginPath();
-        ctx.fillStyle = 'hsla(' + p.hue + ',75%,' + (62 + energy * 12) + '%,' + Math.min(1, a).toFixed(3) + ')';
         ctx.arc(p.px, p.py, r, 0, 6.2832);
         ctx.fill();
-        if (p.z > 0.8) {
-          ctx.beginPath();
-          ctx.fillStyle = 'hsla(' + p.hue + ',90%,80%,' + (0.05 + energy * 0.12).toFixed(3) + ')';
-          ctx.arc(p.px, p.py, r * 4, 0, 6.2832);
-          ctx.fill();
-        }
       }
 
-      // 涟漪 / 节拍环
+      // === 涟漪 / 节拍环：双层发光 ===
       for (i = ripples.length - 1; i >= 0; i--) {
         var rp = ripples[i];
-        rp.r += (rp.soft ? 3.4 : 5.5) * (dt / 16) * (1 + energy);
-        rp.a *= 0.955;
-        if (rp.a < 0.01 || rp.r > Math.max(W, H) * 0.9) { ripples.splice(i, 1); continue; }
-        ctx.beginPath();
+        rp.r += (rp.soft ? 3.6 : 6.0) * (dt / 16) * (1 + energy);
+        rp.a *= 0.948;
+        if (rp.a < 0.01 || rp.r > Math.max(W, H) * 0.95) { ripples.splice(i, 1); continue; }
+        // 外环光晕
+        if (rp.glow) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.strokeStyle = rp.soft
+            ? 'hsla(152,90%,70%,' + (rp.a * 0.35).toFixed(3) + ')'
+            : 'hsla(' + HUE_CYCLE[((t / 120) | 0) % HUE_CYCLE.length] + ',95%,68%,' + (rp.a * 0.4).toFixed(3) + ')';
+          ctx.lineWidth = rp.soft ? 4 : 6;
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rp.r, 0, 6.2832);
+          ctx.stroke();
+          ctx.restore();
+        }
+        // 核心环
         ctx.strokeStyle = rp.soft
           ? 'hsla(152,85%,62%,' + rp.a.toFixed(3) + ')'
-          : 'hsla(190,90%,70%,' + rp.a.toFixed(3) + ')';
-        ctx.lineWidth = rp.soft ? 1.4 : 1;
+          : 'hsla(' + HUE_CYCLE[((t / 80) | 0) % HUE_CYCLE.length] + ',90%,70%,' + rp.a.toFixed(3) + ')';
+        ctx.lineWidth = rp.soft ? 1.6 : 1.2;
+        ctx.beginPath();
         ctx.arc(rp.x, rp.y, rp.r, 0, 6.2832);
         ctx.stroke();
       }

@@ -516,8 +516,11 @@
       ctx.restore();
     }
 
-    // 4) 中心呼吸光环（高潮/电音时数量平滑增多）
+    // 4) 中心呼吸光环（高潮/电音时数量平滑增多 + 沉浸模式专属辐射脉冲）
+    var isImm = !!(this.kind === 'imm');
     var ringN = 1 + Math.round(hype * 2 + weights.club * 1.2 + weights.pop * 0.3);
+    // 沉浸模式额外的中心辐射脉冲（随 bass 爆发）
+    if (isImm && bass > 0.35) ringN += Math.round(bass * 3 + hype * 2);
     var baseR = Math.min(w, h) * (small ? 0.15 : 0.16);
     for (var hk = 0; hk < ringN; hk++) {
       var breath = 1 + Math.sin(t * (1.25 + hk * 0.35) + hk * 1.5) * 0.06
@@ -525,17 +528,43 @@
       var hr = baseR * (1 + hk * 0.24) * breath;
       var ha = (light > 0.5 ? 0.3 : 0.42) * (1 - hk * 0.2)
         * (0.55 + energy * 0.55 + hype * 0.3) * (1 - weights.rap * 0.4);
+      // 沉浸模式下光圈更亮、带发光 blur
+      if (isImm) ha *= (1.4 + bass * 0.8);
       if (ha <= 0.01) continue;
       var hcol = hk % 2 ? pal.secondary : pal.primary;
       ctx.save();
       ctx.globalCompositeOperation = light > 0.5 ? 'source-over' : 'lighter';
       ctx.strokeStyle = rgba(hcol, ha);
-      ctx.lineWidth = (small ? 1.1 : 1.6) + bass * 1.5 * bassGain + hk * 0.2;
-      ctx.shadowBlur = 9 + hype * 10;
-      ctx.shadowColor = rgba(hcol, 0.8);
+      ctx.lineWidth = (small ? 1.1 : 1.6) + bass * 1.8 * bassGain + hk * 0.2 + (isImm ? bass * 2 : 0);
+      ctx.shadowBlur = isImm ? 22 + hype * 14 : 9 + hype * 10;
+      ctx.shadowColor = rgba(hcol, 0.9);
       ctx.beginPath();
       ctx.arc(hcx, hcy, hr, 0, TAU);
       ctx.stroke();
+      ctx.restore();
+    }
+
+    // 沉浸模式专属: 中心辐射光束（bass 爆发时）
+    if (isImm && bass > 0.45) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      var beamN = 6 + Math.round(bass * 12);
+      var beamLen = baseR * (3.5 + bass * 1.5 + hype * 0.8);
+      for (var bk = 0; bk < beamN; bk++) {
+        var bAng = bk / beamN * TAU + t * (0.4 + energy * 0.8);
+        var bA = (0.15 + bass * 0.4) * (1 - bk / beamN * 0.6);
+        var bc = bk % 2 ? pal.secondary : pal.primary;
+        var g2 = ctx.createRadialGradient(hcx, hcy, baseR, hcx + Math.cos(bAng) * beamLen * 0.5, hcy + Math.sin(bAng) * beamLen * 0.5, beamLen);
+        g2.addColorStop(0, rgba(bc, bA));
+        g2.addColorStop(1, rgba(bc, 0));
+        ctx.fillStyle = g2;
+        ctx.beginPath();
+        ctx.moveTo(hcx, hcy);
+        ctx.lineTo(hcx + Math.cos(bAng - 0.12) * beamLen, hcy + Math.sin(bAng - 0.12) * beamLen);
+        ctx.lineTo(hcx + Math.cos(bAng + 0.12) * beamLen, hcy + Math.sin(bAng + 0.12) * beamLen);
+        ctx.closePath();
+        ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -571,15 +600,39 @@
       ctx.fill();
     }
 
-    // 7) 粒子星尘 / 萤火虫（能量加速增亮, 鼠标轻微视差）
+    // 7) 粒子星尘 / 萤火虫（能量加速增亮, 鼠标轻微视差, 沉浸模式加入漩涡旋转）
     var pool = s.parts;
     var drawN = Math.min(pool.length, Math.floor(pool.length * density * (0.62 + energy * 0.25 + hype * 0.45)));
     var parX = (smx - 0.5) * (small ? 12 : 30);
     var parY = (smy - 0.5) * (small ? 12 : 30);
     var speedF = (0.55 + energy * 2.3 + hype * 1.5 + weights.club * 0.7 + weights.rock * 0.4) * (light > 0.5 ? 0.75 : 1);
     var pAlphaBase = (light > 0.5 ? 0.62 : 0.75) * (0.55 + energy * 0.6 + hype * 0.35);
+    // 沉浸模式: 粒子围绕中心做漩涡运动（随 bass/hype 加速）
+    var swirlSpeed = isImm ? (0.35 + bass * 1.2 + hype * 0.8) * (light > 0.5 ? 0.6 : 1) : 0;
+    var swirlRadiusBase = Math.min(w, h) * 0.18;
+    var immCx = hcx, immCy = hcy;
     for (var pi2 = 0; pi2 < pool.length; pi2++) {
       var p = pool[pi2];
+      // 漩涡：只有沉浸模式 + 中等以上能量才激活
+      if (swirlSpeed > 0.02) {
+        var dx0 = p.x * w - immCx;
+        var dy0 = p.y * h - immCy;
+        var dist = Math.sqrt(dx0 * dx0 + dy0 * dy0);
+        if (dist > swirlRadiusBase * 0.4) {
+          // 切向速度（漩涡方向 = 逆时针）
+          var tx = -dy0 / dist;
+          var ty = dx0 / dist;
+          var sw = swirlSpeed * (0.4 + p.z * 0.6) * dt;
+          p.x += (tx * sw + p.vx * speedF * dt) / w * w * 0;  // 不直接改 x
+          // 用角度方式更稳定：计算角度增量
+          var ang = Math.atan2(dy0, dx0);
+          var newAng = ang - sw * (0.5 + hype * 0.6);
+          var nr = dist * (1 + Math.sin(t * 0.9 + pi2) * 0.03);
+          p.x = (immCx + Math.cos(newAng) * nr) / w;
+          p.y = (immCy + Math.sin(newAng) * nr) / h;
+          continue;
+        }
+      }
       p.x += p.vx * speedF * dt;
       p.y += p.vy * speedF * dt;
       if (p.y < -0.03) { p.y = 1.03; p.x = Math.random(); }

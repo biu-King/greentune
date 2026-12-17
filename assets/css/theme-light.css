@@ -956,3 +956,116 @@ html:not([data-theme="dark"]) .trend.is-down { color: var(--green-2); }
 html:not([data-theme="dark"]) .group-head::before { color: var(--green); }
 html:not([data-theme="dark"]) .lyric__lines::-webkit-scrollbar-thumb { background: rgba(120, 150, 200, .35); border: 2px solid transparent; background-clip: padding-box; }
 html:not([data-theme="dark"]) .lyric__lines { scrollbar-width: thin; scrollbar-color: rgba(120, 150, 200, .4) transparent; }
+
+/* ============================================================
+ * 28. 全局震动 keyframes + 粒子层 + 沉浸面板 INS 风
+ * ============================================================ */
+
+/* --- 页面级低音震动（fx.js beat 触发） --- */
+@keyframes pageBassShake {
+  0%   { transform: translate(0, 0); }
+  20%  { transform: translate(-1.5px, 1px) skewX(.1deg); }
+  40%  { transform: translate(2px, -1.2px) skewX(-.12deg); }
+  60%  { transform: translate(-1px, .8px); }
+  100% { transform: translate(0, 0); }
+}
+.page-bass-shake { animation: pageBassShake .18s ease-out; }
+
+/* --- 沉浸模式封面盘 INS 发光环 --- */
+.immersive .disc::before {
+  content: '';
+  position: absolute;
+  inset: -14%;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, #3b82f6, #38bdf8, #a78bfa, #f472b6, #3b82f6);
+  filter: blur(18px);
+  opacity: .55;
+  animation: immDiscSpin 8s linear infinite;
+  z-index: -1;
+}
+.immersive .disc::after {
+  content: '';
+  position: absolute;
+  inset: -22%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(59,130,246,.45), rgba(167,139,250,.25) 50%, transparent 70%);
+  filter: blur(24px);
+  z-index: -2;
+  animation: immDiscPulse 4s ease-in-out infinite;
+}
+@keyframes immDiscSpin {
+  to { transform: rotate(360deg); }
+}
+@keyframes immDiscPulse {
+  0%, 100% { opacity: .45; transform: scale(1); }
+  50%      { opacity: .75; transform: scale(1.08); }
+}
+
+/* --- 沉浸模式粒子 canvas 层增强（加混合模式 + 发光） --- */
+.immersive .stage-canvas--imm {
+  mix-blend-mode: screen;
+  filter: saturate(1.25) contrast(1.05);
+}
+
+/* --- 全局粒子 canvas INS 风：低透明度 + 发光混合 --- */
+#fxCanvas { mix-blend-mode: screen; opacity: .72; }
+
+/* --- 沉浸模式歌词文字 INS 渐变发光 --- */
+html:not([data-theme="dark"]) .immersive__lyrics .lyric__line.is-current {
+  background: linear-gradient(135deg, #1e40af, #7c3aed, #db2777);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 30px rgba(124, 58, 237, .25);
+}
+
+/* --- 封面圆盘封面 INS 风：多层发光 + 播放态旋转 --- */
+.cover--mini {
+  position: relative;
+}
+.cover--mini::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--spin, 0deg), #3b82f6, #38bdf8, #a78bfa, #f472b6, #3b82f6);
+  filter: blur(6px);
+  opacity: 0;
+  transition: opacity .35s;
+  z-index: -1;
+}
+.cover--mini.cover--playing::after {
+  opacity: .85;
+  animation: conicSpin 5s linear infinite;
+}
+@keyframes conicSpin {
+  to { --spin: 360deg; transform: rotate(360deg); }
+}
+
+/* --- 全局 INS 风粒子色轮 keyframes（用于 CSS 层面的缓慢颜色循环） --- */
+@keyframes insHueShift {
+  0%   { filter: hue-rotate(0deg); }
+  100% { filter: hue-rotate(360deg); }
+}
+
+/* --- 全局 page-load 入场 stagger --- */
+body.imm-open .main, body.imm-open header, body.imm-open footer { transition: opacity .4s ease, filter .4s ease; }
+body.imm-open .main { opacity: .05; filter: blur(2px); pointer-events: none; }
+
+/* --- 沉浸模式标题 INS 风渐变 --- */
+html:not([data-theme="dark"]) .immersive__title {
+  background: linear-gradient(120deg, #1e3a8a 0%, #7c3aed 45%, #db2777 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+
+/* --- 深色下的沉浸标题 --- */
+html[data-theme="dark"] .immersive__title {
+  background: linear-gradient(120deg, #38bdf8 0%, #c084fc 50%, #f472b6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
