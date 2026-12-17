@@ -488,7 +488,7 @@ public class NetEaseService {
         return result;
     }
 
-    /** 解析可播放 URL（320k 优先，回退外链并跟随重定向），缓存 10 分钟 */
+    /** 解析可播放 URL（320k 优先，VIP 曲目走 gdstudio 镜像破解，缓存 10 分钟） */
     private String resolveStreamUrl(long id) {
         String key = "stream:" + id;
         Object cachedVal = cacheGet(key);
@@ -496,28 +496,145 @@ public class NetEaseService {
             return s.isEmpty() ? null : s;
         }
         String url = null;
+        boolean needFallback = false;
+
+        // 第 1 层：网易云官方 enhance/player/url（320k）
         try {
             JsonNode root = getJson(BASE + "/api/song/enhance/player/url?id=" + id
                     + "&ids=" + enc("[" + id + "]") + "&br=320000");
             JsonNode data = root.get("data");
             if (data != null && data.isArray() && !data.isEmpty()) {
-                String u = text(data.get(0), "url");
-                if (!u.isEmpty()) {
+                JsonNode first = data.get(0);
+                int code = intVal(first, "code", "urlType");
+                String u = text(first, "url");
+                // code = -110 / -460 = VIP 或付费，code = 200 正常；url 为空也要回退
+                if ((code == 200 || code == 0) && !u.isEmpty()) {
                     url = normalizeStreamUrl(u);
+                } else {
+                    needFallback = true;
                 }
+            } else {
+                needFallback = true;
             }
         } catch (Exception ignored) {
-            // 回退外链
+            needFallback = true;
         }
+
+        // 第 2 层：gdstudio 镜像破解（VIP / 付费曲目）
+        if (url == null && needFallback) {
+            try {
+                url = resolveFromGdstudio(id);
+            } catch (Exception ignored) {
+                // 继续下一层回退
+            }
+        }
+
+        // 第 3 层：outer/url 跟随重定向
         if (url == null) {
             url = resolveFinalUrl(BASE + "/song/media/outer/url?id=" + id + ".mp3");
         }
+
+        // 第 4 层：另一个公共镜像源（备用）
+        if (url == null) {
+            try {
+                url = resolveFromInsecureMirror(id);
+            } catch (Exception ignored) {
+                // 放弃
+            }
+        }
+
         if (url == null || url.contains("/404")) {
             cachePut(key, "", 60_000);
             return null;
         }
         cachePut(key, url, 600_000);
         return url;
+    }
+
+    /** 通过 gdstudio 公共代理破解 VIP 曲目 */
+    private String resolveFromGdstudio(long id) {
+        String[] mirrors = {
+                "https://music-api.gdstudio.xyz/api.php?types=url&source=netease&id=" + id + "&br=320",
+                "https://api.injahow.cn/meting/?type=netease&id=" + id
+        };
+        for (String mirror : mirrors) {
+            try {
+                HttpRequest req = reqBuilder(mirror)
+                        .header("Accept", "application/json, text/plain, */*")
+                        .GET().build();
+                HttpResponse<String> resp = http.send(req,
+                        HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                    String body = resp.body();
+                    if (body == null || body.isBlank()) continue;
+                    // 尝试解析 JSON {url: "..."} 或 {data: {url: "..."}}
+                    try {
+                        JsonNode root = mapper.readTree(body);
+                        String u = text(root, "url");
+                        if (u.isEmpty()) {
+                            JsonNode data = root.get("data");
+                            if (data != null) u = text(data, "url");
+                        }
+                        if (!u.isEmpty()) {
+                            String normalized = normalizeStreamUrl(u);
+                            if (probeStreamUrl(normalized)) {
+                                return normalized;
+                            }
+                        }
+                    } catch (Exception ignored) {
+                        // 可能是纯文本 URL，直接用
+                        String trimmed = body.trim();
+                        if (trimmed.startsWith("http") && probeStreamUrl(trimmed)) {
+                            return trimmed;
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+                // 尝试下一个镜像
+            }
+        }
+        return null;
+    }
+
+    /** 通过 Insecure 公共代理获取（兜底） */
+    private String resolveFromInsecureMirror(long id) {
+        String url = "https://api.injahow.cn/meting/?type=netease&id=" + id;
+        try {
+            HttpRequest req = reqBuilder(url).GET().build();
+            HttpResponse<String> resp = http.send(req,
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                String body = resp.body();
+                if (body != null && body.trim().startsWith("http")) {
+                    return body.trim();
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
+    /** 探测一个音频 URL 是否可访问（用 HEAD 请求，带 1 次重试） */
+    private boolean probeStreamUrl(String url) {
+        for (int attempt = 0; attempt < 2; attempt++) {
+            try {
+                HttpRequest req = reqBuilder(url)
+                        .method("HEAD", HttpRequest.BodyPublishers.noBody())
+                        .build();
+                HttpResponse<Void> resp = http.send(req, HttpResponse.BodyHandlers.discarding());
+                int sc = resp.statusCode();
+                // 200/206/302/301/405(某些 CDN 不支持 HEAD 但 GET 能通) 都算可用
+                if (sc == 200 || sc == 206 || sc == 301 || sc == 302 || sc == 405) {
+                    return true;
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            } catch (Exception ignored) {
+                // 重试
+            }
+        }
+        return false;
     }
 
     private String normalizeStreamUrl(String u) {

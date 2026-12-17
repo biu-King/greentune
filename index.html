@@ -172,36 +172,69 @@
     </section>
 
     <section class="banner" id="discover">
+      <button class="banner__arrow banner__arrow--prev" id="bannerPrev" aria-label="上一张">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <button class="banner__arrow banner__arrow--next" id="bannerNext" aria-label="下一张">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
       <div class="banner__track" id="bannerTrack">
-        <article class="slide is-active" style="--g1:#31c27c;--g2:#0f6b45">
+        <article class="slide is-active" data-slide="0">
+          <div class="slide__img" style="background-image:url('https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=ethereal%20blue%20aurora%20music%20album%20cover%2C%20abstract%20gradient%20waves%2C%20cosmic%20nebula%20glow%2C%20futuristic%20soundwave%20visual%2C%20dark%20blue%20teal%20cyan%20palette%2C%20cinematic%20lighting%2C%20no%20text&image_size=landscape_16_9')"></div>
+          <div class="slide__overlay"></div>
+          <div class="slide__particles"></div>
           <div class="slide__body">
-            <span class="slide__eyebrow">绿音独家企划</span>
-            <h2 class="slide__title">每一句歌词，都对得上</h2>
-            <p class="slide__desc">接入 LRCLIB 逐字歌词，播放进度与唱词逐句同步。</p>
-            <button class="btn btn--solid" data-play-album="0">立即播放</button>
+            <span class="slide__tag">EXCLUSIVE</span>
+            <h2 class="slide__title">听见每一个<br/>心跳的频率</h2>
+            <p class="slide__desc">接入逐字歌词引擎 · 播放进度与唱词毫秒级同步</p>
+            <div class="slide__actions">
+              <button class="btn btn--neon" data-play-album="0">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                立即播放
+              </button>
+              <button class="btn btn--ghost">了解更多</button>
+            </div>
           </div>
         </article>
-        <article class="slide" style="--g1:#4f7cff;--g2:#2a3f9e">
+        <article class="slide" data-slide="1">
+          <div class="slide__img" style="background-image:url('https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=vibrant%20neon%20cyan%20music%20festival%20scene%2C%20abstract%20soundwave%20bars%2C%20electric%20blue%20purple%20gradient%2C%20energy%20pulse%20visual%2C%20concert%20light%20rays%2C%20futuristic%20club%20atmosphere%2C%20no%20text&image_size=landscape_16_9')"></div>
+          <div class="slide__overlay"></div>
+          <div class="slide__particles"></div>
           <div class="slide__body">
-            <span class="slide__eyebrow">真实音乐库</span>
-            <h2 class="slide__title">iTunes × Audius</h2>
-            <p class="slide__desc">官方授权试听片段，与 CC 授权开源曲库双源并行。</p>
-            <button class="btn btn--solid" data-play-album="1">立即播放</button>
+            <span class="slide__tag">PREMIUM</span>
+            <h2 class="slide__title">320kbps 无损<br/>随时畅享</h2>
+            <p class="slide__desc">云端双源代理 · VIP 曲目全解锁 · 零缓冲流式播放</p>
+            <div class="slide__actions">
+              <button class="btn btn--neon" data-play-album="1">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                立即播放
+              </button>
+              <button class="btn btn--ghost">了解更多</button>
+            </div>
           </div>
         </article>
-        <article class="slide" style="--g1:#ff7a59;--g2:#a33218">
+        <article class="slide" data-slide="2">
+          <div class="slide__img" style="background-image:url('https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=minimalist%20elegant%20music%20album%20art%2C%20soft%20lavender%20blue%20gradient%2C%20floating%20soundwave%20curves%2C%20gentle%20aurora%20borealis%20glow%2C%20calming%20ambient%20vibe%2C%20cinematic%20depth%2C%20no%20text&image_size=landscape_16_9')"></div>
+          <div class="slide__overlay"></div>
+          <div class="slide__particles"></div>
           <div class="slide__body">
-            <span class="slide__eyebrow">波形可视化</span>
-            <h2 class="slide__title">听得到每一处起伏</h2>
-            <p class="slide__desc">WaveSurfer 实时绘制波形，点击波形即可跳转。</p>
-            <button class="btn btn--solid" data-play-album="2">立即播放</button>
+            <span class="slide__tag">VISUALIZER</span>
+            <h2 class="slide__title">看得见的<br/>声音形状</h2>
+            <p class="slide__desc">实时频谱分析 · 粒子舞台 · 节拍可视化引擎</p>
+            <div class="slide__actions">
+              <button class="btn btn--neon" data-play-album="2">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                立即播放
+              </button>
+              <button class="btn btn--ghost">了解更多</button>
+            </div>
           </div>
         </article>
       </div>
-      <div class="banner__nav">
-        <button class="dot-btn is-active" data-slide="0" aria-label="第 1 张"></button>
-        <button class="dot-btn" data-slide="1" aria-label="第 2 张"></button>
-        <button class="dot-btn" data-slide="2" aria-label="第 3 张"></button>
+      <div class="banner__progress" id="bannerProgress">
+        <div class="banner__bar is-active" data-bar="0"><span></span></div>
+        <div class="banner__bar" data-bar="1"><span></span></div>
+        <div class="banner__bar" data-bar="2"><span></span></div>
       </div>
     </section>
 

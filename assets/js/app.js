@@ -3574,32 +3574,145 @@
     };
   }
 
-  /* ============ 轮播 ============ */
+  /* ============ 轮播（QQ音乐风格 —— 进度条 + 方向感知 + Ken Burns） ============ */
   function initBanner() {
     var slides = $$('.slide');
-    var dots = $$('.dot-btn');
+    var bars = $$('.banner__bar');
     var idx = 0;
-    var timer = null;
+    var duration = 6000; // 每张停留 6s
+    var rafId = null;
+    var timerStart = 0;
+    var paused = false;
+    var banner = $('#discover');
 
-    function go(i) {
-      idx = (i + slides.length) % slides.length;
-      slides.forEach(function (s, k) { s.classList.toggle('is-active', k === idx); });
-      dots.forEach(function (d, k) { d.classList.toggle('is-active', k === idx); });
+    function go(i, dir) {
+      var n = slides.length;
+      var prevIdx = idx;
+      idx = ((i % n) + n) % n;
+      if (idx === prevIdx) return;
+
+      // 方向：next(右侧进来) 或 prev(左侧进来)
+      var isNext = dir === 'next' || (dir === undefined && idx > prevIdx);
+      if (dir === 'prev' || (dir === undefined && idx < prevIdx)) isNext = false;
+
+      // 旧 slide 标记 leaving
+      slides[prevIdx].classList.remove('is-active');
+      slides[prevIdx].classList.add('is-leaving');
+      // 清除旧 slide 的文字进场动画（移除再加上确保重播）
+      var oldBody = slides[prevIdx].querySelector('.slide__body');
+      if (oldBody) oldBody.querySelectorAll('[style*="animation"]').forEach(function(el) { el.style.animation = 'none'; });
+
+      // 新 slide
+      var activeSlide = slides[idx];
+      activeSlide.classList.remove('is-leaving');
+      // 根据方向设置 transform 初始位置
+      if (isNext) {
+        activeSlide.style.transform = 'translateX(50px) scale(.96)';
+      } else {
+        activeSlide.style.transform = 'translateX(-50px) scale(.96)';
+      }
+      // 强制 reflow
+      void activeSlide.offsetWidth;
+      activeSlide.classList.add('is-active');
+      activeSlide.style.transform = '';
+
+      // 重置旧 slide
+      setTimeout(function() {
+        slides[prevIdx].classList.remove('is-leaving');
+      }, 800);
+
+      // 进度条状态
+      bars.forEach(function(b, k) {
+        b.classList.toggle('is-active', k === idx);
+        var span = b.querySelector('span');
+        if (span) {
+          span.style.animation = 'none';
+          if (k === idx) {
+            void span.offsetWidth; // 触发 reflow
+            span.style.animation = '';
+          }
+        }
+      });
     }
-    function play() { timer = setInterval(function () { go(idx + 1); }, 6000); }
-    function stop() { clearInterval(timer); timer = null; }
 
-    dots.forEach(function (d) {
-      d.addEventListener('click', function () { stop(); go(+d.getAttribute('data-slide')); play(); });
+    function tick() {
+      if (!paused) {
+        var elapsed = performance.now() - timerStart;
+        if (elapsed >= duration) {
+          go(idx + 1, 'next');
+          timerStart = performance.now();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function play() {
+      if (rafId) cancelAnimationFrame(rafId);
+      paused = false;
+      timerStart = performance.now();
+      rafId = requestAnimationFrame(tick);
+    }
+    function pause() {
+      paused = true;
+      if (rafId) cancelAnimationFrame(rafId);
+    }
+
+    // 箭头
+    var prevBtn = $('#bannerPrev');
+    var nextBtn = $('#bannerNext');
+    if (prevBtn) prevBtn.addEventListener('click', function() { pause(); go(idx - 1, 'prev'); play(); });
+    if (nextBtn) nextBtn.addEventListener('click', function() { pause(); go(idx + 1, 'next'); play(); });
+
+    // 进度条点击
+    bars.forEach(function(b, k) {
+      b.addEventListener('click', function() {
+        pause();
+        go(k);
+        play();
+      });
     });
-    $('#bannerTrack').addEventListener('mouseenter', stop);
-    $('#bannerTrack').addEventListener('mouseleave', play);
 
+    // hover 暂停
+    if (banner) {
+      banner.addEventListener('mouseenter', pause);
+      banner.addEventListener('mouseleave', play);
+    }
+
+    // 触摸滑动
+    var touchStartX = 0;
+    var touchEndX = 0;
+    var track = $('#bannerTrack');
+    if (track) {
+      track.addEventListener('touchstart', function(e) {
+        touchStartX = e.changedTouches[0].screenX;
+        pause();
+      }, { passive: true });
+      track.addEventListener('touchend', function(e) {
+        touchEndX = e.changedTouches[0].screenX;
+        var diff = touchStartX - touchEndX;
+        if (Math.abs(diff) > 40) {
+          if (diff > 0) go(idx + 1, 'next');
+          else go(idx - 1, 'prev');
+        }
+        play();
+      }, { passive: true });
+    }
+
+    // 播放按钮
     $$('[data-play-album]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var ids = visibleTracks().map(function (t) { return t.id; }).slice(0, 30);
         if (ids.length) P.setQueue(ids, 0);
       });
+    });
+
+    // 键盘 ← →
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'ArrowLeft' && document.activeElement && document.activeElement.tagName !== 'INPUT') {
+        pause(); go(idx - 1, 'prev'); play();
+      } else if (e.key === 'ArrowRight' && document.activeElement && document.activeElement.tagName !== 'INPUT') {
+        pause(); go(idx + 1, 'next'); play();
+      }
     });
 
     go(0);

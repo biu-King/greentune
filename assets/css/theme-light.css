@@ -176,15 +176,17 @@ html:not([data-theme="dark"]) .side-item.is-active {
 }
 
 /* ---------- 6. 轮播 Banner ---------- */
-html:not([data-theme="dark"]) .banner { border: 1px solid rgba(140, 170, 220, .35); box-shadow: 0 16px 38px rgba(60, 90, 150, .18); }
-html:not([data-theme="dark"]) .slide {
-  color: #fff;
-  background: linear-gradient(115deg, var(--g1) 0%, var(--g2) 58%, #1b2a44 100%);
-  background-size: 220% 220%;
+html:not([data-theme="dark"]) .banner {
+  border: 1px solid rgba(140, 170, 220, .35);
+  box-shadow: 0 18px 42px rgba(60, 90, 150, .2);
 }
-html:not([data-theme="dark"]) .slide__title { color: #fff; text-shadow: 0 2px 24px rgba(10, 25, 50, .35); }
-html:not([data-theme="dark"]) .slide__desc { color: rgba(255, 255, 255, .94); }
-html:not([data-theme="dark"]) .slide__eyebrow { background: rgba(255, 255, 255, .18); border-color: rgba(255, 255, 255, .34); color: #fff; }
+html:not([data-theme="dark"]) .slide__title { color: #fff; text-shadow: 0 4px 32px rgba(0, 0, 0, .5), 0 2px 8px rgba(0, 0, 0, .3); }
+html:not([data-theme="dark"]) .slide__desc { color: rgba(255, 255, 255, .9); }
+html:not([data-theme="dark"]) .banner__bar { background: rgba(255, 255, 255, .32); }
+html:not([data-theme="dark"]) .banner__bar.is-active { background: rgba(255, 255, 255, .45); }
+html:not([data-theme="dark"]) .banner__bar span { background: linear-gradient(90deg, #3b82f6, #38bdf8); }
+html:not([data-theme="dark"]) .banner__arrow { background: rgba(255, 255, 255, .18); border-color: rgba(255, 255, 255, .28); }
+html:not([data-theme="dark"]) .banner__arrow:hover { background: rgba(59, 130, 246, .9); }
 
 /* ---------- 7. 标签页 / Chips ---------- */
 html:not([data-theme="dark"]) .tab {
