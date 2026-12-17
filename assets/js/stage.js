@@ -19,6 +19,27 @@
     if (a > 1) a = 1;
     return 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + a.toFixed(3) + ')';
   }
+  /** HSL → RGB数组 [r,g,b] 0-255 */
+  function hslToRgb(h, s, l) {
+    h = ((h % 1) + 1) % 1; s = clamp(s, 0, 1); l = clamp(l, 0, 1);
+    var r, g, b;
+    if (s === 0) { r = g = b = l; }
+    else {
+      var hue2rgb = function(p, q, t) {
+        if (t < 0) t += 1; if (t > 1) t -= 1;
+        if (t < 1/6) return p + (q - p) * 6 * t;
+        if (t < 1/2) return q;
+        if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+        return p;
+      };
+      var q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+      var p = 2 * l - q;
+      r = hue2rgb(p, q, h + 1/3);
+      g = hue2rgb(p, q, h);
+      b = hue2rgb(p, q, h - 1/3);
+    }
+    return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+  }
 
   /* ============ 音乐风格预设 ============ */
 
@@ -90,6 +111,7 @@
   var hype = 0, highSince = 0, lastDrop = 0, silentFrames = 0;
   var spec = new Float32Array(64);
   var mx = 0.5, my = 0.5, smx = 0.5, smy = 0.5;
+  var lastBeatMs = 0, beatEnergy = 0, beatHueShift = 0;
 
   function isDarkTheme() {
     return document.documentElement.getAttribute('data-theme') === 'dark';
@@ -258,6 +280,40 @@
     }
   }
 
+  /** 轻拍触发: 每拍 6-12 颗粒子快速爆开 → 自然收拢 */
+  function lightBeat(power) {
+    if (!surfaces.length) return;
+    for (var i = 0; i < surfaces.length; i++) {
+      var s = surfaces[i];
+      if (!s.active || !s.w) continue;
+      var bn = 6 + Math.round(power * 8);
+      var cx = s.w * (0.35 + Math.random() * 0.3);
+      var cy = s.h * (s.kind === 'lyric' ? 0.38 : 0.48);
+      for (var b = 0; b < bn; b++) {
+        if (s.bursts.length > 200) break;
+        var ang = Math.random() * TAU;
+        // 轻拍 burst: 比 drop 慢 → 粒子自然收拢感
+        var sp = (0.06 + Math.random() * 0.28) * (0.6 + power * 0.4);
+        s.bursts.push({
+          x: cx / s.w, y: cy / s.h,
+          vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+          life: 0.7 + power * 0.3,
+          r: 0.8 + Math.random() * 1.6,
+          c: (Math.random() * 3) | 0,
+          beat: true   // 标记: 渲染时快速衰减 life
+        });
+      }
+      // 轻拍小涟漪 (不 flash)
+      var m = Math.min(s.w, s.h);
+      s.shocks.push({
+        r: m * 0.02, a: 0.3 + power * 0.2,
+        sp: m * (0.28 + power * 0.25),
+        lw: 0.8,
+        beat: true
+      });
+    }
+  }
+
   function updateAudio(dt, ts) {
     var t = ts / 1000;
     var shared = (GT.FX && GT.FX.ensureAudio) ? GT.FX.ensureAudio() : null;
@@ -332,6 +388,15 @@
     if (playing && ts - lastDrop > 450 && bassRaw > 0.42 && bassRaw - bassAvg > 0.17) {
       lastDrop = ts;
       dropAll(1);
+      beatHueShift += 120;  // drop 时大角度色彩跳变
+    }
+
+    // === 轻拍触发: 中低频小爆 (BPM ~120 即 500ms/拍, 300ms 安全间隔) ===
+    if (playing && ts - lastBeatMs > 280 && bassRaw > 0.18 && bassRaw - bassAvg > 0.07) {
+      lastBeatMs = ts;
+      beatEnergy = 0.55 + bassRaw * 0.9;
+      beatHueShift += 35;  // 色彩每拍缓慢循环
+      lightBeat(beatEnergy);
     }
 
     // 持续高能 > 1.2s → 高潮强化（粒子/速度/亮度/频谱/光环平滑增大, 回落平滑恢复）
@@ -586,14 +651,22 @@
       ctx.restore();
     }
 
-    // 6) 爆发粒子
+    // 6) 爆发粒子 (beat 标记的粒子快速散开 → 快速收拢)
     for (var bi3 = s.bursts.length - 1; bi3 >= 0; bi3--) {
       var bp = s.bursts[bi3];
+      var beatMul = bp.beat ? 1.55 : 1;  // beat 粒子更快衰减
       bp.x += bp.vx * dt; bp.y += bp.vy * dt;
-      bp.vx *= (1 - dt * 1.6); bp.vy *= (1 - dt * 1.6);
-      bp.life -= dt * 1.35;
+      bp.vx *= (1 - dt * 1.6 * beatMul); bp.vy *= (1 - dt * 1.6 * beatMul);
+      bp.life -= dt * 1.35 * beatMul;
       if (bp.life <= 0) { s.bursts.splice(bi3, 1); continue; }
-      var bcol = bp.c === 0 ? pal.primary : (bp.c === 1 ? pal.secondary : pal.accent);
+      // beat 粒子用 beatHueShift 循环色彩 (蓝紫粉红)
+      var bcol;
+      if (bp.beat) {
+        var shift = (beatHueShift + bp.c * 45) % 360;
+        bcol = hslToRgb(shift / 360, 0.78, 0.62);
+      } else {
+        bcol = bp.c === 0 ? pal.primary : (bp.c === 1 ? pal.secondary : pal.accent);
+      }
       ctx.fillStyle = rgba(bcol, Math.min(1, bp.life * (light > 0.5 ? 0.8 : 0.95)));
       ctx.beginPath();
       ctx.arc(bp.x * w, bp.y * h, bp.r * (0.5 + bp.life * 0.9), 0, TAU);

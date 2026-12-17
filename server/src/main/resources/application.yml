@@ -1,5 +1,17 @@
 server:
   port: 9090
+  # === 性能: Gzip 压缩 + 静态资源长缓存 ===
+  compression:
+    enabled: true
+    mime-types: text/html,text/css,application/javascript,application/json,application/xml,text/plain,image/svg+xml,font/woff,font/woff2
+    min-response-size: 1024
+  http2:
+    enabled: true
+  tomcat:
+    max-connections: 2048
+    threads:
+      max: 200
+      min-spare: 20
 
 spring:
   application:
@@ -13,6 +25,15 @@ spring:
     resources:
       # 云端部署时后端直接托管前端静态站（Docker 镜像内 GT_STATIC_DIR=/app/static/）
       static-locations: file:${GT_STATIC_DIR:./static/},classpath:/static/
+      # === 性能: 静态资源缓存策略 ===
+      cache:
+        period: 7d
+        cachecontrol:
+          max-age: 604800
+          public: true
+        use-last-modified: true
+        use-cache-control: true
+      add-mappings: true
 
 mybatis-plus:
   global-config:
