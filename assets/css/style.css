@@ -143,6 +143,116 @@ svg { display: block; }
   box-shadow: 0 20px 48px rgba(40, 65, 110, .22); border: 1px solid rgba(140, 170, 220, .35);
   background: #0f1218;
 }
+
+/* ============ 🎨 Ins风 + 韩风 背景主题层（CSS 变量开关，不碰 HTML/JS） ============ */
+/* 开启方式: 给 body 加 class="theme-ins-korean" 即可；去掉就恢复原样 */
+.theme-ins-korean .banner {
+  /* Ins风渐变: 粉紫 + 珊瑚 + 奶油白，韩风渐变: 雾霾蓝 + 豆沙粉 + 米色 */
+  background:
+    linear-gradient(135deg,
+      rgba(208, 165, 242, 0.22) 0%,
+      rgba(167, 139, 250, 0.18) 25%,
+      rgba(236, 72, 153, 0.14) 50%,
+      rgba(251, 191, 36, 0.10) 75%,
+      rgba(147, 197, 253, 0.18) 100%);
+}
+.theme-ins-korean .banner::before {
+  /* Ins风装饰色块: 奶油白 + 豆沙粉 + 雾霾蓝 光斑叠层 */
+  content: '';
+  position: absolute; inset: -2px;
+  pointer-events: none;
+  background:
+    /* Ins风奶油白大圆 */
+    radial-gradient(280px 180px at 18% 65%, rgba(255, 251, 235, 0.55), transparent 60%),
+    /* 韩风雾霾蓝大圆 */
+    radial-gradient(240px 160px at 78% 28%, rgba(173, 216, 230, 0.45), transparent 55%),
+    /* Ins风珊瑚色块 */
+    radial-gradient(180px 140px at 55% 75%, rgba(255, 182, 193, 0.42), transparent 55%),
+    /* 韩风米色小圆 */
+    radial-gradient(120px 100px at 92% 88%, rgba(245, 222, 179, 0.50), transparent 60%),
+    /* Ins风粉紫光斑 */
+    radial-gradient(200px 150px at 8% 15%, rgba(219, 39, 119, 0.28), transparent 55%),
+    /* 韩风豆沙粉小圆 */
+    radial-gradient(100px 80px at 65% 95%, rgba(210, 180, 170, 0.55), transparent 65%);
+  animation: themeFloat 20s ease-in-out infinite alternate;
+  z-index: 0;
+}
+.theme-ins-korean .banner::after {
+  /* 韩风磨砂玻璃叠层 + Ins风极细网格 */
+  content: '';
+  position: absolute; inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    /* 韩风磨砂玻璃遮罩 */
+    linear-gradient(180deg, rgba(245, 245, 245, 0.08), transparent 40%, rgba(250, 240, 230, 0.06) 100%),
+    /* Ins风极细网格点 */
+    radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: auto, 22px 22px;
+  backdrop-filter: blur(1px) saturate(1.1);
+}
+@keyframes themeFloat {
+  0%   { transform: translate(0, 0) scale(1); }
+  50%  { transform: translate(12px, -8px) scale(1.03); }
+  100% { transform: translate(-6px, 10px) scale(0.98); }
+}
+
+/* Ins风/韩风 主题下渐变遮罩色调微调（保持文字可读 + 更柔和） */
+.theme-ins-korean .slide__overlay {
+  background:
+    linear-gradient(90deg, rgba(45,30,50,.82) 0%, rgba(80,50,70,.55) 28%, rgba(120,90,100,.20) 58%, rgba(180,160,170,.05) 100%),
+    linear-gradient(0deg, rgba(30,25,40,.45) 0%, transparent 55%);
+}
+/* Ins风/韩风 主题下装饰光斑调整为粉紫/珊瑚/米色 */
+.theme-ins-korean .slide__particles {
+  background:
+    radial-gradient(260px 180px at 82% 22%, rgba(236,72,153,.28), transparent 60%),
+    radial-gradient(200px 140px at 68% 78%, rgba(251,191,36,.22), transparent 60%),
+    radial-gradient(160px 120px at 22% 72%, rgba(167,139,250,.26), transparent 60%),
+    radial-gradient(140px 100px at 50% 45%, rgba(255,251,235,.20), transparent 60%);
+}
+
+/* 歌手页主面板 Ins/韩风 主题覆盖（截图里 GREENTUNE ARTISTS 那块） */
+.theme-ins-korean .singers-hero,
+.theme-ins-korean .artists-hero,
+.theme-ins-korean [class*="artist-hero"],
+.theme-ins-korean [class*="singer-header"] {
+  position: relative;
+  background:
+    linear-gradient(135deg, rgba(219,39,119,0.10), rgba(251,191,36,0.08), rgba(147,197,253,0.12));
+  border-radius: 16px;
+  padding: 28px 32px;
+}
+.theme-ins-korean .singers-hero::before,
+.theme-ins-korean .artists-hero::before,
+.theme-ins-korean [class*="artist-hero"]::before,
+.theme-ins-korean [class*="singer-header"]::before {
+  content: '';
+  position: absolute; inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(200px 140px at 12% 30%, rgba(255,251,235,.40), transparent 55%),
+    radial-gradient(160px 120px at 88% 70%, rgba(219,39,119,.25), transparent 55%),
+    radial-gradient(140px 100px at 55% 20%, rgba(173,216,230,.35), transparent 55%);
+  border-radius: inherit;
+}
+
+/* 歌手卡片 Ins风 背景 */
+.theme-ins-korean .artist-card,
+.theme-ins-korean .singer-card,
+.theme-ins-korean [class*="artist-card"],
+.theme-ins-korean [class*="singer-card"] {
+  background:
+    linear-gradient(135deg, rgba(219,39,119,0.06), rgba(251,191,36,0.05), rgba(147,197,253,0.08));
+  border: 1px solid rgba(255,255,255,0.10);
+  transition: transform .3s, box-shadow .3s;
+}
+.theme-ins-korean .artist-card:hover,
+.theme-ins-korean .singer-card:hover,
+.theme-ins-korean [class*="artist-card"]:hover,
+.theme-ins-korean [class*="singer-card"]:hover {
+  box-shadow: 0 12px 32px rgba(219,39,119,0.18), 0 0 0 1px rgba(219,39,119,0.15);
+}
 .banner__track { position: relative; height: 100%; }
 .slide {
   position: absolute; inset: 0; opacity: 0; visibility: hidden;

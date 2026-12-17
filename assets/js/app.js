@@ -3230,6 +3230,9 @@
   /* ============ 初始化 ============ */
 
   document.addEventListener('DOMContentLoaded', function () {
+    // 🎨 开启 Ins风 + 韩风 背景主题（CSS 变量开关，随时可切）
+    document.body.classList.add('theme-ins-korean');
+
     P.init({
       container: '#waveform',
       waveColor: 'rgba(255,255,255,.22)',
