@@ -61,9 +61,21 @@
   }
 
   function streamUrl(id) {
+    // 去掉可能的前缀 (ne_ 网易云 / spotify_ / apple_)
+    var neteaseId = id;
+    if (typeof id === 'string' && id.indexOf('ne_') === 0) neteaseId = id.substring(3);
+    else if (typeof id === 'string' && id.indexOf('_') > 0) {
+      var parts = id.split('_');
+      if (parts.length === 2 && /^\d+$/.test(parts[1])) neteaseId = parts[1];
+    }
+    // 网易云直连: GDStudio 镜像 → m701.music.126.net CDN
+    var direct = 'https://music-api.gdstudio.xyz/api.php?types=url&source=netease&id='
+      + encodeURIComponent(neteaseId) + '&br=320';
+    // 后端代理 fallback (GDStudio 挂了时用)
     var A = api();
     var base = A && A.getBase ? A.getBase() : '';
-    return base + '/netease/stream/' + encodeURIComponent(id);
+    var fallback = base + '/netease/stream/' + encodeURIComponent(neteaseId);
+    return direct + '&__fb=' + encodeURIComponent(fallback);
   }
 
   function artists(area, initial, limit, offset) {

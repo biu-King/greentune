@@ -166,6 +166,47 @@
       }).catch(function () { delete self._prefetchInFlight[src]; });
     },
 
+    /** 解析 src: GDStudio JSON → CDN mp3 (带内存缓存) */
+    _resolveSrc: function (rawSrc) {
+      if (!rawSrc) return Promise.resolve(rawSrc);
+      // 已经是 blob / CDN / 后端代理 → 直接返回
+      if (this._urlCache[rawSrc]) return Promise.resolve(this._urlCache[rawSrc]);
+      if (rawSrc.indexOf('blob:') === 0) return Promise.resolve(rawSrc);
+      // GDStudio JSON → fetch 拿 url 字段
+      if (rawSrc.indexOf('music-api.gdstudio.xyz') >= 0) {
+        var self = this;
+        return fetch(rawSrc, { credentials: 'omit' }).then(function (r) {
+          return r.json();
+        }).then(function (j) {
+          var cd = j && j.url;
+          if (cd && /mp3|m4a|flac/i.test(cd)) {
+            // 缓存: rawSrc → cd
+            self._urlCache[rawSrc] = cd;
+            return cd;
+          }
+          return self._extractFallback(rawSrc);
+        }).catch(function () {
+          return self._extractFallback(rawSrc);
+        });
+      }
+      return Promise.resolve(rawSrc);
+    },
+
+    /** 从 rawSrc 的 __fb 参数提取后端代理 fallback */
+    _extractFallback: function (rawSrc) {
+      var fb = '';
+      try {
+        var idx = rawSrc.indexOf('&__fb=');
+        if (idx < 0) idx = rawSrc.indexOf('?__fb=');
+        if (idx >= 0) {
+          fb = decodeURIComponent(rawSrc.substring(idx + 6));
+          // 截断到 __fb 之前
+          rawSrc = rawSrc.substring(0, idx);
+        }
+      } catch (e) {}
+      return fb || rawSrc;
+    },
+
     load: function (index, autoplay) {
       if (index < 0 || index >= this.queue.length) return;
       this.index = index;
@@ -182,19 +223,12 @@
       this.emit('loading', 0);
 
       var self = this;
-      var src = track.src;
-      if (!src) {
+      var rawSrc = track.src;
+      if (!rawSrc) {
         console.warn('[P] track has no src: ' + track.id);
         this.emit('error', new Error('no src'));
         return;
       }
-
-      // === 预取 blob URL（已有的话秒开） ===
-      var useSrc = this._urlCache[src] || src;
-
-      // === 1) 先给原生 <audio> 设置 autoplay + canplay 监听（最秒播路径）===
-      var me = null;
-      try { me = this.ws.getMediaElement(); } catch (e) {}
 
       var didPlay = false;
       var playNow = function () {
@@ -204,39 +238,35 @@
         if (autoplay) self.play();
       };
 
-      if (me) {
-        // 原生 canplay 事件 — 只要有一点缓冲就播（不等 WaveSurfer 解码波形）
-        var onCanPlay = function () {
-          playNow();
-          me.removeEventListener('canplay', onCanPlay);
-          me.removeEventListener('playing', onCanPlay);
-        };
-        me.addEventListener('canplay', onCanPlay, { once: true });
-        me.addEventListener('playing', onCanPlay, { once: true });
-        // autoplay 属性 — 浏览器自动缓冲到可播就开始
-        if (autoplay) me.autoplay = true;
-        me.preload = 'auto';
-        // remove 可能残留的 old src 事件
-      }
+      // === 解析 src (GDStudio JSON → CDN mp3) ===
+      this._resolveSrc(rawSrc).then(function (useSrc) {
+        // 拿到 useSrc 后给原生 audio 绑事件 + autoplay
+        var me = null;
+        try { me = self.ws.getMediaElement(); } catch (e) {}
 
-      // === 2) WaveSurfer load（它还会解码波形用于进度条，但我们不等待它播）===
-      this.ws.load(useSrc);
+        if (me) {
+          var onCanPlay = function () { playNow(); me.removeEventListener('canplay', onCanPlay); me.removeEventListener('playing', onCanPlay); };
+          me.addEventListener('canplay', onCanPlay, { once: true });
+          me.addEventListener('playing', onCanPlay, { once: true });
+          if (autoplay) me.autoplay = true;
+          me.preload = 'auto';
+        }
 
-      // === 3) 多路径保底（防止 WaveSurfer ready/canplay 长时间不来）===
-      this.ws.once('ready', playNow);
-      this.ws.once('error', function () { playNow(); });
-      // 800ms 硬超时 — 不管怎样都 try play
-      setTimeout(function () { playNow(); }, 800);
+        self.ws.load(useSrc);
+        self.ws.once('ready', playNow);
+        self.ws.once('error', function () { playNow(); });
+        setTimeout(function () { playNow(); }, 1200);
+      });
 
-      // === 4) 预取前后一首 ===
+      // === 预取前后一首 ===
       var nextIdx = index + 1;
       if (nextIdx < this.queue.length) {
         var nt = GT.getTrack(this.queue[nextIdx]);
-        if (nt && nt.src) this.prefetch(nt.src);
+        if (nt && nt.src) this._resolveSrc(nt.src);  // 后台解析
       }
       if (index - 1 >= 0) {
         var pt = GT.getTrack(this.queue[index - 1]);
-        if (pt && pt.src) this.prefetch(pt.src);
+        if (pt && pt.src) this._resolveSrc(pt.src);
       }
     },
 
