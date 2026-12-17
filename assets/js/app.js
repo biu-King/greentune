@@ -172,40 +172,63 @@
   function loadOnline() {
     state.tab = 'online';
     setTabs();
-    showSkeleton($('#trackList'), 8);
-    showSkeleton($('#playlistGrid'), 8);
 
-    var terms = ['华语热歌', '新歌速递', '轻音乐', '欧美流行', '经典老歌', '电子舞曲'];
-    var searches = terms.map(function (t) {
-      return S.itunesSearch(t, 18).catch(function () { return []; });
-    });
+    // ===== 立即渲染：硬编码热门歌曲（Online.toTrack 会自动拼 ne_ 前缀）=====
+    var quickIds = [5257138, 447925533, 186855, 181642, 33894312, 4975220, 29764250, 36409947, 28794954, 129775, 109951, 25638389];
+    var fakeTrack = function (id, name, artist, album, dur) {
+      return { id: id, name: name, artistNames: [artist], albumName: album, duration: dur };
+    };
+    var quickTracks = [
+      fakeTrack(5257138, '屋顶',         '周杰伦 / 温岚', '11月的萧邦', 295),
+      fakeTrack(447925533,'修炼爱情',     '林俊杰',       '因你而在',   275),
+      fakeTrack(186855,   '晴天',         '周杰伦',       '叶惠美',     269),
+      fakeTrack(181642,   '稻香',         '周杰伦',       '魔杰座',     223),
+      fakeTrack(33894312, '可惜没如果',   '林俊杰',       '新地球',     295),
+      fakeTrack(4975220,  '后来',         '刘若英',       '我等你',     335),
+      fakeTrack(29764250, '演员',         '薛之谦',       '绅士',       271),
+      fakeTrack(36409947, 'See You Again','Wiz Khalifa', 'Furious 7',  229),
+      fakeTrack(28794954, '夜空中最亮的星','逃跑计划',     '世界',       253),
+      fakeTrack(129775,   '七里香',       '周杰伦',       '七里香',     298),
+      fakeTrack(109951,   '告白气球',     '周杰伦',       '床边故事',   215),
+      fakeTrack(25638389, '起风了',       '买辣椒也用券', '起风了',     326)
+    ];
+    var list = quickTracks.map(function (s) { return Online.toTrack(s); }).filter(Boolean);
 
-    Promise.all(searches).then(function (results) {
-      var all = [];
-      results.forEach(function (r) { r.forEach(function (t) { all.push(registerTrack(t)); }); });
+    // 精选歌单卡片 — 本地预设（不等 iTunes collections）
+    var localCollections = [
+      { id: 'pl_electronic',  name: 'Club Night',     artist: '电子精选',   art: coverFor('ClubNight','C'),   genre: 'electronic' },
+      { id: 'pl_poplove',     name: 'Pop Love',        artist: '华语浪漫',   art: coverFor('PopLove','P'),     genre: 'pop' },
+      { id: 'pl_chill',       name: 'Lofi Chill',      artist: '深夜电台',   art: coverFor('LofiChill','L'),   genre: 'chill' },
+      { id: 'pl_rock',        name: 'Rock On',         artist: '热血摇滚',   art: coverFor('RockOn','R'),      genre: 'rock' },
+      { id: 'pl_hiphop',      name: 'Hip Hop',         artist: '街头说唱',   art: coverFor('HipHop','H'),      genre: 'hiphop' },
+      { id: 'pl_classic',     name: 'Classic Gold',    artist: '经典怀旧',   art: coverFor('ClassicGold','G'), genre: 'classic' },
+      { id: 'pl_kpop',        name: 'K-Pop Wave',      artist: '韩流精选',   art: coverFor('KPopWave','K'),    genre: 'kpop' },
+      { id: 'pl_latin',       name: 'Latin Rhythm',   artist: '拉丁节拍',   art: coverFor('LatinRhythm','L'), genre: 'latin' }
+    ];
+    renderPlaylistCards(localCollections);
 
-      // 去重
-      var seen = Object.create(null);
-      all = all.filter(function (t) {
-        if (!t || seen[t.id]) return false;
-        seen[t.id] = 1;
-        return true;
-      });
+    // 立即渲染！
+    state.tracks = list;
+    renderTracks();
+    renderRank();
+    renderOfflineNote();
 
-      state.tracks = all;
-      renderTracks();
-      renderRank();
-      renderOfflineNote();
-
-      // 精选歌单用官方专辑合集
-      return S.itunesCollections().then(function (cols) {
-        renderPlaylistCards(cols);
-      }).catch(function () { renderPlaylistCards([]); });
-    }).catch(function () {
-      // 在线源失败时回退到本地曲库，保证站点始终有内容可播
-      loadLocal();
-      renderError($('#trackList'), '在线音乐库加载失败，已切换到本地原创曲库。');
-    });
+    // ===== 后台并行拉取完整曲库 (网易云新歌曲单 API — 后端已代理 + 缓存) =====
+    if (Online && backendReady().catch(function () { return false; })) {
+      Online.newSongs(40).then(function (res) {
+        var songs = (res && res.list) || [];
+        if (!songs.length) return;
+        var merged = songs.map(function (s) { return Online.toTrack(s); }).filter(Boolean);
+        merged.forEach(function (t) { registerTrack(t); });
+        // 去重合并
+        var seen = Object.create(null);
+        merged = merged.filter(function (t) { if (!t || seen[t.id]) return false; seen[t.id] = 1; return true; });
+        var combined = merged.concat(state.tracks.filter(function (t) { return merged.indexOf(t) < 0; })).slice(0, 100);
+        state.tracks = combined;
+        renderTracks();
+        renderRank();
+      }).catch(function () { /* 失败也不影响首屏 */ });
+    }
   }
 
   function loadOpensource() {
