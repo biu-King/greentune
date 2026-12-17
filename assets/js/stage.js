@@ -582,7 +582,7 @@
     }
 
     // 4) 中心呼吸光环（高潮/电音时数量平滑增多 + 沉浸模式专属辐射脉冲）
-    var isImm = !!(this.kind === 'imm');
+    var isImm = !!(s.kind === 'imm');
     var ringN = 1 + Math.round(hype * 2 + weights.club * 1.2 + weights.pop * 0.3);
     // 沉浸模式额外的中心辐射脉冲（随 bass 爆发）
     if (isImm && bass > 0.35) ringN += Math.round(bass * 3 + hype * 2);
@@ -785,26 +785,31 @@
   /* ============ 循环 / 生命周期 ============ */
 
   var rafId = 0, lastT = 0;
+  var loopRunning = false;  // 循环是否应该持续运行（即使暂时没 surface 也保持循环）
 
   function startLoop() {
-    if (rafId || reduced) return;
+    if (loopRunning || reduced) return;
+    loopRunning = true;
     lastT = 0;
     rafId = requestAnimationFrame(tick);
   }
 
   function stopLoop() {
+    loopRunning = false;
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
     lastT = 0;
   }
 
   function tick(ts) {
-    rafId = 0;
-    if (document.hidden || reduced) return;
+    if (!loopRunning) { rafId = 0; return; }
+    rafId = requestAnimationFrame(tick);  // ⚠️ 关键：先 rAF 保循环，任何早 return 都不丢循环
+    if (reduced) { rafId = 0; return; }
+    if (document.hidden) return;
     var any = false;
     for (var i = 0; i < surfaces.length; i++) {
       if (surfaces[i].active) { any = true; break; }
     }
-    if (!any) return;
+    if (!any) return;  // 暂时没 surface，继续等（循环已保持）
     var dt = lastT ? Math.min(0.05, (ts - lastT) / 1000) : 0.016;
     lastT = ts;
     updateAudio(dt, ts);
@@ -817,7 +822,6 @@
       }
       drawSurface(s, dt);
     }
-    rafId = requestAnimationFrame(tick);
   }
 
   function surfaceVisible(s) {

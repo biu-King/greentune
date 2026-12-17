@@ -28,6 +28,8 @@
     if (!AC) { audio.failed = true; return null; }
     try {
       var ctx = audio.ctx || (audio.ctx = new AC());
+      // ⚠️ 关键: 创建后立即 resume (浏览器 autoplay policy 可能让它 suspended)
+      if (ctx.state === 'suspended') ctx.resume().catch(function () {});
       var src = ctx.createMediaElementSource(me);
       var an = ctx.createAnalyser();
       an.fftSize = 256;
