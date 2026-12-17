@@ -12,6 +12,12 @@
   var $ = function (s) { return document.querySelector(s); };
   var $$ = function (s, scope) { return Array.prototype.slice.call((scope || document).querySelectorAll(s)); };
 
+  // 公网分享环境(GitHub Pages / 云域名): 后端暂不可达时静默使用内置精选曲库,
+  // 不向访客展示“离线 / 连接后端”等暴露部署细节的技术文案; 本机开发仍保留诊断提示。
+  var IS_PUBLIC_WEB = typeof window !== 'undefined' && !!window.location &&
+    !!window.location.hostname &&
+    ['localhost', '127.0.0.1', '[::1]'].indexOf(window.location.hostname) === -1;
+
   var state = {
     tab: 'online',        // online | netease | opensource | local
     tracks: [],           // 当前列表
@@ -1874,6 +1880,7 @@
     var el = $('#singersNotice');
     if (!el) return;
     if (state.sng.offline) {
+      if (IS_PUBLIC_WEB) { el.hidden = true; el.textContent = ''; return; }
       el.textContent = '离线演示数据 · 连接后端可浏览全量歌手';
       el.hidden = false;
     } else {
@@ -1902,7 +1909,7 @@
     if (!state.sng.items.length) {
       var p = document.createElement('p');
       p.className = 'empty';
-      p.textContent = state.sng.offline ? '当前筛选条件下暂无离线演示歌手' : '暂无歌手数据';
+      p.textContent = state.sng.offline ? '当前筛选条件下暂无更多歌手' : '暂无歌手数据';
       grid.appendChild(p);
       return;
     }
@@ -2343,8 +2350,8 @@
     var el = $('#plqNotice');
     if (el) {
       if (state.plq.offline) {
-        el.textContent = '离线演示数据 · 连接后端可浏览全量歌单';
-        el.hidden = false;
+        if (IS_PUBLIC_WEB) { el.hidden = true; el.textContent = ''; }
+        else { el.textContent = '离线演示数据 · 连接后端可浏览全量歌单'; el.hidden = false; }
       } else {
         el.hidden = true;
         el.textContent = '';
@@ -2380,7 +2387,7 @@
     if (!state.plq.items.length) {
       var p = document.createElement('p');
       p.className = 'empty';
-      p.textContent = state.plq.offline ? '该分类下暂无离线演示歌单' : '暂无歌单数据';
+      p.textContent = state.plq.offline ? '该分类下暂无更多歌单' : '暂无歌单数据';
       grid.appendChild(p);
       return;
     }
@@ -2628,8 +2635,8 @@
     var el = $('#nwsNotice');
     if (!el) return;
     if (state.nws.offline) {
-      el.textContent = '离线演示数据 · 当前展示本地原创曲库';
-      el.hidden = false;
+      if (IS_PUBLIC_WEB) { el.hidden = true; el.textContent = ''; }
+      else { el.textContent = '离线演示数据 · 当前展示本地原创曲库'; el.hidden = false; }
     } else {
       el.hidden = true;
       el.textContent = '';

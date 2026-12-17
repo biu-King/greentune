@@ -21,6 +21,10 @@ public class AuthInterceptor implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest req, HttpServletResponse res, Object handler) {
+        // CORS 预检请求一律放行，由 Spring MVC CORS 处理并返回跨域头，避免未登录抛 401/500
+        if ("OPTIONS".equalsIgnoreCase(req.getMethod())) {
+            return true;
+        }
         String auth = req.getHeader("Authorization");
         if (auth != null && auth.startsWith("Bearer ")) {
             Claims c = jwtUtil.parse(auth.substring(7));

@@ -6,7 +6,7 @@
   'use strict';
   var GT = global.GT = global.GT || {};
   var DEFAULT_BASE = 'http://localhost:9090/api';
-  var PROBE_TIMEOUT = 2500;
+  var PROBE_TIMEOUT = 6000;
 
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) {
