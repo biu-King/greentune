@@ -85,7 +85,7 @@
       GT3D.active = true;
       GT3D.resize();
       window.addEventListener('resize', GT3D.resize);
-      GT3D.start();
+      start();  // ⚠️ 必须直接调内部 start()，不是 GT3D.start()
       console.log('[GreenTune 3D] Three.js scene ready —', particleCount, 'particles');
     } catch (e) {
       console.warn('[GreenTune 3D] init failed:', e.message);
