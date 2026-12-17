@@ -189,57 +189,54 @@
         return;
       }
 
-      // 关键: 如果已预取, 直接用 blob URL (完全本地, 0 网络延迟)
+      // === 预取 blob URL（已有的话秒开） ===
       var useSrc = this._urlCache[src] || src;
 
-      this.ws.load(useSrc);
+      // === 1) 先给原生 <audio> 设置 autoplay + canplay 监听（最秒播路径）===
+      var me = null;
+      try { me = this.ws.getMediaElement(); } catch (e) {}
 
-      // 给 MediaElement 设置 preload=auto, 让浏览器积极缓冲
-      try {
-        var me = this.ws.getMediaElement();
-        if (me) me.preload = 'auto';
-      } catch (e) {}
-
-      // ====== 核心优化: 立刻尝试 play, 不等 ready ======
-      // MediaElement 后端可以边下边播 — 只要 play() 调用时机够快, 浏览器会自动缓冲
-      var settled = false;
       var didPlay = false;
-
-      var tryPlay = function () {
+      var playNow = function () {
         if (didPlay) return;
         didPlay = true;
-        if (autoplay) self.play();
         self.emit('ready', self.displayDuration());
+        if (autoplay) self.play();
       };
 
-      // 不等 ready — load() 之后 50ms 就 play (让 audio element 先绑定好 src)
-      setTimeout(function () {
-        tryPlay();
-      }, 50);
+      if (me) {
+        // 原生 canplay 事件 — 只要有一点缓冲就播（不等 WaveSurfer 解码波形）
+        var onCanPlay = function () {
+          playNow();
+          me.removeEventListener('canplay', onCanPlay);
+          me.removeEventListener('playing', onCanPlay);
+        };
+        me.addEventListener('canplay', onCanPlay, { once: true });
+        me.addEventListener('playing', onCanPlay, { once: true });
+        // autoplay 属性 — 浏览器自动缓冲到可播就开始
+        if (autoplay) me.autoplay = true;
+        me.preload = 'auto';
+        // remove 可能残留的 old src 事件
+      }
 
-      // 保底: ready 事件也触发一次 (幂等, didPlay 防重)
-      this.ws.once('ready', function () { tryPlay(); });
+      // === 2) WaveSurfer load（它还会解码波形用于进度条，但我们不等待它播）===
+      this.ws.load(useSrc);
 
-      // error 保底
-      this.ws.once('error', function () {
-        if (!settled) { settled = true; tryPlay(); }
-      });
+      // === 3) 多路径保底（防止 WaveSurfer ready/canplay 长时间不来）===
+      this.ws.once('ready', playNow);
+      this.ws.once('error', function () { playNow(); });
+      // 800ms 硬超时 — 不管怎样都 try play
+      setTimeout(function () { playNow(); }, 800);
 
-      // 超时兜底（极小概率: 音频完全无法播放）
-      setTimeout(function () {
-        if (!settled && autoplay) { settled = true; tryPlay(); }
-      }, 2000);
-
-      // ====== 预取下一首 ======
+      // === 4) 预取前后一首 ===
       var nextIdx = index + 1;
       if (nextIdx < this.queue.length) {
-        var nextTrack = GT.getTrack(this.queue[nextIdx]);
-        if (nextTrack && nextTrack.src) this.prefetch(nextTrack.src);
+        var nt = GT.getTrack(this.queue[nextIdx]);
+        if (nt && nt.src) this.prefetch(nt.src);
       }
-      // 前一首也预取（用户切歌可能回退）
       if (index - 1 >= 0) {
-        var prevTrack = GT.getTrack(this.queue[index - 1]);
-        if (prevTrack && prevTrack.src) this.prefetch(prevTrack.src);
+        var pt = GT.getTrack(this.queue[index - 1]);
+        if (pt && pt.src) this.prefetch(pt.src);
       }
     },
 
