@@ -164,6 +164,43 @@
     });
   }
 
+  /* 艺人页: 热门歌曲 + 专辑 */
+  function mapAlbum(r) {
+    return {
+      id: 'col_' + r.collectionId,
+      name: r.collectionName,
+      artist: r.artistName,
+      art: (r.artworkUrl100 || '').replace('100x100', '400x400'),
+      count: r.trackCount || 0,
+      collectionId: r.collectionId
+    };
+  }
+
+  function itunesArtist(artistId) {
+    var base = 'https://itunes.apple.com/lookup?id=' + artistId + '&entity=';
+    return Promise.all([
+      fetchJSON(base + 'song&limit=20').catch(function () { return {}; }),
+      fetchJSON(base + 'album&limit=12').catch(function () { return {}; })
+    ]).then(function (rs) {
+      return {
+        songs: (rs[0].results || []).filter(function (r) { return r.wrapperType === 'track' && r.previewUrl; }).map(mapITunesResult),
+        albums: (rs[1].results || []).filter(function (r) { return r.wrapperType === 'collection'; }).map(mapAlbum)
+      };
+    });
+  }
+
+  function itunesArtistByName(name) {
+    return Promise.all([
+      itunesSearch(name, 15),
+      fetchJSON(ITUNES + encodeURIComponent(name) + '&entity=album&limit=10').catch(function () { return {}; })
+    ]).then(function (rs) {
+      return {
+        songs: rs[0],
+        albums: (rs[1].results || []).filter(function (r) { return r.wrapperType === 'collection'; }).map(mapAlbum)
+      };
+    });
+  }
+
   /* ---------------- Audius (开源平台, 完整长度音频) ---------------- */
 
   function audiusTracks(query, limit) {
@@ -341,6 +378,8 @@
     itunesSearch: itunesSearch,
     itunesCollections: itunesCollections,
     itunesAlbumTracks: itunesAlbumTracks,
+    itunesArtist: itunesArtist,
+    itunesArtistByName: itunesArtistByName,
     audiusTracks: audiusTracks,
     audiusTrending: audiusTrending,
     fetchLyrics: fetchLyrics

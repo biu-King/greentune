@@ -20,7 +20,9 @@
     liked: {},
     rate: 1,
     listeners: {},
-    alignOffset: 0,     // 试听片段在整首歌中的起始偏移（秒）
+    fullDuration: 0,    // 整首歌真实时长（秒），来自 iTunes trackTimeMillis / Audius duration
+    songOffset: 0,      // 当前播放位置映射到整曲的偏移（试听片段起点 + 歌词手动偏移）
+    isPreview: false,
 
     init: function (opts) {
       opts = opts || {};
@@ -42,8 +44,8 @@
         interact: true
       });
 
-      this.ws.on('ready', function () { self.emit('ready', self.ws.getDuration()); });
-      this.ws.on('timeupdate', function (t) { self.emit('time', t, self.ws.getDuration()); });
+      this.ws.on('ready', function () { self.emit('ready', self.displayDuration()); });
+      this.ws.on('timeupdate', function (t) { self.emit('time', self.songTime(t), self.displayDuration()); });
       this.ws.on('play', function () { self.emit('state', 'playing'); });
       this.ws.on('pause', function () { self.emit('state', 'paused'); });
       this.ws.on('finish', function () { self.onFinished(); });
@@ -53,6 +55,12 @@
       this.ws.on('decode', function (d) { self.emit('decode', d); });
 
       this.ws.setVolume(this.volume);
+
+      // 允许 WebAudio 分析(频谱)与 canvas 取色(封面主题)读取跨源音频
+      try {
+        var me = this.ws.getMediaElement();
+        if (me) me.crossOrigin = 'anonymous';
+      } catch (e) { /* 忽略 */ }
 
       // Howler: 用于"试听"(短片段)与收藏/播放等音效
       this.howl = new Howl({
@@ -130,7 +138,9 @@
       var track = GT.getTrack(this.queue[index]);
       if (!track) return;
 
-      this.alignOffset = 0;
+      this.isPreview = !!track.preview;
+      this.fullDuration = track.duration || 0;
+      this.songOffset = 0;
       this.emit('track', track);
       this.emit('loading', 0);
 
@@ -138,7 +148,7 @@
       this.ws.load(track.src);
 
       this.ws.once('ready', function () {
-        self.emit('ready', self.ws.getDuration());
+        self.emit('ready', self.displayDuration());
         if (autoplay) self.play();
       });
       this.ws.once('error', function (err) {
@@ -148,6 +158,21 @@
 
     currentTrack: function () {
       return this.index >= 0 && this.index < this.queue.length ? GT.getTrack(this.queue[this.index]) : null;
+    },
+
+    /* ---------- 整曲时长映射 ---------- */
+
+    // 播放源内的时间 -> 整首歌里的时间
+    songTime: function (t) { return t + this.songOffset; },
+
+    // 播放器应展示的总时长：优先整曲真实时长，未知时回退音频长度
+    displayDuration: function () {
+      return this.fullDuration || this.ws.getDuration() || 0;
+    },
+
+    setSongOffset: function (sec) {
+      this.songOffset = Math.max(0, sec || 0);
+      this.emit('time', this.songTime(this.ws.getCurrentTime()), this.displayDuration());
     },
 
     play: function () {
@@ -186,7 +211,19 @@
     seek: function (ratio) {
       var d = this.ws.getDuration();
       if (!d) return;
-      this.ws.setTime(Math.max(0, Math.min(1, ratio)) * d);
+      var r = Math.max(0, Math.min(1, ratio));
+      if (this.isPreview && this.fullDuration) {
+        // 进度条按整曲时长展示，跳转需换算回 30s 试听片段的可用范围
+        this.ws.setTime(Math.max(0, Math.min(d, r * this.fullDuration - this.songOffset)));
+      } else {
+        this.ws.setTime(r * d);
+      }
+    },
+
+    seekBy: function (delta) {
+      var full = this.displayDuration();
+      if (!full) return;
+      this.seek((this.songTime(this.ws.getCurrentTime()) + delta) / full);
     },
 
     setVolume: function (v) {
@@ -227,6 +264,7 @@
 
     preview: function (src, from) {
       if (!src) return;
+      var self = this;
       try {
         this.howl.stop();
         this.howl = new Howl({

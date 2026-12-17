@@ -195,7 +195,7 @@
 
     <footer class="foot">
       <p>绿音音乐 GreenTune · 音乐数据来自 iTunes 与 Audius 开放接口 · 歌词来自 LRCLIB (词级同步)</p>
-      <p class="foot__tech">WaveSurfer.js · Howler.js · Lucide Icons · iTunes Search API · Audius API · LRCLIB</p>
+      <p class="foot__tech">WaveSurfer.js · Howler.js · SortableJS · Lucide Icons · iTunes Search API · Audius API · LRCLIB</p>
     </footer>
   </main>
 </div>
@@ -224,6 +224,27 @@
   <div class="modal__body" id="albumTrackList"></div>
 </div>
 <div class="scrim" id="scrim2" hidden></div>
+
+<!-- 艺人弹窗 -->
+<div class="modal" id="artistModal" hidden role="dialog" aria-modal="true" aria-label="艺人详情">
+  <div class="modal__head">
+    <div class="modal__cover" id="artistCover"></div>
+    <div class="modal__meta">
+      <h3 id="artistName"></h3>
+      <p id="artistSub"></p>
+    </div>
+    <button class="icon-btn" id="artistClose" type="button" aria-label="关闭"><svg aria-hidden="true"><use href="#i-x"></use></svg></button>
+  </div>
+  <div class="modal__body">
+    <h4 class="modal__sub">热门歌曲</h4>
+    <div id="artistSongs"></div>
+    <h4 class="modal__sub">专辑</h4>
+    <div class="album-row" id="artistAlbums"></div>
+  </div>
+</div>
+<div class="scrim" id="scrim3" hidden></div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
 
 <!-- 底部播放器 -->
 <footer class="player" id="player">
@@ -258,6 +279,7 @@
     <div class="progress">
       <span class="progress__time" id="curTime">00:00</span>
       <div class="wave-wrap">
+        <span class="wave-note" id="waveNote" hidden>波形为 30s 官方试听片段 · 时间按整曲显示</span>
         <div class="wave" id="waveform"></div>
         <div class="progress__track" id="seekTrack" role="slider" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"></div>
       </div>
@@ -290,13 +312,20 @@
     <div class="lyric__meta">
       <span class="lyric__badge" id="lyricBadge">逐字歌词</span>
       <span class="lyric__align" id="alignInfo"></span>
+      <span class="lyric__offset">
+        <button id="lyrMinus" type="button" title="歌词提前 0.5 秒">−0.5s</button>
+        <span id="lyrOffVal"></span>
+        <button id="lyrPlus" type="button" title="歌词延后 0.5 秒">+0.5s</button>
+      </span>
     </div>
+    <canvas id="spectrum" class="lyric__spectrum" aria-hidden="true"></canvas>
     <div class="lyric__lines" id="lyricLines"></div>
   </div>
 </div>
 
 <script src="assets/vendor/wavesurfer.min.js"></script>
 <script src="assets/vendor/howler.min.js"></script>
+<script src="assets/vendor/Sortable.min.js"></script>
 <script src="assets/js/lyrics.js"></script>
 <script src="assets/js/sources.js"></script>
 <script src="assets/js/align.js"></script>

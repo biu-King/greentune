@@ -19,6 +19,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { height: 100%; }
 
 body {
@@ -443,3 +444,74 @@ svg { display: block; }
   .trow { grid-template-columns: 36px 40px minmax(80px, 1fr) 50px; }
   .trow__idx { font-size: 12px; }
 }
+
+/* ============ 真实时长 / 试听标签 ============ */
+.wave-note {
+  position: absolute; top: -16px; left: 0; font-size: 10.5px; color: var(--text-3);
+  letter-spacing: .04em; white-space: nowrap;
+}
+.wave-wrap { position: relative; }
+.ptag {
+  font-style: normal; margin-left: 6px; padding: 1px 7px; border-radius: 999px;
+  font-size: 10.5px; color: var(--text-2); border: 1px solid var(--line);
+  background: rgba(255, 255, 255, .05); vertical-align: 1px;
+}
+.group-head {
+  padding: 16px 8px 8px; font-size: 12px; letter-spacing: .12em;
+  color: var(--text-3); font-weight: 600;
+}
+.group-head::before { content: "◆ "; color: var(--green); font-size: 9px; }
+.trow__artist--link { cursor: pointer; transition: color .16s; }
+.trow__artist--link:hover { color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ============ 歌词偏移控制 + 频谱 ============ */
+.lyric__offset { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+.lyric__offset button {
+  padding: 2px 9px; border: 1px solid var(--line); border-radius: 999px;
+  font-size: 11.5px; color: var(--text-2); background: rgba(255, 255, 255, .04);
+  transition: color .16s, border-color .16s;
+}
+.lyric__offset button:hover { color: var(--text); border-color: rgba(49, 194, 124, .5); }
+#lyrOffVal { font-size: 11.5px; color: var(--green); min-width: 36px; text-align: center; }
+.lyric__spectrum { width: 100%; height: 84px; display: block; margin: 4px 0 12px; }
+
+/* ============ 封面动态主题 ============ */
+.player { --pa: #31c27c; --pb: #0d6b47; }
+.lyric { --pa: #31c27c; --pb: #0d6b47; }
+.player::before, .lyric::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, var(--pa), transparent 34%, transparent 66%, var(--pb));
+  opacity: .12; transition: opacity .5s;
+}
+.lyric::before { opacity: .09; }
+.player { overflow: hidden; }
+
+/* ============ 艺人弹窗 ============ */
+.modal__sub { margin: 18px 0 10px; font-size: 13px; color: var(--text-2); letter-spacing: .06em; }
+.modal__sub:first-child { margin-top: 4px; }
+#artistCover { position: relative; overflow: hidden; }
+#artistCover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.album-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; padding-bottom: 6px; }
+.acard { text-align: left; padding: 0; }
+.acard__art {
+  position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden;
+  background: var(--panel-2); border: 1px solid var(--line);
+}
+.acard__art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.acard__name {
+  margin: 8px 0 0; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text);
+}
+.acard__meta { margin: 1px 0 0; font-size: 11px; color: var(--text-3); }
+.acard:hover .acard__art { border-color: rgba(49, 194, 124, .5); }
+
+/* ============ Toast ============ */
+.toasts {
+  position: fixed; left: 50%; bottom: calc(var(--player-h) + 20px); transform: translateX(-50%);
+  z-index: 130; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
+}
+.toast {
+  padding: 9px 18px; border-radius: 999px; font-size: 13px; color: var(--text);
+  background: rgba(25, 30, 34, .96); border: 1px solid var(--line); box-shadow: var(--shadow);
+  animation: rise .24s cubic-bezier(.3, .8, .3, 1); transition: opacity .3s, transform .3s;
+}
+.toast.is-out { opacity: 0; transform: translateY(8px); }

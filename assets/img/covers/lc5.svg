@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5b5b"/><stop offset="1" stop-color="#8c1d1d"/></linearGradient>
+<radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="rgba(255,255,255,.55)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient>
+</defs>
+<rect width="600" height="600" fill="url(#bg)"/>
+
+<g fill="rgba(255,255,255,.15)">
+<rect x="30" y="300" width="80" height="160"/><rect x="130" y="250" width="66" height="210"/>
+<rect x="216" y="330" width="90" height="130"/><rect x="330" y="220" width="70" height="240"/>
+<rect x="420" y="300" width="80" height="160"/><rect x="520" y="260" width="60" height="200"/>
+</g>
+<g fill="rgba(255,255,255,.9)"><rect x="146" y="270" width="12" height="16"/><rect x="170" y="300" width="12" height="16"/><rect x="346" y="246" width="12" height="16"/><rect x="370" y="280" width="12" height="16"/><rect x="536" y="286" width="12" height="16"/></g>
+<g stroke="rgba(255,255,255,.9)" stroke-width="6" fill="none">
+<circle cx="300" cy="170" r="86"/><circle cx="300" cy="170" r="30" opacity=".7"/>
+<path d="M300 54 v40 M300 246 v40 M184 170 h40 M376 170 h40"/>
+</g>
+<circle cx="300" cy="170" r="8" fill="rgba(255,255,255,.9)"/>
+<text x="48" y="512" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="40" font-weight="700" fill="rgba(255,255,255,.9)">城市猎人</text>
+<text x="48" y="552" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="22" fill="rgba(255,255,255,.6)">绿音工作室 · 深夜追击</text>
+</svg>

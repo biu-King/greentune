@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#b25c12"/></linearGradient>
+<radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="rgba(255,255,255,.55)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient>
+</defs>
+<rect width="600" height="600" fill="url(#bg)"/>
+
+<g fill="none" stroke="rgba(255,255,255,.6)" stroke-width="6" stroke-linecap="round">
+<path d="M250 120 c-20 -26 20 -40 0 -66"/>
+<path d="M310 130 c-20 -26 20 -44 0 -70" opacity=".6"/>
+</g>
+<circle cx="280" cy="300" r="150" fill="rgba(255,255,255,.9)" opacity=".95"/>
+<circle cx="280" cy="300" r="122" fill="#b25c12"/>
+<path d="M280 200 C330 240 330 280 280 300 C230 320 230 360 280 400" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="14" stroke-linecap="round" opacity=".9"/>
+<circle cx="280" cy="300" r="122" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="6"/>
+<path d="M430 260 a56 56 0 0 1 0 90" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="16" stroke-linecap="round"/>
+<ellipse cx="280" cy="470" rx="180" ry="16" fill="rgba(255,255,255,.15)"/>
+<text x="48" y="512" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="40" font-weight="700" fill="rgba(255,255,255,.9)">一杯拿铁的午后</text>
+<text x="48" y="552" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="22" fill="rgba(255,255,255,.6)">绿音工作室 · 第二杯半价</text>
+</svg>

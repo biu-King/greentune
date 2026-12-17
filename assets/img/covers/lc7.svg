@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7aa7ff"/><stop offset="1" stop-color="#2b4c96"/></linearGradient>
+<radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="rgba(255,255,255,.55)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient>
+</defs>
+<rect width="600" height="600" fill="url(#bg)"/>
+
+<circle cx="300" cy="270" r="150" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="10"/>
+<path d="M300 270 L300 150" stroke="rgba(255,255,255,.9)" stroke-width="10" stroke-linecap="round"/>
+<path d="M300 270 L380 320" stroke="rgba(255,255,255,.6)" stroke-width="8" stroke-linecap="round"/>
+<circle cx="300" cy="270" r="14" fill="rgba(255,255,255,.9)"/>
+<path d="M300 100 a170 170 0 0 1 150 90" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="6" stroke-dasharray="4 16" stroke-linecap="round"/>
+<g fill="rgba(255,255,255,.9)">
+<path d="M120 440 q-16 26 0 36 q16 -10 0 -36" opacity=".9"/>
+<path d="M220 470 q-14 24 0 33 q14 -9 0 -33" opacity=".7"/>
+<path d="M340 460 q-15 25 0 35 q15 -10 0 -35" opacity=".8"/>
+<path d="M460 440 q-14 24 0 33 q14 -9 0 -33" opacity=".6"/>
+<path d="M520 490 q-12 20 0 28 q12 -8 0 -28" opacity=".5"/>
+</g>
+<text x="48" y="512" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="40" font-weight="700" fill="rgba(255,255,255,.9)">雨落三分钟</text>
+<text x="48" y="552" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="22" fill="rgba(255,255,255,.6)">绿音工作室 · 第二杯半价</text>
+</svg>

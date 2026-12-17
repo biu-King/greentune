@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f06292"/><stop offset="1" stop-color="#8e2455"/></linearGradient>
+<radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="rgba(255,255,255,.55)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient>
+</defs>
+<rect width="600" height="600" fill="url(#bg)"/>
+
+<path d="M40 480 C140 380 120 240 240 200 S420 200 470 120" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="5" stroke-dasharray="3 18" stroke-linecap="round"/>
+<g transform="translate(430 90) rotate(28)">
+<path d="M0 0 L130 40 L28 62 L44 28 Z" fill="rgba(255,255,255,.9)"/>
+<path d="M28 62 L40 110 L58 54 Z" fill="rgba(255,255,255,.9)" opacity=".7"/>
+</g>
+<g fill="rgba(255,255,255,.15)"><rect x="60" y="120" width="120" height="150" rx="8" transform="rotate(-10 120 195)"/></g>
+<g fill="none" stroke="rgba(255,255,255,.6)" stroke-width="5" stroke-linecap="round"><path d="M84 160 h64 M84 186 h76 M84 212 h48" transform="rotate(-10 120 195)"/></g>
+<text x="48" y="512" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="40" font-weight="700" fill="rgba(255,255,255,.9)">写给未来的信</text>
+<text x="48" y="552" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="22" fill="rgba(255,255,255,.6)">绿音工作室 · 慢速列车</text>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4ecdc4"/><stop offset="1" stop-color="#1d6f6a"/></linearGradient>
+<radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="rgba(255,255,255,.55)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient>
+</defs>
+<rect width="600" height="600" fill="url(#bg)"/>
+
+<g stroke="rgba(255,255,255,.6)" stroke-width="4"><path d="M0 90 a90 90 0 1 1 0.1 0" fill="none" transform="translate(470 130)"/>
+<path d="M470 130 v-56 M470 130 l38 26" stroke="rgba(255,255,255,.9)" stroke-width="7" stroke-linecap="round" fill="none"/></g>
+<g transform="translate(60 300)">
+<rect x="0" y="0" width="360" height="120" rx="22" fill="rgba(255,255,255,.9)" opacity=".92"/>
+<rect x="30" y="24" width="70" height="52" rx="8" fill="#1d6f6a" opacity=".85"/>
+<rect x="120" y="24" width="70" height="52" rx="8" fill="#1d6f6a" opacity=".85"/>
+<rect x="210" y="24" width="70" height="52" rx="8" fill="#1d6f6a" opacity=".85"/>
+<circle cx="70" cy="136" r="20" fill="rgba(255,255,255,.9)"/><circle cx="180" cy="136" r="20" fill="rgba(255,255,255,.9)"/><circle cx="290" cy="136" r="20" fill="rgba(255,255,255,.9)"/>
+</g>
+<g stroke="rgba(255,255,255,.6)" stroke-width="8" stroke-linecap="round"><path d="M20 470 h560"/><path d="M20 500 h560" opacity=".6"/></g>
+<g stroke="rgba(255,255,255,.3)" stroke-width="6"><path d="M60 460 v50 M140 460 v50 M220 460 v50 M300 460 v50 M380 460 v50 M460 460 v50 M540 460 v50"/></g>
+<text x="48" y="512" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="40" font-weight="700" fill="rgba(255,255,255,.9)">慢速列车</text>
+<text x="48" y="552" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="22" fill="rgba(255,255,255,.6)">绿音工作室 · 慢速列车</text>
+</svg>
