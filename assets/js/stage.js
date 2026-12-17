@@ -820,6 +820,7 @@
     rafId = requestAnimationFrame(tick);  // ⚠️ 关键：先 rAF 保循环，任何早 return 都不丢循环
     if (reduced) { rafId = 0; return; }
     if (document.hidden) return;
+    if (window.GT_NO_2D_STAGE) return;
     var any = false;
     for (var i = 0; i < surfaces.length; i++) {
       if (surfaces[i].active) { any = true; break; }

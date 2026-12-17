@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -12,21 +12,26 @@
 <link rel="dns-prefetch" href="https://p1.music.126.net">
 <link rel="dns-prefetch" href="https://p2.music.126.net">
 <!-- preload 关键 CSS/JS → LCP 提速 -->
-<link rel="preload" as="style" href="assets/css/style.css?v=20261218j">
-<link rel="preload" as="style" href="assets/css/theme-light.css?v=20261218j">
-<link rel="preload" as="script" href="assets/js/fx.js?v=20261218j">
+<link rel="preload" as="style" href="assets/css/style.css?v=20261219i">
+<link rel="preload" as="style" href="assets/css/theme-light.css?v=20261219i">
+<link rel="preload" as="script" href="assets/js/fx.js?v=20261219i">
 <title>绿音音乐 GreenTune — 发现好音乐，听见每一句歌词</title>
-<meta name="description" content="绿音音乐 — 接入 iTunes 官方音乐库、Audius 开源曲库与 LRCLIB 逐字歌词的在线音乐网站。真实歌手、真实专辑、歌词与播放进度逐句对齐。">
+<meta name="description" content="绿音音乐 GreenTune — 聚合 QQ 音乐、酷狗音乐、网易云音乐完整曲库与沉浸式 3D 粒子歌词的在线音乐网站。所有展示曲目均可完整播放，逐句歌词与播放进度实时对齐。">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=20261218j">
-<link rel="stylesheet" href="assets/css/fx2.css?v=20261218j">
-<link rel="stylesheet" href="assets/css/theme-light.css?v=20261218j">
-<link rel="stylesheet" href="assets/css/stage.css?v=20261218j">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/css/style.css?v=20261219i">
+<link rel="stylesheet" href="assets/css/fx2.css?v=20261219i">
+<link rel="stylesheet" href="assets/css/theme-light.css?v=20261219i">
+<link rel="stylesheet" href="assets/css/stage.css?v=20261219i">
+<link rel="stylesheet" href="assets/css/ins-2026.css?v=20261219i">
 </head>
 <body>
+<canvas id="gtAurora" class="gt-aurora" aria-hidden="true"></canvas>
 
 <canvas id="fxCanvas" aria-hidden="true"></canvas>
 
@@ -136,7 +141,7 @@
       <a class="side-item" href="#history" data-view="history"><svg aria-hidden="true"><use href="#i-clock"></use></svg><span>最近播放</span></a>
       <a class="side-item" href="#follow" data-view="follow"><svg aria-hidden="true"><use href="#i-mic"></use></svg><span>我的关注</span></a>
       <a class="side-item" href="#me" data-view="me"><svg aria-hidden="true"><use href="#i-user"></use></svg><span>个人中心</span></a>
-      <a class="side-item" href="#opensource" data-view="home"><svg aria-hidden="true"><use href="#i-download"></use></svg><span>本地下载</span></a>
+      <a class="side-item" href="#kugou" data-view="home" data-tab-jump="kugou"><svg aria-hidden="true"><use href="#i-headphones"></use></svg><span>酷狗音乐</span></a>
     </div>
   </aside>
 
@@ -268,28 +273,28 @@
       <div class="promo-row">
         <div class="promo-card promo-card--blue" data-play="club">
           <div class="promo-card__inner">
-            <span class="promo-card__tag">ELECTRONIC</span>
-            <h3>Club Night<br/>电音蹦迪场</h3>
+            <span class="promo-card__tag">氛围电子</span>
+            <h3>电子氛围<br/>夜色律动场</h3>
             <p>深夜派对 · 电子节拍精选</p>
           </div>
         </div>
         <div class="promo-card promo-card--pink" data-play="pop">
           <div class="promo-card__inner">
-            <span class="promo-card__tag">POP LOVE</span>
-            <h3>情人节<br/>华语浪漫合集</h3>
+            <span class="promo-card__tag">华语浪漫</span>
+            <h3>心动时刻<br/>华语浪漫合集</h3>
             <p>心动旋律 · 甜蜜情歌精选</p>
           </div>
         </div>
         <div class="promo-card promo-card--violet" data-play="chill">
           <div class="promo-card__inner">
-            <span class="promo-card__tag">LOFI CHILL</span>
-            <h3>深夜电台<br/>治愈助眠集</h3>
+            <span class="promo-card__tag">深夜电台</span>
+            <h3>静谧夜色<br/>治愈助眠集</h3>
             <p>舒缓轻音乐 · 学习专注</p>
           </div>
         </div>
         <div class="promo-card promo-card--amber" data-play="rock">
           <div class="promo-card__inner">
-            <span class="promo-card__tag">ROCK ON</span>
+            <span class="promo-card__tag">热血摇滚</span>
             <h3>摇滚现场<br/>热血燃爆集</h3>
             <p>嘶吼金属 · 释放压力</p>
           </div>
@@ -303,7 +308,7 @@
         <button class="tab is-active" data-tab="online">在线音乐</button>
         <button class="tab" data-tab="netease">网易云热歌</button>
         <button class="tab" data-tab="opensource">开源曲库</button>
-        <button class="tab" data-tab="local">本地原创</button>
+        <button class="tab" data-tab="kugou">酷狗音乐</button>
         <p class="tabs__note" id="sourceNote"></p>
       </div>
     </section>
@@ -353,7 +358,7 @@
         <div class="me-card__avatar" id="meAvatar">音</div>
         <div class="me-card__meta">
           <h2 class="me-card__name" id="meName">未登录</h2>
-          <p class="me-card__sub" id="meSub">登录后可收藏、评论与关注歌手（本地演示账号）</p>
+          <p class="me-card__sub" id="meSub">登录后同步收藏、歌单与播放记录</p>
         </div>
         <button class="btn btn--neon" type="button" id="meLoginBtn">登录 / 注册</button>
       </div>
@@ -386,8 +391,8 @@
     </section>
 
     <footer class="foot">
-      <p>绿音音乐 GreenTune · 音乐数据来自 iTunes 与 Audius 开放接口 · 歌词来自 LRCLIB (词级同步)</p>
-      <p class="foot__tech">WaveSurfer.js · Howler.js · SortableJS · Lucide Icons · iTunes Search API · Audius API · LRCLIB</p>
+      <p>绿音音乐 GreenTune · 聚合 QQ 音乐 / 酷狗音乐 / 网易云音乐完整曲库 · 3D 粒子歌词 · 逐句同步</p>
+      <p class="foot__tech">Three.js · GSAP · WaveSurfer.js · Howler.js · QQ Music API · Kugou Music API · NetEase API · Audius API</p>
     </footer>
   </main>
 </div>
@@ -456,12 +461,12 @@
 <!-- 登录弹窗 -->
 <div class="modal modal--login" id="loginModal" hidden role="dialog" aria-modal="true" aria-label="登录">
   <div class="modal__head">
-    <div class="modal__meta"><h3>登录绿音</h3><p>后端在线时走服务器账号 · 离线自动回退本地演示</p></div>
+    <div class="modal__meta"><h3>登录绿音</h3><p>登录后同步收藏、歌单与播放记录</p></div>
     <button class="icon-btn" id="loginClose" type="button" aria-label="关闭"><svg aria-hidden="true"><use href="#i-x"></use></svg></button>
   </div>
   <div class="modal__body">
-    <label class="login-field"><span>账号</span><input id="loginUser" maxlength="32" placeholder="用户名（本地演示时兼作昵称）"></label>
-    <label class="login-field"><span>密码</span><input id="loginPass" type="password" maxlength="64" placeholder="密码（后端离线时可不填）"></label>
+    <label class="login-field"><span>账号</span><input id="loginUser" maxlength="32" placeholder="用户名"></label>
+    <label class="login-field"><span>密码</span><input id="loginPass" type="password" maxlength="64" placeholder="密码"></label>
     <div class="login-actions">
       <button class="btn btn--neon" type="button" id="loginGo">登录</button>
       <button class="btn btn--ghost" type="button" id="loginReg">注册</button>
@@ -474,16 +479,16 @@
 <!-- VIP 弹窗 -->
 <div class="modal modal--vip" id="vipModal" hidden role="dialog" aria-modal="true" aria-label="会员中心">
   <div class="modal__head">
-    <div class="modal__meta"><h3>绿音 VIP</h3><p>演示版 · 不产生真实扣费</p></div>
+    <div class="modal__meta"><h3>绿音 VIP</h3><p>会员权益展示 · 不产生真实扣费</p></div>
     <button class="icon-btn" id="vipClose" type="button" aria-label="关闭"><svg aria-hidden="true"><use href="#i-x"></use></svg></button>
   </div>
   <div class="modal__body">
     <table class="vip-table">
       <tr><th>权益</th><th>免费</th><th>VIP</th></tr>
-      <tr><td>整曲试听片段</td><td class="ok">✓</td><td class="ok">✓</td></tr>
+      <tr><td>完整整曲播放</td><td class="ok">✓</td><td class="ok">✓</td></tr>
       <tr><td>逐字歌词 / 翻译对照</td><td class="ok">✓</td><td class="ok">✓</td></tr>
-      <tr><td>320k 高品质标识</td><td>—</td><td class="ok">✓</td></tr>
-      <tr><td>无损 FLAC 标识解锁</td><td>—</td><td class="ok">✓</td></tr>
+      <tr><td>3D 粒子歌词舞台</td><td class="ok">✓</td><td class="ok">✓</td></tr>
+      <tr><td>专属主题与氛围光效</td><td>—</td><td class="ok">✓</td></tr>
       <tr><td>沉浸模式动态主题</td><td class="ok">✓</td><td class="ok">✓</td></tr>
     </table>
     <div class="vip-buy">
@@ -550,7 +555,7 @@
     <div class="progress">
       <span class="progress__time" id="curTime">00:00</span>
       <div class="wave-wrap">
-        <span class="wave-note" id="waveNote" hidden>波形为 30s 官方试听片段 · 时间按整曲显示</span>
+        <span class="wave-note" id="waveNote" hidden>完整音源 · 实时波形</span>
         <div class="wave" id="waveform"></div>
         <div class="progress__track" id="seekTrack" role="slider" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"></div>
       </div>
@@ -587,6 +592,8 @@
   <div class="immersive__bg" id="immBg"></div>
   <div class="immersive__veil"></div>
   <canvas id="immStageCanvas" class="stage-canvas stage-canvas--imm" aria-hidden="true"></canvas>
+  <canvas id="immParticleField" class="gt3d-canvas" aria-hidden="true"></canvas>
+  <canvas id="immLyricParticles" class="gt-lyric-particles" aria-hidden="true"></canvas>
   <button class="icon-btn immersive__close" id="immClose" type="button" aria-label="退出沉浸模式"><svg aria-hidden="true"><use href="#i-chevron-left"></use></svg></button>
   <div class="immersive__grid">
     <div class="immersive__left">
@@ -619,6 +626,8 @@
 <!-- 歌词面板（默认隐藏，点击播放栏「词」按钮展开） -->
 <div class="lyric" id="lyricPanel" hidden>
   <canvas id="stageCanvas" class="stage-canvas" aria-hidden="true"></canvas>
+  <canvas id="lyricParticleField" class="gt3d-canvas" aria-hidden="true"></canvas>
+  <canvas id="lyricParticles" class="gt-lyric-particles" aria-hidden="true"></canvas>
   <div class="lyric__inner">
     <button class="icon-btn lyric__close" id="lyricClose" type="button" aria-label="关闭歌词"><svg aria-hidden="true"><use href="#i-x"></use></svg></button>
     <p class="lyric__title" id="lyricTitle"></p>
@@ -647,8 +656,8 @@
 <script src="assets/js/sources.js"></script>
 <script src="assets/js/align.js"></script>
 <script src="assets/js/local.js"></script>
-<script src="assets/js/fx.js?v=20261218j"></script>
-<script src="assets/js/player.js?v=20261218j"></script>
+<script src="assets/js/fx.js?v=20261219i"></script>
+<script src="assets/js/player.js?v=20261219i"></script>
 <script>
 /* 公网部署接线：GitHub Pages 与 Sealos 一体域固定连接 24 小时在线的公网后端；
    本地 localhost 开发不设置，仍走 localhost:9090 / 同源自动探测。 */
@@ -659,10 +668,10 @@
   }
 })();
 </script>
-<script src="assets/js/api.js?v=20261218j"></script>
-<script src="assets/js/online.js?v=20261218j"></script>
-<script src="assets/js/stage.js?v=20261218j"></script>
-<script src="assets/js/green-stage-3d.js?v=20261218j"></script>
-<script src="assets/js/app.js?v=20261218j"></script>
+<script src="assets/js/api.js?v=20261219i"></script>
+<script src="assets/js/online.js?v=20261219i"></script>
+<script src="assets/js/stage.js?v=20261219i"></script>
+<script src="assets/js/app.js?v=20261219i"></script>
+<script src="assets/js/aurora-stage.js?v=20261219i"></script>
 </body>
 </html>

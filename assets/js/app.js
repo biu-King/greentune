@@ -262,6 +262,44 @@
     });
   }
 
+  function loadKugou() {
+    if (!A || !A.online || !Online) {
+      toast('酷狗音乐需后端在线');
+      return;
+    }
+    state.tab = 'kugou';
+    setTabs();
+    showSkeleton($('#trackList'), 10);
+    renderPlaylistCards([]);
+    renderOfflineNote();
+    var kws = ['热门歌曲', '抖音热歌', '经典老歌', '流行音乐', '轻音乐'];
+    Promise.all(kws.map(function (k) {
+      return Online.kugouSearch(k, 12).catch(function () { return { list: [] }; });
+    })).then(function (rs) {
+      var all = [];
+      rs.forEach(function (r) {
+        ((r && r.list) || []).forEach(function (s) {
+          var t = Online.kugouToTrack(s);
+          if (t) {
+            t.genre = '酷狗音乐';
+            registerTrack(t);
+            all.push(t);
+          }
+        });
+      });
+      all = mergeUniqueTracks(all).slice(0, 60);
+      if (!all.length) throw new Error('empty');
+      state.tracks = all;
+      state.remoteSearch = false;
+      state.keyword = '';
+      renderTracks();
+      renderRank();
+      renderOfflineNote();
+    }).catch(function () {
+      renderError($('#trackList'), '酷狗音乐暂时不可用，请稍后重试。');
+    });
+  }
+
   function loadLocal() {
     state.tab = 'local';
     setTabs();
@@ -292,13 +330,32 @@
     if (!note) return;
     if (state.tab === 'opensource') {
       note.innerHTML = icon('radio') + '当前为 <strong>Audius 开源曲库</strong>：完整长度音频，CC 授权，歌词由 LRCLIB 匹配。';
+    } else if (state.tab === 'kugou') {
+      note.innerHTML = icon('headphones') + '当前为 <strong>酷狗音乐</strong>：完整音源，自动过滤无完整版权的歌曲，歌词由酷狗音乐提供。';
     } else if (state.tab === 'local') {
-      note.innerHTML = icon('disc-3') + '当前为 <strong>本地原创曲库</strong>：随站点部署的合成音频，离线可播放。';
+      note.innerHTML = icon('disc-3') + '当前为 <strong>绿音原创展示</strong>：站点原创曲目展示。';
     } else if (state.tab === 'netease') {
       note.innerHTML = icon('headphones') + '当前为 <strong>网易云热歌榜</strong>：实时榜单曲目，歌词与翻译由网易云提供。';
     } else {
-      note.innerHTML = icon('music') + '当前为 <strong>iTunes 官方试听库</strong>：真实歌手/专辑/完整歌曲时长，播放官方 30 秒试听片段，歌词由 LRCLIB 逐字匹配。';
+      note.innerHTML = icon('music') + '当前为 <strong>在线完整曲库</strong>：聚合网易云音乐 / QQ 音乐 / 酷狗音乐完整音源，仅展示可完整播放的歌曲。';
     }
+  }
+
+  /** 合并多个曲目数组并按 id / 歌名+歌手去重 */
+  function mergeUniqueTracks() {
+    var out = [];
+    var seen = Object.create(null);
+    for (var i = 0; i < arguments.length; i++) {
+      (arguments[i] || []).forEach(function (t) {
+        if (!t || !t.id) return;
+        var key = (t.title || '').toLowerCase() + '|' + (t.artist || '').toLowerCase();
+        if (seen[t.id] || seen[key]) return;
+        seen[t.id] = 1;
+        seen[key] = 1;
+        out.push(t);
+      });
+    }
+    return out;
   }
 
   /* ============ 渲染 ============ */
@@ -319,9 +376,10 @@
   var GROUP_LABELS = {
     netease: '网易云音乐 · 完整音源',
     qq: 'QQ 音乐 · 完整音源',
-    itunes: 'iTunes 官方试听 · 显示完整歌曲时长',
+    kugou: '酷狗音乐 · 完整音源',
+    itunes: 'iTunes 曲库',
     audius: 'Audius 开源曲库 · 完整版音频',
-    local: '本地原创曲库'
+    local: '绿音原创'
   };
 
   function renderTracks() {
@@ -356,7 +414,7 @@
       row.querySelector('.trow__title').textContent = t.title;
       row.querySelector('.trow__album').textContent = t.album || '';
       row.querySelector('.trow__genre').textContent = t.genre || '';
-      row.querySelector('.trow__dur').innerHTML = fmtTime(t.duration) + (t.preview ? '<i class="ptag">试听</i>' : '');
+      row.querySelector('.trow__dur').textContent = fmtTime(t.duration);
       var ael = row.querySelector('.trow__artist');
       ael.textContent = t.artist;
       ael.classList.add('trow__artist--link');
@@ -387,14 +445,14 @@
 
   function homeFallbackCollections() {
     return [
-      { id: 'pl_electronic',  name: 'Club Night',     artist: '电子精选',   art: coverFor('ClubNight','C'),   genre: 'electronic' },
-      { id: 'pl_poplove',     name: 'Pop Love',        artist: '华语浪漫',   art: coverFor('PopLove','P'),     genre: 'pop' },
-      { id: 'pl_chill',       name: 'Lofi Chill',      artist: '深夜电台',   art: coverFor('LofiChill','L'),   genre: 'chill' },
-      { id: 'pl_rock',        name: 'Rock On',         artist: '热血摇滚',   art: coverFor('RockOn','R'),      genre: 'rock' },
-      { id: 'pl_hiphop',      name: 'Hip Hop',         artist: '街头说唱',   art: coverFor('HipHop','H'),      genre: 'hiphop' },
-      { id: 'pl_classic',     name: 'Classic Gold',    artist: '经典怀旧',   art: coverFor('ClassicGold','G'), genre: 'classic' },
-      { id: 'pl_kpop',        name: 'K-Pop Wave',      artist: '韩流精选',   art: coverFor('KPopWave','K'),    genre: 'kpop' },
-      { id: 'pl_latin',       name: 'Latin Rhythm',   artist: '拉丁节拍',   art: coverFor('LatinRhythm','L'), genre: 'latin' }
+      { id: 'pl_electronic',  name: '电子氛围',     artist: '电子精选',   art: coverFor('ClubNight','C'),   genre: 'electronic' },
+      { id: 'pl_poplove',     name: '华语浪漫',     artist: '华语浪漫',   art: coverFor('PopLove','P'),     genre: 'pop' },
+      { id: 'pl_chill',       name: '静谧夜色',     artist: '深夜电台',   art: coverFor('LofiChill','L'),   genre: 'chill' },
+      { id: 'pl_rock',        name: '摇滚现场',     artist: '热血摇滚',   art: coverFor('RockOn','R'),      genre: 'rock' },
+      { id: 'pl_hiphop',      name: '街头说唱',     artist: '街头说唱',   art: coverFor('HipHop','H'),      genre: 'hiphop' },
+      { id: 'pl_classic',     name: '经典怀旧',     artist: '经典怀旧',   art: coverFor('ClassicGold','G'), genre: 'classic' },
+      { id: 'pl_kpop',        name: '韩流精选',     artist: '韩流精选',   art: coverFor('KPopWave','K'),    genre: 'kpop' },
+      { id: 'pl_latin',       name: '拉丁节拍',     artist: '拉丁节拍',   art: coverFor('LatinRhythm','L'), genre: 'latin' }
     ];
   }
 
@@ -641,13 +699,27 @@
   function playTrack(id) {
     var st = registry[id];
     if (st && st.source === 'server' && !st.src) {
-      toast('后端演示曲目暂无音源，无法直接播放');
+      toast('该歌曲暂无完整音源，已为你跳过');
       return;
     }
     var ids = visibleTracks().map(function (t) { return t.id; });
     if (ids.indexOf(id) === -1) ids = state.tracks.map(function (t) { return t.id; });
     if (ids.indexOf(id) === -1) ids.unshift(id);
     P.setQueue(ids, ids.indexOf(id));
+  }
+
+  function fullTracksByKeyword(kw, limit) {
+    var keyword = String(kw || '').trim();
+    if (!keyword || !A || !A.online || !Online) return Promise.resolve([]);
+    var neReq = Online.search(keyword, 20).then(function (r) {
+      return ((r && r.songs) || []).map(function (s) { return Online.toTrack(s); }).filter(Boolean);
+    }).catch(function () { return []; });
+    var kgReq = Online.kugouSearch(keyword, 20).then(function (r) {
+      return ((r && r.list) || []).map(function (s) { return Online.kugouToTrack(s); }).filter(Boolean);
+    }).catch(function () { return []; });
+    return Promise.all([neReq, kgReq]).then(function (rs) {
+      return mergeUniqueTracks(rs[0], rs[1]).slice(0, limit || 24);
+    });
   }
 
   function openAlbum(c) {
@@ -658,10 +730,10 @@
     $('#albumCover').style.backgroundImage = c.art ? 'url(' + c.art + ')' : '';
     $('#albumTrackList').innerHTML = '<p class="empty">加载中…</p>';
 
-    S.itunesAlbumTracks(c.collectionId, 30).then(function (tracks) {
+    fullTracksByKeyword((c.name || '') + ' ' + (c.artist || ''), 24).then(function (tracks) {
       var reg = tracks.map(registerTrack).filter(Boolean);
       var list = $('#albumTrackList');
-      if (!reg.length) { list.innerHTML = '<p class="empty">该专辑暂无可播放曲目。</p>'; return; }
+      if (!reg.length) { list.innerHTML = '<p class="empty">该专辑暂无可完整播放的曲目。</p>'; return; }
       list.innerHTML = '';
       reg.forEach(function (t, i) {
         var row = document.createElement('div');
@@ -673,7 +745,7 @@
           '<div class="trow__dur"></div>';
         row.querySelector('.trow__title').textContent = t.title;
         row.querySelector('.trow__artist').textContent = t.artist;
-        row.querySelector('.trow__dur').innerHTML = fmtTime(t.duration) + (t.preview ? '<i class="ptag">试听</i>' : '');
+        row.querySelector('.trow__dur').textContent = fmtTime(t.duration);
         row.addEventListener('click', function () {
           P.setQueue(reg.map(function (x) { return x.id; }), i);
           closeAlbum();
@@ -698,7 +770,7 @@
     $('#scrim3').hidden = false;
     $('#artistName').textContent = t.artist;
     $('#artistSub').textContent = t.source === 'audius' ? 'Audius 开源音乐人' :
-      (t.source === 'local' ? '绿音原创音乐人' : 'iTunes 音乐人');
+      (t.source === 'local' ? '绿音原创音乐人' : '绿音音乐人 · 完整音源');
     var cover = $('#artistCover');
     cover.style.background = 'linear-gradient(135deg,' + t.c1 + ',' + t.c2 + ')';
     cover.innerHTML = (t.artLarge || t.art) ? '<img src="' + (t.artLarge || t.art) + '" alt="">' : '';
@@ -727,16 +799,23 @@
       paintFollow();
     };
 
-    var req = (t.source === 'itunes' && t.artistId) ?
-      S.itunesArtist(t.artistId) : S.itunesArtistByName(t.artist);
-    req.then(function (res) {
+    fullTracksByKeyword(t.artist, 24).then(function (songs) {
       var cur = P.currentTrack();
-      if (!res.songs.length && !res.albums.length) {
-        $('#artistSongs').innerHTML = '<p class="empty">没有找到 ' + t.artist + ' 的公开作品。</p>';
+      if (!songs.length) {
+        $('#artistSongs').innerHTML = '<p class="empty">暂未找到 ' + t.artist + ' 的可完整播放作品。</p>';
         return;
       }
-      renderArtistSongs(res.songs);
-      renderArtistAlbums(res.albums);
+      var albumMap = Object.create(null);
+      songs.forEach(function (s) {
+        var key = (s.album || '未知专辑').trim();
+        if (!albumMap[key]) {
+          albumMap[key] = { id: 'alb_' + hash(key), name: key, artist: t.artist,
+            art: s.art, c1: s.c1, c2: s.c2, count: 0 };
+        }
+        albumMap[key].count++;
+      });
+      renderArtistSongs(songs);
+      renderArtistAlbums(Object.keys(albumMap).map(function (k) { return albumMap[k]; }));
       if (cur && cur.id === t.id) highlightCurrent();
     }).catch(function () {
       $('#artistSongs').innerHTML = '<p class="empty">艺人信息加载失败，请稍后重试。</p>';
@@ -747,7 +826,7 @@
   function renderArtistSongs(songs) {
     var box = $('#artistSongs');
     box.innerHTML = '';
-    if (!songs.length) { box.innerHTML = '<p class="empty">暂无可试听曲目。</p>'; return; }
+    if (!songs.length) { box.innerHTML = '<p class="empty">暂无可完整播放曲目。</p>'; return; }
     var ids = songs.map(function (x) { return registerTrack(x); }).filter(Boolean).map(function (x) { return x.id; });
     songs.forEach(function (raw, i) {
       var t = registry[ids[i]];
@@ -763,7 +842,7 @@
       row.querySelector('.trow__title').textContent = t.title;
       row.querySelector('.trow__album').textContent = t.album || '';
       row.querySelector('.trow__genre').textContent = t.year ? String(t.year) : '';
-      row.querySelector('.trow__dur').innerHTML = fmtTime(t.duration) + (t.preview ? '<i class="ptag">试听</i>' : '');
+      row.querySelector('.trow__dur').textContent = fmtTime(t.duration);
       row.addEventListener('click', function () {
         P.setQueue(ids, i);
         closeArtist();
@@ -843,6 +922,36 @@
       return;
     }
     setLyricHTML('<p class="lyric__pending">' + icon('loader') + ' 正在匹配歌词…</p>');
+
+    // 酷狗音乐曲目: 走 /kugou/lyric 取 LRC
+    if (track.source === 'kugou') {
+      var khash = String(track.id).replace(/^kg_/, '');
+      if (!khash || !Online) {
+        state.lyricsCache[key] = { timeline: null };
+        applyLyrics(state.lyricsCache[key]);
+        return;
+      }
+      Online.kugouLyric(khash, track.duration || 0, (track.title || '') + ' ' + (track.artist || '')).then(function (data) {
+        var lines = Online.parseLRC(data && (data.lrc || ''));
+        var cur = P.currentTrack();
+        if (!lines.length) {
+          state.lyricsCache[key] = { timeline: null };
+          if (cur && cur.id === key) applyLyrics(state.lyricsCache[key]);
+          return;
+        }
+        var tl = new GT.Lyrics.Timeline(lines.map(function (l) {
+          return { time: l.time, endTime: null, text: l.text, words: [] };
+        }), lines.map(function (l) { return l.text; }).join('\n'));
+        var res = { timeline: tl, translation: null, wordSync: false, provider: '酷狗音乐' };
+        state.lyricsCache[key] = res;
+        if (cur && cur.id === key) applyLyrics(res);
+      }).catch(function () {
+        state.lyricsCache[key] = { timeline: null };
+        var cur = P.currentTrack();
+        if (cur && cur.id === key) applyLyrics(state.lyricsCache[key]);
+      });
+      return;
+    }
 
     // QQ 音乐曲目: 走 /qq/lyric 取 LRC + 翻译
     if (track.source === 'qq') {
@@ -1178,7 +1287,7 @@
       li.innerHTML =
         '<div class="cover drow__cover">' + (t.art ? '<img class="cover__img" src="' + t.art + '" alt="">' : '') + '</div>' +
         '<div class="drow__meta"><p class="drow__name"></p><p class="drow__artist"></p></div>' +
-        '<span class="drow__dur">' + fmtTime(t.duration) + (t.preview ? ' <i class="ptag">试听</i>' : '') + '</span>' +
+        '<span class="drow__dur">' + fmtTime(t.duration) + '</span>' +
         '<button class="drow__del" aria-label="移除">' + icon('x') + '</button>';
       li.querySelector('.drow__name').textContent = t.title;
       li.querySelector('.drow__artist').textContent = t.artist;
@@ -1443,7 +1552,7 @@
     $('#immTitle').textContent = track.title;
     $('#immArtist').textContent = track.artist + (track.album ? ' · ' + track.album : '');
     var tags = [track.genre, track.year,
-      track.source === 'itunes' ? 'iTunes 整曲试听' : (track.source === 'audius' ? 'Audius 完整版' : (track.source === 'local' ? '本地原创' : '')),
+      track.source === 'audius' ? 'Audius 完整版' : (track.source === 'local' ? '绿音原创' : '完整音源'),
       state.vip ? 'VIP' : ''].filter(Boolean);
     $('#immMeta').innerHTML = tags.map(function (x) {
       return '<span class="imm-tag">' + escapeHTML(String(x)) + '</span>';
@@ -1511,22 +1620,27 @@
     var neReq = (A && A.online && Online) ? Online.search(kw, 12).then(function (r) {
       return (r && r.songs) || [];
     }).catch(function () { return []; }) : Promise.resolve([]);
+    var kgReq = (A && A.online && Online) ? Online.kugouSearch(kw, 16).then(function (r) {
+      return (r && r.list) || [];
+    }).catch(function () { return []; }) : Promise.resolve([]);
     return Promise.all([
       neReq,
-      S.itunesSearch(kw, 30).catch(function () { return []; }),
+      kgReq,
       S.audiusTracks(kw, 15).catch(function () { return []; })
     ]).then(function (rs) {
       var neTracks = rs[0].map(function (s) { return Online.toTrack(s); }).filter(Boolean);
-      var merged = neTracks.concat(rs[1]).concat(rs[2]);
+      var kgTracks = rs[1].map(function (s) { return Online.kugouToTrack(s); }).filter(Boolean);
+      var merged = mergeUniqueTracks(neTracks, kgTracks).concat(rs[2]);
       merged.forEach(registerTrack);
       state.tracks = merged.map(function (t) { return registry[t.id]; }).filter(Boolean);
       renderTracks();
       renderRank();
       pushSearchHistory(kw);
-      if (!merged.length) toast('没有找到与“' + kw + '”匹配的歌曲');
+      if (!merged.length) toast('没有找到与“' + kw + '”匹配的完整音源歌曲');
       else {
-        toast('搜索结果：' + (rs[0].length ? '网易云 ' + rs[0].length + ' 首 · ' : '') +
-          'iTunes ' + rs[1].length + ' 首 · Audius ' + rs[2].length + ' 首');
+        toast('搜索结果：' + (neTracks.length ? '网易云 ' + neTracks.length + ' 首 · ' : '') +
+          (kgTracks.length ? '酷狗 ' + kgTracks.length + ' 首 · ' : '') +
+          'Audius ' + rs[2].length + ' 首');
       }
     });
   }
@@ -2069,7 +2183,7 @@
     if (!el) return;
     if (state.sng.offline) {
       if (IS_PUBLIC_WEB) { el.hidden = true; el.textContent = ''; return; }
-      el.textContent = '离线演示数据 · 连接后端可浏览全量歌手';
+      el.textContent = '在线曲库暂不可用 · 请检查网络后重试';
       el.hidden = false;
     } else {
       el.hidden = true;
@@ -2539,7 +2653,7 @@
     if (el) {
       if (state.plq.offline) {
         if (IS_PUBLIC_WEB) { el.hidden = true; el.textContent = ''; }
-        else { el.textContent = '离线演示数据 · 连接后端可浏览全量歌单'; el.hidden = false; }
+        else { el.textContent = '在线曲库暂不可用 · 请检查网络后重试'; el.hidden = false; }
       } else {
         el.hidden = true;
         el.textContent = '';
@@ -2908,7 +3022,7 @@
     if (!el) return;
     if (state.nws.offline) {
       if (IS_PUBLIC_WEB) { el.hidden = true; el.textContent = ''; }
-      else { el.textContent = '离线演示数据 · 当前展示本地原创曲库'; el.hidden = false; }
+      else { el.textContent = '在线曲库暂不可用 · 请检查网络后重试'; el.hidden = false; }
     } else {
       el.hidden = true;
       el.textContent = '';
@@ -3196,7 +3310,7 @@
         return;
       }
     }
-    if (!state.user) { toast('请先登录（本地演示账号）'); openLogin(); return; }
+    if (!state.user) { toast('请先登录'); openLogin(); return; }
     saveLocalComment(track, text);
   }
 
@@ -3235,7 +3349,7 @@
       store.set('user', state.user);
       closeLogin();
       updateUserUI();
-      toast('欢迎回来，' + nick + '（本地演示账号）');
+      toast('欢迎回来，' + nick);
     }
 
     if (A && A.online) {
@@ -3250,7 +3364,7 @@
         toast('已登录绿音账号 · 数据与服务器同步');
         refreshServerViews();
       }).catch(function (e) {
-        toast('后端' + (loginMode === 'register' ? '注册' : '登录') + '失败：' + e.message + '，回退本地演示登录');
+        toast('后端' + (loginMode === 'register' ? '注册' : '登录') + '失败：' + e.message + '，已切换本地模式');
         localDemo();
       });
       return;
@@ -3285,7 +3399,7 @@
     $('#meName').textContent = u ? u.nick : '未登录';
     $('#meSub').textContent = u ?
       ((u.mail || u.nick) + (u.server ? ' · 已与服务器同步' : ' · 数据仅存于此浏览器')) :
-      (A && A.online ? '登录后端账号可同步收藏、评论与播放记录' : '登录后可收藏、评论与关注歌手（本地演示账号）');
+      (A && A.online ? '登录后同步收藏、歌单与播放记录' : '登录后可收藏、评论与关注歌手');
     $('#meLoginBtn').hidden = !!u;
     $('#logoutBtn').hidden = !u;
     $('#statFav').textContent = Object.keys(P.liked).length + (serverFavs ? serverFavs.length : 0);
@@ -3314,7 +3428,7 @@
   function openVip() {
     $('#vipModal').hidden = false;
     $('#scrim6').hidden = false;
-    $('#vipTip').textContent = state.vip ? '你已是 VIP，尊享全部演示权益 ✦' : '开通后解锁无损标识与专属徽章（演示，不扣费）';
+    $('#vipTip').textContent = state.vip ? '你已是 VIP，尊享全部专属权益 ✦' : '开通后解锁专属主题与 3D 氛围光效（不产生真实扣费）';
     $('#vipBuy').disabled = !!state.vip;
     $('#vipBuy').textContent = state.vip ? '已开通 VIP' : '立即开通（模拟支付）';
   }
@@ -3328,12 +3442,12 @@
     if (!state.user) { toast('请先登录再开通'); closeVip(); openLogin(); return; }
     state.vip = true;
     store.set('vip', true);
-    $('#vipTip').textContent = '支付成功（演示）· 欢迎加入 VIP ✦';
+    $('#vipTip').textContent = '开通成功 · 欢迎加入 VIP ✦';
     $('#vipBuy').disabled = true;
     $('#vipBuy').textContent = '已开通 VIP';
     renderMe();
     renderImmersive(P.currentTrack());
-    toast('VIP 开通成功（演示）');
+    toast('VIP 开通成功');
   }
 
   function cycleQuality() {
@@ -3696,6 +3810,7 @@
         var t = btn.getAttribute('data-tab');
         if (t === 'online') loadOnline();
         else if (t === 'netease') loadNeteaseHot();
+        else if (t === 'kugou') loadKugou();
         else if (t === 'opensource') loadOpensource();
         else loadLocal();
       });
@@ -3705,6 +3820,8 @@
     $$('.side-item[data-view]').forEach(function (item) {
       item.addEventListener('click', function () {
         showView(item.getAttribute('data-view'));
+        var jump = item.getAttribute('data-tab-jump');
+        if (jump === 'kugou') loadKugou();
       });
     });
 

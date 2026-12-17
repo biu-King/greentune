@@ -160,6 +160,41 @@
     };
   }
 
+  /* ---------- 酷狗音乐代理接口 ---------- */
+
+  function kugouSearch(kw, limit) {
+    return get('/kugou/search?' + qs({ kw: kw, limit: limit || 20 }), 300000, 15000);
+  }
+
+  function kugouLyric(hash, duration, keyword) {
+    return get('/kugou/lyric?' + qs({ hash: hash, duration: duration || 0, keyword: keyword || '' }), 0, 12000);
+  }
+
+  function kugouStreamUrl(hash) {
+    var A = api();
+    var base = A && A.getBase ? A.getBase() : '';
+    return base + '/kugou/stream/' + encodeURIComponent(hash);
+  }
+
+  /* 酷狗歌曲 -> registerTrack 可用的曲目对象 */
+  function kugouToTrack(s) {
+    if (!s || !s.hash) return null;
+    return {
+      id: 'kg_' + s.hash,
+      source: 'kugou',
+      title: s.name || '',
+      artist: s.artistNames || ((s.artists || []).join(' / ')) || '未知歌手',
+      album: s.albumName || '',
+      duration: s.duration || 0,
+      art: s.cover || '',
+      artLarge: s.cover || '',
+      src: kugouStreamUrl(s.hash),
+      preview: false,
+      plays: 0,
+      likes: 0
+    };
+  }
+
   /* Song -> registerTrack 可用的曲目对象 */
   function toTrack(s) {
     if (!s || s.id === undefined || s.id === null) return null;
@@ -332,6 +367,10 @@
     qqLyric: qqLyric,
     qqStreamUrl: qqStreamUrl,
     qqToTrack: qqToTrack,
+    kugouSearch: kugouSearch,
+    kugouLyric: kugouLyric,
+    kugouStreamUrl: kugouStreamUrl,
+    kugouToTrack: kugouToTrack,
     toTrack: toTrack,
     parseLRC: parseLRC
   };
