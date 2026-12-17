@@ -71,6 +71,8 @@ spec:
                 env:
                   - name: GT_JWT_SECRET
                     value: ${{ defaults.jwt_secret }}
+                  - name: JAVA_TOOL_OPTIONS
+                    value: -Xmx512m -XX:MaxDirectMemorySize=128m
                 ports:
                   - containerPort: 9090
                 volumeMounts:
@@ -123,7 +125,7 @@ spec:
             }
       spec:
         rules:
-          - host: ${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}
+          - host: ${{ defaults.app_host }}.usw-1.sealos.app
             http:
               paths:
                 - pathType: Prefix
@@ -135,7 +137,7 @@ spec:
                         number: 80
         tls:
           - hosts:
-              - ${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}
+              - ${{ defaults.app_host }}.usw-1.sealos.app
             secretName: ${{ SEALOS_CERT_SECRET_NAME }}
     - apiVersion: app.sealos.io/v1
       kind: App
@@ -145,7 +147,7 @@ spec:
           cloud.sealos.io/app-deploy-manager: ${{ defaults.app_name }}
       spec:
         data:
-          url: https://${{ defaults.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}
+          url: https://${{ defaults.app_host }}.usw-1.sealos.app
         displayType: normal
         icon: https://raw.githubusercontent.com/biu-King/greentune/master/assets/img/covers/lc1.svg
         name: GreenTune 绿音音乐
