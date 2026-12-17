@@ -522,22 +522,25 @@
       var R0 = Math.min(w, h) * (0.2 + bass * 0.025 + hype * 0.02);
       var nR = small ? 44 : 64;
       var maxLen = Math.min(w, h) * (0.15 + hype * 0.06);
-      var lw0 = Math.max(1.2, Math.min(w, h) / 110);
-      ctx.lineCap = 'round';
       for (var ri = 0; ri < nR; ri++) {
         var ang = ri / nR * TAU - Math.PI / 2;
         var rv = spec[Math.floor(ri / nR * 64) % 64];
         var len = (Math.min(w, h) * 0.022 + rv * maxLen) * wc;
         var ca = Math.cos(ang), sa = Math.sin(ang);
-        ctx.strokeStyle = rgba(ri % 2 ? pal.secondary : pal.primary,
-          (0.35 + rv * 0.6) * wc * (light > 0.5 ? 0.8 : 0.95));
-        ctx.lineWidth = lw0;
-        ctx.beginPath();
-        ctx.moveTo(hcx + ca * R0, hcy + sa * R0);
-        ctx.lineTo(hcx + ca * (R0 + len), hcy + sa * (R0 + len));
-        ctx.stroke();
+        // ⚠️ 荔枝像素点: 每根频谱条 → 沿长度方向撒 3-5 个点
+        var dotCount = 4;
+        for (var di = 0; di < dotCount; di++) {
+          var u = di / dotCount;
+          var dx = hcx + ca * (R0 + len * u);
+          var dy = hcy + sa * (R0 + len * u);
+          ctx.globalCompositeOperation = light > 0.5 ? 'source-over' : 'lighter';
+          ctx.fillStyle = rgba(ri % 2 ? pal.secondary : pal.primary,
+            (0.35 + rv * 0.6) * wc * (light > 0.5 ? 0.7 : 0.9));
+          ctx.beginPath();
+          ctx.arc(dx, dy, 1.4, 0, TAU);
+          ctx.fill();
+        }
       }
-      ctx.lineCap = 'butt';
     }
 
     // 3) 波形丝带（轻量模式跳过 — 只留粒子更突出+丝滑）
