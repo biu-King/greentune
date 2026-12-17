@@ -192,7 +192,11 @@
       fakeTrack(109951,   '告白气球',     '周杰伦',       '床边故事',   215),
       fakeTrack(25638389, '起风了',       '买辣椒也用券', '起风了',     326)
     ];
-    var list = quickTracks.map(function (s) { return Online.toTrack(s); }).filter(Boolean);
+    var list = quickTracks.map(function (s) {
+      var t = Online.toTrack(s);
+      if (t) registerTrack(t);  // 关键: 注册到 registry, 播放器才能找到
+      return t;
+    }).filter(Boolean);
 
     // 精选歌单卡片 — 本地预设（不等 iTunes collections）
     var localCollections = [
