@@ -5,3 +5,9 @@ Thumbs.db
 server/target/
 server/uploads/
 static/
+cloudflared.exe
+*.exe
+tunnel*.log
+lt-out.log
+lt-err.log
+.trae-html-share-packages/
