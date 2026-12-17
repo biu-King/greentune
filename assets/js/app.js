@@ -6,6 +6,7 @@
 
   var P = GT.Player;
   var S = GT.Sources;
+  var A = GT.Api;
   var $ = function (s) { return document.querySelector(s); };
   var $$ = function (s, scope) { return Array.prototype.slice.call((scope || document).querySelectorAll(s)); };
 
@@ -94,6 +95,41 @@
   }
 
   window.GT.getTrack = function (id) { return registry[id] || null; };
+
+  /* ============ 后端对接辅助 ============ */
+
+  /** 取后端可识别的歌曲 id: sv_ 前缀直接取; iTunes 数字 trackId 也尝试上报 */
+  function serverSongId(track) {
+    if (!track || !track.id) return null;
+    var m = /^sv_(\d+)$/.exec(track.id) || /^it_(\d+)$/.exec(track.id);
+    return m ? +m[1] : null;
+  }
+
+  /** 后端 SongVO(驼峰) 注册进本地 registry */
+  function registerServerSong(s) {
+    if (!s || s.id == null) return null;
+    return registerTrack({
+      id: 'sv_' + s.id, source: 'server',
+      title: s.name || '', artist: (s.singerNames && s.singerNames.join(' / ')) || s.subTitle || '',
+      album: s.albumName || '', duration: s.duration || 0,
+      art: s.cover || '', artLarge: s.cover || '',
+      src: '', preview: false, plays: s.playCount || 0, likes: s.likeCount || 0
+    });
+  }
+
+  /** 已登录后端账号(非本地演示) */
+  function apiLoggedIn() {
+    return !!(A && A.online && state.user && state.user.server);
+  }
+
+  /** 后端数据缓存失效并刷新相关视图 */
+  function refreshServerViews() {
+    serverFavs = null; serverHists = null;
+    renderFavorites();
+    renderHistory();
+    renderRank();
+    renderMe();
+  }
 
   /* ============ 数据加载 ============ */
 
@@ -309,6 +345,12 @@
   }
 
   function renderRank() {
+    // 后端在线: 先渲染本地热度作底, 再用 /api/charts/1 快照覆盖
+    if (A && A.online) {
+      A.chart(1).then(function (d) {
+        if (d && d.items && d.items.length) renderServerRank(d);
+      }).catch(function () {});
+    }
     var ol = $('#rankList');
     var top = state.tracks.slice().sort(function (a, b) {
       return (b.plays || 0) - (a.plays || 0);
@@ -331,6 +373,37 @@
     });
   }
 
+  /** 后端榜单快照: ChartDetailVO {chart, date, items:[{rank, prevRank, weeksOnChart, song}]} */
+  function renderServerRank(detail) {
+    var ol = $('#rankList');
+    if (!ol) return;
+    var hint = $('#rankHint');
+    if (hint) {
+      hint.textContent = '后端热歌榜' + (detail.date ? ' · ' + String(detail.date).slice(0, 10) : '');
+    }
+    ol.innerHTML = '';
+    detail.items.slice(0, 8).forEach(function (it) {
+      var t = registerServerSong(it.song);
+      if (!t) return;
+      var delta = (it.prevRank != null) ? it.prevRank - it.rank : 0;
+      var mark = delta > 0 ? '<i class="trend is-up">↑' + delta + '</i>'
+        : delta < 0 ? '<i class="trend is-down">↓' + (-delta) + '</i>'
+        : '<i class="trend is-flat">—</i>';
+      var li = document.createElement('li');
+      li.className = 'rank-item';
+      li.innerHTML =
+        '<span class="rank-item__no">' + it.rank + '</span>' +
+        '<div class="cover rank-item__cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
+          (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="">' : '') + '</div>' +
+        '<div class="rank-item__meta"><p class="rank-item__name"></p><p class="rank-item__artist"></p></div>' +
+        '<span class="rank-item__trend">' + mark + ' 第 ' + (it.weeksOnChart || 1) + ' 周</span>';
+      li.querySelector('.rank-item__name').textContent = t.title;
+      li.querySelector('.rank-item__artist').textContent = t.artist;
+      li.addEventListener('click', function () { playTrack(t.id); });
+      ol.appendChild(li);
+    });
+  }
+
   function highlightCurrent() {
     var cur = P.currentTrack();
     var id = cur ? cur.id : null;
@@ -341,8 +414,14 @@
   /* ============ 播放 ============ */
 
   function playTrack(id) {
+    var st = registry[id];
+    if (st && st.source === 'server' && !st.src) {
+      toast('后端演示曲目暂无音源，无法直接播放');
+      return;
+    }
     var ids = visibleTracks().map(function (t) { return t.id; });
     if (ids.indexOf(id) === -1) ids = state.tracks.map(function (t) { return t.id; });
+    if (ids.indexOf(id) === -1) ids.unshift(id);
     P.setQueue(ids, ids.indexOf(id));
   }
 
@@ -712,6 +791,11 @@
     renderImmersive(track);
     loadLyrics(track);
     pushHistory(track);
+    // 后端在线: 每首开始播放时上报
+    if (A && A.online) {
+      var sid = serverSongId(track);
+      if (sid != null) A.playReport(sid, 0, false).catch(function () {});
+    }
     highlightCurrent();
     updateMediaSession(track);
     savePlayback();
@@ -725,12 +809,38 @@
     renderHistory();
   }
 
+  var serverHists = null;   // 后端播放记录缓存 (null=未拉取)
+  var histFetching = false;
+
   function renderHistory() {
     var el = $('#historyList');
     if (!el) return;
-    if (!state.history.length) { el.innerHTML = '<p class="empty">还没有播放记录</p>'; return; }
+    // 后端在线且已登录: 先拉服务器记录再合并渲染(本轮跳过, 数据到达后重渲)
+    if (A && A.online && apiLoggedIn() && !histFetching) {
+      histFetching = true;
+      A.history().then(function (rows) { serverHists = rows || []; })
+        .catch(function () { serverHists = []; })
+        .then(function () { histFetching = false; renderHistory(); });
+      return;
+    }
+    var list = state.history.slice(0, 20);
+    var seen = Object.create(null);
+    list.forEach(function (h) { seen[h.id] = 1; });
+    (serverHists || []).forEach(function (r) {
+      var id = 'sv_' + r.song_id;
+      if (seen[id]) return;
+      seen[id] = 1;
+      if (!registry[id]) {
+        registerTrack({
+          id: id, source: 'server', title: r.song_name || '', artist: '', album: '',
+          duration: r.duration || 0, art: r.cover || '', src: '', preview: false
+        });
+      }
+      list.push({ id: id, title: r.song_name || '', artist: '后端播放记录', art: r.cover || '' });
+    });
+    if (!list.length) { el.innerHTML = '<p class="empty">还没有播放记录</p>'; return; }
     el.innerHTML = '';
-    state.history.slice(0, 20).forEach(function (h) {
+    list.slice(0, 20).forEach(function (h) {
       var row = document.createElement('div');
       row.className = 'hrow';
       row.innerHTML =
@@ -746,9 +856,7 @@
             genre: '', duration: 0, src: '', preview: false, c1: '#31c27c', c2: '#0d6b47'
           };
         }
-        var ids = state.tracks.map(function (t) { return t.id; });
-        if (ids.indexOf(h.id) === -1) ids.unshift(h.id);
-        P.setQueue(ids, ids.indexOf(h.id));
+        playTrack(h.id);
       });
       el.appendChild(row);
     });
@@ -804,27 +912,46 @@
 
   /* ============ 收藏 ============ */
 
+  var serverFavs = null;    // 后端收藏缓存 (null=未拉取)
+  var favFetching = false;
+
   function renderFavorites() {
-    var ids = Object.keys(P.liked);
     var el = $('#favList');
     if (!el) return;
-    if (!ids.length) { el.innerHTML = '<p class="empty">还没有收藏的歌曲</p>'; return; }
-    el.innerHTML = '';
-    ids.forEach(function (id) {
+    // 后端在线且已登录: 先拉服务器收藏再合并渲染
+    if (A && A.online && apiLoggedIn() && !favFetching) {
+      favFetching = true;
+      A.favorites().then(function (rows) { serverFavs = rows || []; })
+        .catch(function () { serverFavs = []; })
+        .then(function () { favFetching = false; renderFavorites(); });
+      return;
+    }
+    var rows = [];
+    Object.keys(P.liked).forEach(function (id) {
       var t = GT.getTrack(id);
-      if (!t) return;
+      if (t) rows.push({ id: id, title: t.title, artist: t.artist, art: t.art });
+    });
+    (serverFavs || []).forEach(function (r) {
+      var id = 'sv_' + r.id;
+      if (P.liked[id]) return; // 与本地收藏去重
+      var t = registerTrack({
+        id: id, source: 'server', title: r.name || '', artist: r.sub_title || '', album: '',
+        duration: r.duration || 0, art: r.cover || '', artLarge: r.cover || '',
+        src: '', preview: false, plays: r.play_count || 0, likes: r.like_count || 0
+      });
+      rows.push({ id: id, title: t.title, artist: t.artist, art: t.art });
+    });
+    if (!rows.length) { el.innerHTML = '<p class="empty">还没有收藏的歌曲</p>'; return; }
+    el.innerHTML = '';
+    rows.forEach(function (item) {
       var row = document.createElement('div');
       row.className = 'hrow';
       row.innerHTML =
-        '<div class="cover hrow__cover">' + (t.art ? '<img class="cover__img" src="' + t.art + '" alt="">' : '') + '</div>' +
+        '<div class="cover hrow__cover">' + (item.art ? '<img class="cover__img" src="' + item.art + '" alt="">' : '') + '</div>' +
         '<div class="hrow__meta"><p class="hrow__title"></p><p class="hrow__artist"></p></div>';
-      row.querySelector('.hrow__title').textContent = t.title;
-      row.querySelector('.hrow__artist').textContent = t.artist;
-      row.addEventListener('click', function () {
-        var ids2 = state.tracks.map(function (x) { return x.id; });
-        if (ids2.indexOf(id) === -1) ids2.unshift(id);
-        P.setQueue(ids2, ids2.indexOf(id));
-      });
+      row.querySelector('.hrow__title').textContent = item.title;
+      row.querySelector('.hrow__artist').textContent = item.artist || '后端收藏';
+      row.addEventListener('click', function () { playTrack(item.id); });
       el.appendChild(row);
     });
   }
@@ -1190,11 +1317,12 @@
     return out;
   }
 
-  var commentState = { track: null };
+  var commentState = { track: null, server: [] };
 
   function openComment(track) {
     if (!track) { toast('先播放一首歌曲'); return; }
     commentState.track = track;
+    commentState.server = [];
     $('#commentModal').hidden = false;
     $('#scrim4').hidden = false;
     $('#cmTitle').textContent = track.title;
@@ -1203,6 +1331,31 @@
     cover.style.background = 'linear-gradient(135deg,' + track.c1 + ',' + track.c2 + ')';
     cover.innerHTML = track.art ? '<img src="' + track.art + '" alt="">' : '';
     renderComments();
+    loadServerComments(track);
+  }
+
+  /** 后端在线: 拉取该曲服务器评论, 成功则重渲(失败静默回退本地) */
+  function loadServerComments(track) {
+    if (!A || !A.online || !track) return;
+    var sid = serverSongId(track);
+    if (sid == null) return;
+    A.comments(sid).then(function (rows) {
+      var me = A.getUser();
+      var arr = Array.isArray(rows) ? rows : ((rows && rows.list) || []);
+      commentState.server = arr.map(function (c, idx) {
+        return {
+          id: 'svc_' + c.id,
+          seq: idx,
+          u: c.nickname || ('用户' + c.user_id),
+          t: c.content,
+          likes: c.like_count || 0,
+          hot: false,
+          svc: true,
+          mine: !!(me && c.user_id === me.id)
+        };
+      });
+      if (commentState.track === track) renderComments();
+    }).catch(function () {});
   }
   function closeComment() {
     $('#commentModal').hidden = true;
@@ -1218,10 +1371,15 @@
     var track = commentState.track;
     if (!track) return;
     var liked = store.get('commentLikes', {});
-    var list = mockComments(track).concat(userComments(track.id).map(function (c) {
+    var list = commentState.server.concat(mockComments(track)).concat(userComments(track.id).map(function (c) {
       return { id: 'u' + c.at, u: c.u, t: c.t, likes: c.likes || 0, hot: false, mine: true };
     }));
-    list.sort(function (a, b) { return (b.hot ? 10000 : 0) + b.likes - ((a.hot ? 10000 : 0) + a.likes); });
+    // 服务器真实评论置顶(新→旧), 其余按热评+点赞排序
+    list.sort(function (a, b) {
+      var sa = a.svc ? 1e9 - (a.seq || 0) : 0, sb = b.svc ? 1e9 - (b.seq || 0) : 0;
+      if (sa !== sb) return sb - sa;
+      return (b.hot ? 10000 : 0) + b.likes - ((a.hot ? 10000 : 0) + a.likes);
+    });
     var box = $('#cmList');
     box.innerHTML = '';
     list.forEach(function (c) {
@@ -1249,10 +1407,29 @@
     var track = commentState.track;
     var text = $('#cmText').value.trim();
     if (!track || !text) return;
+    if (A && A.online) {
+      var sid = serverSongId(track);
+      if (sid != null) {
+        if (!apiLoggedIn()) { toast('请先登录绿音账号'); openLogin(); return; }
+        A.addComment(sid, text).then(function () {
+          $('#cmText').value = '';
+          loadServerComments(track);
+          toast('评论已发布到服务器');
+        }).catch(function (e) {
+          toast('后端发布失败（' + e.message + '），已存本地');
+          saveLocalComment(track, text);
+        });
+        return;
+      }
+    }
     if (!state.user) { toast('请先登录（本地演示账号）'); openLogin(); return; }
+    saveLocalComment(track, text);
+  }
+
+  function saveLocalComment(track, text) {
     var all = store.get('comments', {});
     var arr = all[track.id] || [];
-    arr.unshift({ u: state.user.nick, t: text, likes: 0, at: Date.now() });
+    arr.unshift({ u: (state.user && state.user.nick) || '绿音旅人', t: text, likes: 0, at: Date.now() });
     all[track.id] = arr.slice(0, 30);
     store.set('comments', all);
     $('#cmText').value = '';
@@ -1262,7 +1439,10 @@
 
   /* ============ 模拟登录 / 个人中心 ============ */
 
+  var loginMode = 'login'; // login | register
+
   function openLogin() {
+    loginMode = 'login';
     $('#loginModal').hidden = false;
     $('#scrim5').hidden = false;
   }
@@ -1272,16 +1452,42 @@
   }
 
   function doLogin() {
-    var nick = $('#loginNick').value.trim() || '绿音旅人';
-    var mail = $('#loginMail').value.trim();
-    state.user = { nick: nick, mail: mail, at: Date.now() };
-    store.set('user', state.user);
-    closeLogin();
-    updateUserUI();
-    toast('欢迎回来，' + nick);
+    var acct = $('#loginUser').value.trim();
+    var pass = $('#loginPass').value;
+
+    function localDemo() {
+      var nick = acct || '绿音旅人';
+      state.user = { nick: nick, mail: '', at: Date.now() };
+      store.set('user', state.user);
+      closeLogin();
+      updateUserUI();
+      toast('欢迎回来，' + nick + '（本地演示账号）');
+    }
+
+    if (A && A.online) {
+      if (!acct || !pass) { toast('请输入账号和密码'); return; }
+      var p = loginMode === 'register' ? A.register(acct, pass) : A.login(acct, pass);
+      p.then(function (data) {
+        var u = (data && data.user) || A.getUser() || {};
+        state.user = { nick: u.nickname || u.username || acct, mail: u.email || '', at: Date.now(), server: true };
+        store.set('user', state.user);
+        closeLogin();
+        updateUserUI();
+        toast('已登录绿音账号 · 数据与服务器同步');
+        refreshServerViews();
+      }).catch(function (e) {
+        toast('后端' + (loginMode === 'register' ? '注册' : '登录') + '失败：' + e.message + '，回退本地演示登录');
+        localDemo();
+      });
+      return;
+    }
+    localDemo();
   }
 
   function doLogout() {
+    if (state.user && state.user.server && A) A.logout();
+    serverFavs = null;
+    serverHists = null;
     state.user = null;
     store.set('user', null);
     updateUserUI();
@@ -1304,14 +1510,23 @@
     $('#meAvatar').textContent = u ? u.nick.slice(0, 1).toUpperCase() : '音';
     $('#meName').textContent = u ? u.nick : '未登录';
     $('#meSub').textContent = u ?
-      ((u.mail || '本地演示账号') + ' · 数据仅存于此浏览器') :
-      '登录后可收藏、评论与关注歌手（本地演示账号）';
+      ((u.mail || u.nick) + (u.server ? ' · 已与服务器同步' : ' · 数据仅存于此浏览器')) :
+      (A && A.online ? '登录后端账号可同步收藏、评论与播放记录' : '登录后可收藏、评论与关注歌手（本地演示账号）');
     $('#meLoginBtn').hidden = !!u;
     $('#logoutBtn').hidden = !u;
-    $('#statFav').textContent = Object.keys(P.liked).length;
-    $('#statHis').textContent = state.history.length;
+    $('#statFav').textContent = Object.keys(P.liked).length + (serverFavs ? serverFavs.length : 0);
+    $('#statHis').textContent = state.history.length + (serverHists ? serverHists.length : 0);
     $('#statFollow').textContent = Object.keys(state.follow).length;
     $('#statVip').textContent = state.vip ? 'VIP' : '免费版';
+    // 后端连接状态指示
+    if (A) {
+      var dot = $('#apiDot');
+      var st = $('#apiStatus');
+      if (dot) dot.className = 'api-dot ' + (A.online ? 'is-on' : 'is-off');
+      if (st) st.textContent = A.online ? '后端已连接' : (A.probed ? '后端未连接（本地模式）' : '未检测');
+      var inp = $('#apiBaseInput');
+      if (inp && document.activeElement !== inp) inp.value = A.getBase();
+    }
   }
 
   /* ============ VIP / 音质 ============ */
@@ -1491,6 +1706,11 @@
     });
     P.on('like', function (id, liked) {
       store.set('liked', P.liked);
+      // 后端在线: 收藏状态同步到服务器
+      if (apiLoggedIn()) {
+        var sid = serverSongId(GT.getTrack(id));
+        if (sid != null) A.toggleFavorite('song', sid).catch(function () {});
+      }
       var cur = P.currentTrack();
       if (cur && cur.id === id) {
         $('#likeBtn').classList.toggle('is-liked', liked);
@@ -1670,7 +1890,9 @@
       var item = $('.side-item[data-view="me"]');
       if (item) item.click();
     });
-    $('#loginGo').addEventListener('click', doLogin);
+    $('#loginGo').addEventListener('click', function () { loginMode = 'login'; doLogin(); });
+    var regBtn = $('#loginReg');
+    if (regBtn) regBtn.addEventListener('click', function () { loginMode = 'register'; doLogin(); });
     $('#loginClose').addEventListener('click', closeLogin);
     $('#loginCancel').addEventListener('click', closeLogin);
     $('#scrim5').addEventListener('click', closeLogin);
@@ -1749,6 +1971,33 @@
 
     loadOnline();
     restorePlayback();
+
+    // ===== 后端对接: 恢复会话 + 探活 + 重新检测控件 =====
+    if (A) {
+      var baseInput = $('#apiBaseInput');
+      if (baseInput) baseInput.value = A.getBase();
+      if (!state.user && A.getToken() && A.getUser()) {
+        var su = A.getUser();
+        state.user = { nick: su.nickname || su.username || '绿音用户', mail: su.email || '', at: Date.now(), server: true };
+        store.set('user', state.user);
+        updateUserUI();
+      }
+      A.probe().then(function (on) {
+        renderMe();
+        if (on) { renderRank(); refreshServerViews(); }
+      });
+      var recheck = $('#apiRecheck');
+      if (recheck) recheck.addEventListener('click', function () {
+        var v = $('#apiBaseInput').value.trim();
+        if (v && !A.setBase(v)) { toast('API 地址无效（需 http/https 开头）'); return; }
+        toast('正在检测后端连接…');
+        A.probe(true).then(function (on) {
+          toast(on ? '后端已连接，账号/收藏/评论/榜单走服务器' : '后端未连接，已回退本地模式');
+          renderMe();
+          refreshServerViews();
+        });
+      });
+    }
   });
 
   function debounce(fn, ms) {

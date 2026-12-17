@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/style.css?v=20261217a">
 </head>
 <body>
 
@@ -195,7 +195,7 @@
     <section class="section" id="rank">
       <div class="section__head">
         <h2 class="section__title">飙升榜单</h2>
-        <span class="section__hint">基于当前曲库热度</span>
+        <span class="section__hint" id="rankHint">基于当前曲库热度</span>
       </div>
       <ol class="rank-list" id="rankList"></ol>
     </section>
@@ -241,6 +241,13 @@
             <button class="swatch" type="button" data-accent="amber" style="--sw:#ffb347" aria-label="琥珀"></button>
           </div>
         </div>
+        <div class="set-row api-row"><span>后端连接</span>
+          <span class="api-state"><i class="api-dot is-off" id="apiDot"></i><em id="apiStatus">未检测</em></span>
+        </div>
+        <label class="set-row api-row"><span>API 地址</span>
+          <input class="api-input" id="apiBaseInput" type="text" spellcheck="false" placeholder="http://localhost:9090/api">
+        </label>
+        <button class="btn btn--ghost" type="button" id="apiRecheck">重新检测连接</button>
         <button class="btn btn--ghost" type="button" id="logoutBtn" hidden>退出登录</button>
       </div>
     </section>
@@ -316,14 +323,15 @@
 <!-- 登录弹窗 -->
 <div class="modal modal--login" id="loginModal" hidden role="dialog" aria-modal="true" aria-label="登录">
   <div class="modal__head">
-    <div class="modal__meta"><h3>登录绿音</h3><p>本地演示账号 · 数据仅存于你的浏览器</p></div>
+    <div class="modal__meta"><h3>登录绿音</h3><p>后端在线时走服务器账号 · 离线自动回退本地演示</p></div>
     <button class="icon-btn" id="loginClose" type="button" aria-label="关闭"><svg aria-hidden="true"><use href="#i-x"></use></svg></button>
   </div>
   <div class="modal__body">
-    <label class="login-field"><span>昵称</span><input id="loginNick" maxlength="16" placeholder="给你的音乐人格起个名字"></label>
-    <label class="login-field"><span>邮箱</span><input id="loginMail" type="email" placeholder="you@example.com"></label>
+    <label class="login-field"><span>账号</span><input id="loginUser" maxlength="32" placeholder="用户名（本地演示时兼作昵称）"></label>
+    <label class="login-field"><span>密码</span><input id="loginPass" type="password" maxlength="64" placeholder="密码（后端离线时可不填）"></label>
     <div class="login-actions">
-      <button class="btn btn--neon" type="button" id="loginGo">进入绿音</button>
+      <button class="btn btn--neon" type="button" id="loginGo">登录</button>
+      <button class="btn btn--ghost" type="button" id="loginReg">注册</button>
       <button class="btn btn--ghost" type="button" id="loginCancel">暂不登录</button>
     </div>
   </div>
@@ -482,6 +490,7 @@
 <script src="assets/js/local.js"></script>
 <script src="assets/js/fx.js"></script>
 <script src="assets/js/player.js"></script>
-<script src="assets/js/app.js"></script>
+<script src="assets/js/api.js?v=20261217a"></script>
+<script src="assets/js/app.js?v=20261217a"></script>
 </body>
 </html>

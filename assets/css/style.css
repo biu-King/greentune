@@ -814,3 +814,18 @@ body.imm-open { overflow: hidden; }
   .reveal, .note-glyph { animation: none !important; transition: none !important; }
   .reveal { opacity: 1; transform: none; }
 }
+
+/* ============ 后端对接层 ============ */
+.api-row { gap: 10px; }
+.api-state { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-2, #a7b1b8); font-style: normal; }
+.api-dot { width: 8px; height: 8px; border-radius: 50%; background: #6f7a82; flex: none; transition: background .2s, box-shadow .2s; }
+.api-dot.is-on { background: var(--green, #31c27c); box-shadow: 0 0 7px rgba(49, 194, 124, .75); }
+.api-input {
+  flex: 1; min-width: 0; padding: 7px 10px; font-size: 12px;
+  color: var(--text, #eef2f4); background: rgba(255, 255, 255, .04);
+  border: 1px solid var(--line, rgba(255, 255, 255, .07)); border-radius: 8px; outline: none;
+  transition: border-color .2s;
+}
+.api-input:focus { border-color: var(--green, #31c27c); }
+.api-input::placeholder { color: var(--text-3, #6f7a82); }
+#apiRecheck { margin-top: 10px; align-self: flex-start; font-size: 12px; padding: 7px 14px; }
