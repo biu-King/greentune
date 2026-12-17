@@ -16,9 +16,19 @@
     } catch (e) {}
   }
 
+  function candidates() {
+    var o = global.GT_API_BASE || lsGet('gt_api_base');
+    if (o) return [String(o).replace(/\/+$/, '')];
+    var list = [];
+    // 一体镜像部署: 页面同源即后端, 优先 /api
+    if (/^https?:$/.test(global.location.protocol)) list.push(global.location.origin + '/api');
+    if (list[0] !== DEFAULT_BASE.replace(/\/+$/, '')) list.push(DEFAULT_BASE.replace(/\/+$/, ''));
+    return list;
+  }
+  var resolvedBase = null;
+
   function getBase() {
-    var b = global.GT_API_BASE || lsGet('gt_api_base') || DEFAULT_BASE;
-    return String(b).replace(/\/+$/, '');
+    return resolvedBase || candidates()[0];
   }
 
   function saveSession(data) {
@@ -46,30 +56,33 @@
       url = String(url || '').trim();
       if (!/^https?:\/\//i.test(url)) return false;
       lsSet('gt_api_base', url);
+      resolvedBase = null;
       Api.online = false;
       Api.probed = false;
       return true;
     },
 
-    /** GET /banners 探活(2.5s 超时), 结果缓存; force=true 强制重探 */
+    /** 依次探活候选 base 的 GET /banners(各 2.5s 超时), 命中即锁定; 结果缓存 */
     probe: function (force) {
       if (!force && Api._probePromise) return Api._probePromise;
       if (!force && Api.probed) return Promise.resolve(Api.online);
-      var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      var timer = setTimeout(function () { if (controller) controller.abort(); }, PROBE_TIMEOUT);
-      Api._probePromise = fetch(getBase() + '/banners', {
-        signal: controller ? controller.signal : undefined
-      }).then(function (res) {
-        clearTimeout(timer);
-        Api.online = res.status < 500;
+      var list = candidates();
+      var tryOne = function (i) {
+        if (i >= list.length) return Promise.resolve(false);
+        var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        var timer = setTimeout(function () { if (controller) controller.abort(); }, PROBE_TIMEOUT);
+        return fetch(list[i] + '/banners', {
+          signal: controller ? controller.signal : undefined
+        }).then(function (res) {
+          clearTimeout(timer);
+          var ct = res.headers.get('content-type') || '';
+          if (res.ok && ct.indexOf('json') >= 0) { resolvedBase = list[i]; return true; }
+          return tryOne(i + 1);
+        }).catch(function () { clearTimeout(timer); return tryOne(i + 1); });
+      };
+      Api._probePromise = tryOne(0).then(function (v) {
+        Api.online = v;
         Api.probed = true;
-        return Api.online;
-      }).catch(function () {
-        clearTimeout(timer);
-        Api.online = false;
-        Api.probed = true;
-        return false;
-      }).then(function (v) {
         Api._probePromise = null;
         return v;
       });
