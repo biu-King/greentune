@@ -9,7 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=20261217b">
+<link rel="stylesheet" href="assets/css/style.css?v=20261217c">
+<link rel="stylesheet" href="assets/css/fx2.css?v=20261217c">
 </head>
 <body>
 
@@ -66,7 +67,8 @@
     <nav class="topnav">
       <a class="topnav__item is-active" href="#discover">发现音乐</a>
       <a class="topnav__item" href="#rank">排行</a>
-      <a class="topnav__item" href="#playlist">歌单</a>
+      <a class="topnav__item" href="#singers">歌手</a>
+      <a class="topnav__item" href="#playlists">歌单</a>
       <a class="topnav__item" href="#opensource">开源曲库</a>
     </nav>
   </div>
@@ -84,6 +86,7 @@
         </div>
         <div class="sp-block" id="spHistory"></div>
         <div class="sp-block" id="spHot"></div>
+        <div class="sp-block onl-sp" id="spNetease" hidden></div>
       </div>
     </div>
   </div>
@@ -108,9 +111,10 @@
     <div class="sidebar__scroll">
       <p class="sidebar__label">在线音乐</p>
       <a class="side-item is-active" href="#discover" data-view="home"><svg aria-hidden="true"><use href="#i-home"></use></svg><span>推荐</span></a>
+      <a class="side-item" href="#singers" data-view="singers"><svg aria-hidden="true"><use href="#i-mic"></use></svg><span>歌手</span></a>
       <a class="side-item" href="#rank" data-view="home"><svg aria-hidden="true"><use href="#i-bar-chart-3"></use></svg><span>排行榜</span></a>
-      <a class="side-item" href="#playlist" data-view="home"><svg aria-hidden="true"><use href="#i-list-music"></use></svg><span>歌单广场</span></a>
-      <a class="side-item" href="#new" data-view="home"><svg aria-hidden="true"><use href="#i-disc-3"></use></svg><span>新歌速递</span></a>
+      <a class="side-item" href="#playlists" data-view="playlists"><svg aria-hidden="true"><use href="#i-list-music"></use></svg><span>歌单广场</span></a>
+      <a class="side-item" href="#newsongs" data-view="newsongs"><svg aria-hidden="true"><use href="#i-disc-3"></use></svg><span>新歌速递</span></a>
       <a class="side-item" href="#opensource" data-view="home"><svg aria-hidden="true"><use href="#i-radio"></use></svg><span>开源曲库</span></a>
 
       <p class="sidebar__label">我的音乐</p>
@@ -125,6 +129,45 @@
   <main class="main" id="main">
 
     <div id="views" hidden></div>
+
+    <!-- 歌手列表 -->
+    <section class="section sng-view" id="singersView" hidden>
+      <div class="sng-hero" id="singersHero"></div>
+      <div class="sng-notice" id="singersNotice" hidden></div>
+      <div class="sng-filters" id="singersFilters"></div>
+      <div class="sng-grid" id="singersGrid"></div>
+      <div class="sng-more" id="singersMore"></div>
+    </section>
+
+    <!-- 歌手详情 -->
+    <section class="section srt-view" id="artistView" hidden>
+      <div id="artistDetail"></div>
+    </section>
+
+    <!-- 歌单广场 -->
+    <section class="section plq-view" id="playlistsView" hidden>
+      <div class="plq-head">
+        <h2 class="section__title">热门歌单</h2>
+        <span class="section__hint" id="plqHint"></span>
+      </div>
+      <div class="plq-chips" id="plqChips"></div>
+      <div class="plq-notice" id="plqNotice" hidden></div>
+      <div class="plq-grid" id="playlistsGrid"></div>
+      <div class="plq-more" id="playlistsMore"></div>
+    </section>
+
+    <!-- 新歌速递 -->
+    <section class="section nws-view" id="newsongsView" hidden>
+      <div class="section__head">
+        <h2 class="section__title">新歌速递</h2>
+        <div class="nws-actions">
+          <span class="section__hint" id="nwsHint"></span>
+          <button class="btn btn--neon" type="button" id="nwsPlayAll">▶ 全部播放</button>
+        </div>
+      </div>
+      <div class="nws-notice" id="nwsNotice" hidden></div>
+      <div class="nws-list" id="newsongsList"></div>
+    </section>
 
     <section class="banner" id="discover">
       <div class="banner__track" id="bannerTrack">
@@ -163,6 +206,7 @@
     <section class="section">
       <div class="tabs">
         <button class="tab is-active" data-tab="online">在线音乐</button>
+        <button class="tab" data-tab="netease">网易云热歌</button>
         <button class="tab" data-tab="opensource">开源曲库</button>
         <button class="tab" data-tab="local">本地原创</button>
         <p class="tabs__note" id="sourceNote"></p>
@@ -361,6 +405,26 @@
 </div>
 <div class="scrim" id="scrim6" hidden></div>
 
+<!-- 歌单详情弹窗 -->
+<div class="modal modal--playlist" id="playlistModal" hidden role="dialog" aria-modal="true" aria-label="歌单详情">
+  <div class="modal__head">
+    <div class="modal__cover plq-modal__cover" id="plqCover"></div>
+    <div class="modal__meta">
+      <h3 id="plqTitle"></h3>
+      <p id="plqMeta"></p>
+      <p id="plqDesc"></p>
+    </div>
+    <button class="icon-btn" id="plqClose" type="button" aria-label="关闭"><svg aria-hidden="true"><use href="#i-x"></use></svg></button>
+  </div>
+  <div class="modal__body">
+    <div class="plq-modal__actions">
+      <button class="btn btn--neon" type="button" id="plqPlayAll">▶ 播放全部</button>
+    </div>
+    <div class="plq-tracks" id="plqTracks"></div>
+  </div>
+</div>
+<div class="scrim" id="scrim7" hidden></div>
+
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
 <!-- 底部播放器 -->
@@ -490,7 +554,8 @@
 <script src="assets/js/local.js"></script>
 <script src="assets/js/fx.js"></script>
 <script src="assets/js/player.js"></script>
-<script src="assets/js/api.js?v=20261217b"></script>
-<script src="assets/js/app.js?v=20261217b"></script>
+<script src="assets/js/api.js?v=20261217c"></script>
+<script src="assets/js/online.js?v=20261217c"></script>
+<script src="assets/js/app.js?v=20261217c"></script>
 </body>
 </html>

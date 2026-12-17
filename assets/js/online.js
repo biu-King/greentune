@@ -1,0 +1,276 @@
+/* 绿音音乐 —— 网易云代理接入层 + 唯一 SVG 封面生成
+ * 所有接口经 GT.Api.request 调用后端 /netease/* 代理, 返回 Result{code:0,data}
+ * 内存缓存: search 60s / 其余列表 120s / lyric 本次会话永久; 相同并发请求复用 Promise
+ */
+(function (global) {
+  'use strict';
+  var GT = global.GT = global.GT || {};
+
+  function api() { return GT.Api; }
+
+  /* ---------- 简单缓存 + 并发复用 ---------- */
+  var cache = Object.create(null);
+  var pending = Object.create(null);
+
+  function cached(key, ttl, fn) {
+    var now = Date.now();
+    var c = cache[key];
+    if (c && (ttl === 0 || now - c.t < ttl)) return Promise.resolve(c.v);
+    if (pending[key]) return pending[key];
+    var p = fn().then(function (v) {
+      cache[key] = { t: Date.now(), v: v };
+      delete pending[key];
+      return v;
+    }, function (err) {
+      delete pending[key];
+      throw err;
+    });
+    pending[key] = p;
+    return p;
+  }
+
+  function get(path, ttl) {
+    return cached(path, ttl, function () {
+      var A = api();
+      if (!A || !A.request) return Promise.reject(new Error('API 不可用'));
+      return A.request(path);
+    });
+  }
+
+  function qs(params) {
+    return Object.keys(params).map(function (k) {
+      return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
+    }).join('&');
+  }
+
+  /* ---------- 网易云代理接口 ---------- */
+
+  function available() {
+    var A = api();
+    return !!(A && A.online);
+  }
+
+  function search(kw, limit, offset) {
+    return get('/netease/search?' + qs({
+      kw: kw || '', limit: limit || 20, offset: offset || 0
+    }), 60000);
+  }
+
+  function lyric(id) {
+    return get('/netease/lyric?' + qs({ id: id }), 0);
+  }
+
+  function streamUrl(id) {
+    var A = api();
+    var base = A && A.getBase ? A.getBase() : '';
+    return base + '/netease/stream/' + encodeURIComponent(id);
+  }
+
+  function artists(area, initial, limit, offset) {
+    return get('/netease/artists?' + qs({
+      area: (area === undefined || area === null) ? -1 : area,
+      initial: (initial === undefined || initial === null) ? -1 : initial,
+      limit: limit || 30,
+      offset: offset || 0
+    }), 120000);
+  }
+
+  function artist(id) {
+    return get('/netease/artist/' + encodeURIComponent(id), 120000);
+  }
+
+  function playlists(cat, limit, offset) {
+    return get('/netease/playlists?' + qs({
+      cat: cat || '全部', limit: limit || 12, offset: offset || 0
+    }), 120000);
+  }
+
+  function playlist(id) {
+    return get('/netease/playlist/' + encodeURIComponent(id), 120000);
+  }
+
+  function charts() {
+    return get('/netease/charts', 120000);
+  }
+
+  function newSongs(limit) {
+    return get('/netease/newsongs?' + qs({ limit: limit || 20 }), 120000);
+  }
+
+  function song(id) {
+    return get('/netease/song/' + encodeURIComponent(id), 120000);
+  }
+
+  /* Song -> registerTrack 可用的曲目对象 */
+  function toTrack(s) {
+    if (!s || s.id === undefined || s.id === null) return null;
+    return {
+      id: 'ne_' + s.id,
+      source: 'netease',
+      title: s.name || '',
+      artist: s.artistNames || ((s.artists || []).map(function (a) { return a.name; }).join(' / ')) || '未知歌手',
+      album: s.albumName || '',
+      duration: s.duration || 0,
+      art: s.cover || '',
+      artLarge: s.cover || '',
+      src: streamUrl(s.id),
+      preview: false,
+      plays: 0,
+      likes: 0
+    };
+  }
+
+  /* LRC -> [{time, text}]，复用 GT.Lyrics.parseLRC，缺失时内置兜底 */
+  function parseLRC(text) {
+    if (GT.Lyrics && GT.Lyrics.parseLRC) return GT.Lyrics.parseLRC(text);
+    var lines = [];
+    if (!text) return lines;
+    String(text).split(/\r?\n/).forEach(function (raw) {
+      var line = raw.trim();
+      if (!line) return;
+      var stamps = [];
+      var m, re = /\[(\d+):(\d+(?:[.:]\d+)?)\]/g;
+      while ((m = re.exec(line)) !== null) {
+        stamps.push(parseInt(m[1], 10) * 60 + parseFloat(m[2].replace(':', '.')));
+      }
+      if (!stamps.length) return;
+      var body = line.replace(re, '').trim();
+      stamps.forEach(function (t) { lines.push({ time: t, text: body }); });
+    });
+    lines.sort(function (a, b) { return a.time - b.time; });
+    return lines;
+  }
+
+  /* ---------- 唯一 SVG 封面生成 ---------- */
+  var coverCache = Object.create(null);
+
+  function hashStr(s) {
+    s = String(s);
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = (h + (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24)) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  function xmlEscape(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function pickChar(label, seed) {
+    var t = String(label === undefined || label === null ? '' : label).trim();
+    if (!t) t = String(seed || '?').trim();
+    var ch = t.charAt(0);
+    if (!ch) ch = '?';
+    return ch.toUpperCase();
+  }
+
+  function svgPattern(type, h) {
+    var out = '';
+    var i;
+    if (type === 0) {
+      // 同心圆
+      var cx = 100 + ((h >>> 7) % 30 - 15);
+      var cy = 100 + ((h >>> 13) % 30 - 15);
+      out += '<circle cx="' + cx + '" cy="' + cy + '" r="92" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="1.5"/>';
+      out += '<circle cx="' + cx + '" cy="' + cy + '" r="72" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="1.5"/>';
+      out += '<circle cx="' + cx + '" cy="' + cy + '" r="52" fill="rgba(255,255,255,.07)" stroke="rgba(255,255,255,.24)" stroke-width="1.5"/>';
+      out += '<circle cx="' + cx + '" cy="' + cy + '" r="32" fill="none" stroke="rgba(255,255,255,.26)" stroke-width="1.5"/>';
+    } else if (type === 1) {
+      // 波浪
+      var off = (h >>> 9) % 26;
+      for (i = 0; i < 4; i++) {
+        var y = 96 + i * 24 + off;
+        var amp = 14 + ((h >>> (i * 3 + 5)) % 12);
+        out += '<path d="M-10 ' + y + ' Q 25 ' + (y - amp) + ' 55 ' + y +
+          ' T 115 ' + y + ' T 175 ' + y + ' T 235 ' + y +
+          '" fill="none" stroke="rgba(255,255,255,' + (0.14 + i * 0.05).toFixed(2) + ')" stroke-width="' + (2 + i) + '"/>';
+      }
+      out += '<path d="M0 158 Q 50 130 100 158 T 200 158 V200 H0Z" fill="rgba(255,255,255,.07)"/>';
+    } else if (type === 2) {
+      // 网格
+      for (i = 20; i < 200; i += 28) {
+        out += '<line x1="' + i + '" y1="0" x2="' + i + '" y2="200" stroke="rgba(255,255,255,.11)" stroke-width="1"/>';
+        out += '<line x1="0" y1="' + i + '" x2="200" y2="' + i + '" stroke="rgba(255,255,255,.11)" stroke-width="1"/>';
+      }
+      var d1 = (h >>> 11) % 40;
+      out += '<path d="M' + (40 + d1) + ' 0 L200 ' + (140 - d1) + ' L200 200 L' + (140 - d1) + ' 200 Z" fill="rgba(255,255,255,.07)"/>';
+    } else {
+      // 星点
+      var s = (h ^ 0x9e3779b9) >>> 0;
+      for (i = 0; i < 16; i++) {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        var sx = 10 + (s % 180);
+        s = (s * 1664525 + 1013904223) >>> 0;
+        var sy = 10 + (s % 180);
+        var sr = 1 + ((s >>> 8) % 4);
+        var so = (0.22 + ((s >>> 12) % 50) / 100).toFixed(2);
+        out += '<circle cx="' + sx + '" cy="' + sy + '" r="' + sr + '" fill="rgba(255,255,255,' + so + ')"/>';
+      }
+      var spx = 30 + ((h >>> 6) % 140);
+      var spy = 30 + ((h >>> 15) % 140);
+      out += '<path d="M' + spx + ' ' + (spy - 12) + ' L' + (spx + 3) + ' ' + (spy - 3) +
+        ' L' + (spx + 12) + ' ' + spy + ' L' + (spx + 3) + ' ' + (spy + 3) +
+        ' L' + spx + ' ' + (spy + 12) + ' L' + (spx - 3) + ' ' + (spy + 3) +
+        ' L' + (spx - 12) + ' ' + spy + ' L' + (spx - 3) + ' ' + (spy - 3) +
+        ' Z" fill="rgba(255,255,255,.5)"/>';
+    }
+    return out;
+  }
+
+  function buildCover(seed, label) {
+    var key = String(seed === undefined ? '' : seed) + '\u0001' + String(label === undefined ? '' : label);
+    if (coverCache[key]) return coverCache[key];
+    var h = hashStr(key);
+    var hue = h % 360;
+    var hue2 = (hue + 30 + ((h >>> 9) % 80)) % 360;
+    var ang = ((h >>> 17) % 360) * Math.PI / 180;
+    var x1 = (100 - Math.cos(ang) * 85).toFixed(1);
+    var y1 = (100 - Math.sin(ang) * 85).toFixed(1);
+    var x2 = (100 + Math.cos(ang) * 85).toFixed(1);
+    var y2 = (100 + Math.sin(ang) * 85).toFixed(1);
+    var type = (h >>> 5) % 4;
+    var ch = xmlEscape(pickChar(label, seed));
+    var svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">' +
+        '<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '">' +
+          '<stop offset="0" stop-color="hsl(' + hue + ',72%,54%)"/>' +
+          '<stop offset="1" stop-color="hsl(' + hue2 + ',68%,20%)"/>' +
+        '</linearGradient></defs>' +
+        '<rect width="200" height="200" fill="url(#g)"/>' +
+        svgPattern(type, h) +
+        '<text x="100" y="104" text-anchor="middle" dominant-baseline="middle" ' +
+          'font-family="\'PingFang SC\',\'Microsoft YaHei\',Arial,sans-serif" ' +
+          'font-size="84" font-weight="700" fill="#ffffff" fill-opacity="0.92">' + ch + '</text>' +
+      '</svg>';
+    var uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    coverCache[key] = uri;
+    return uri;
+  }
+
+  var Cover = {
+    for: function (seed, label) { return buildCover(seed, label); }
+  };
+
+  var Online = {
+    available: available,
+    search: search,
+    lyric: lyric,
+    streamUrl: streamUrl,
+    artists: artists,
+    artist: artist,
+    playlists: playlists,
+    playlist: playlist,
+    charts: charts,
+    newSongs: newSongs,
+    song: song,
+    toTrack: toTrack,
+    parseLRC: parseLRC
+  };
+
+  GT.Online = Online;
+  GT.Cover = Cover;
+})(window);
