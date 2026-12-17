@@ -144,7 +144,10 @@
       if (index < 0 || index >= this.queue.length) return;
       this.index = index;
       var track = GT.getTrack(this.queue[index]);
-      if (!track) return;
+      if (!track) {
+        console.warn('[P] track not found for id=' + this.queue[index]);
+        return;
+      }
 
       this.isPreview = !!track.preview;
       this.fullDuration = track.duration || 0;
@@ -153,15 +156,39 @@
       this.emit('loading', 0);
 
       var self = this;
-      this.ws.load(track.src);
+      var src = track.src;
+      if (!src) {
+        console.warn('[P] track has no src: ' + track.id);
+        this.emit('error', new Error('no src'));
+        return;
+      }
 
-      this.ws.once('ready', function () {
+      this.ws.load(src);
+
+      var settled = false;
+      var playWhenReady = function () {
+        if (settled) return;
+        settled = true;
         self.emit('ready', self.displayDuration());
         if (autoplay) self.play();
-      });
+      };
+      this.ws.once('ready', playWhenReady);
       this.ws.once('error', function (err) {
         self.emit('error', err);
+        // 即使解码出错也尝试 play（部分 MP3 容器 WaveSurfer 能容错）
+        if (!settled) {
+          settled = true;
+          if (autoplay) setTimeout(function () { self.play(); }, 300);
+        }
       });
+      // 超时兜底：如果 wave 很久没 ready（网络慢），也尝试 play
+      setTimeout(function () {
+        if (!settled && autoplay) {
+          settled = true;
+          self.emit('ready', self.displayDuration());
+          self.play();
+        }
+      }, 3500);
     },
 
     currentTrack: function () {

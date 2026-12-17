@@ -3209,6 +3209,8 @@
       $('#immPlayIcon').innerHTML = playing
         ? '<use href="#i-pause"></use>' : '<use href="#i-play"></use>';
       document.body.classList.toggle('is-playing', playing);
+      // 封面圆盘旋转
+      var cov = $('#nowCover'); if (cov) cov.classList.toggle('cover--playing', playing);
       if (playing) {
         initViz();
         if (viz.ac && viz.ac.state === 'suspended') viz.ac.resume().catch(function () {});
@@ -3296,6 +3298,15 @@
     }
     $('#lyricBtn').addEventListener('click', function () {
       setLyricPanel($('#lyricPanel').hidden);
+    });
+    // 封面圆盘点击 → 打开沉浸歌词面板（QQ音乐 点圆盘 → 展开完整歌词流程）
+    var nowCoverEl = $('#nowCover');
+    if (nowCoverEl) nowCoverEl.addEventListener('click', function () {
+      if (P.currentTrack()) {
+        setLyricPanel(true);
+        // 自动切换到沉浸模式（点封面 = 深度体验意图）
+        try { $('#immersive').hidden = false; } catch (e) {}
+      }
     });
     var lyricCloseBtn = $('#lyricClose');
     if (lyricCloseBtn) lyricCloseBtn.addEventListener('click', function () { setLyricPanel(false); });

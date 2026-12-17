@@ -3,6 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 加载速度优化：preconnect 减少 DNS 解析，preload 关键资源 -->
+<link rel="preconnect" href="https://music.163.com" crossorigin>
+<link rel="preconnect" href="https://p1.music.126.net" crossorigin>
+<link rel="preconnect" href="https://p2.music.126.net" crossorigin>
+<link rel="preconnect" href="https://music-api.gdstudio.xyz" crossorigin>
+<link rel="dns-prefetch" href="https://music.163.com">
+<link rel="dns-prefetch" href="https://p1.music.126.net">
+<link rel="dns-prefetch" href="https://p2.music.126.net">
 <title>绿音音乐 GreenTune — 发现好音乐，听见每一句歌词</title>
 <meta name="description" content="绿音音乐 — 接入 iTunes 官方音乐库、Audius 开源曲库与 LRCLIB 逐字歌词的在线音乐网站。真实歌手、真实专辑、歌词与播放进度逐句对齐。">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
@@ -465,7 +473,7 @@
 <!-- 底部播放器 -->
 <footer class="player" id="player">
   <div class="player__now">
-    <div class="cover cover--mini" id="nowCover"></div>
+    <div class="cover cover--mini cover--clickable" id="nowCover" title="点击打开沉浸式歌词" role="button" aria-label="打开沉浸歌词"></div>
     <div class="player__meta">
       <p class="player__title" id="nowTitle">未在播放</p>
       <p class="player__artist" id="nowArtist">选择一首歌曲开始</p>
