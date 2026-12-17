@@ -140,6 +140,32 @@
 
     /* ---------- 播放 ---------- */
 
+    // URL 对象缓存（避免反复 fetch 同一 src）
+    _urlCache: Object.create(null),
+    // 预取队列: 已经在后台 fetch 的 src
+    _prefetchInFlight: Object.create(null),
+
+    /** 预取一首 src: 后台 fetch → blob URL, 下次加载时秒开 */
+    prefetch: function (src) {
+      if (!src || this._urlCache[src] || this._prefetchInFlight[src]) return;
+      this._prefetchInFlight[src] = true;
+      var self = this;
+      fetch(src, { credentials: 'omit' }).then(function (r) {
+        if (!r.ok) throw new Error('prefetch fail ' + r.status);
+        return r.blob();
+      }).then(function (blob) {
+        self._urlCache[src] = URL.createObjectURL(blob);
+        delete self._prefetchInFlight[src];
+        // 最多缓存 8 首, LRU 淘汰
+        var keys = Object.keys(self._urlCache);
+        if (keys.length > 8) {
+          var old = keys[0];
+          URL.revokeObjectURL(self._urlCache[old]);
+          delete self._urlCache[old];
+        }
+      }).catch(function () { delete self._prefetchInFlight[src]; });
+    },
+
     load: function (index, autoplay) {
       if (index < 0 || index >= this.queue.length) return;
       this.index = index;
@@ -163,32 +189,58 @@
         return;
       }
 
-      this.ws.load(src);
+      // 关键: 如果已预取, 直接用 blob URL (完全本地, 0 网络延迟)
+      var useSrc = this._urlCache[src] || src;
 
+      this.ws.load(useSrc);
+
+      // 给 MediaElement 设置 preload=auto, 让浏览器积极缓冲
+      try {
+        var me = this.ws.getMediaElement();
+        if (me) me.preload = 'auto';
+      } catch (e) {}
+
+      // ====== 核心优化: 立刻尝试 play, 不等 ready ======
+      // MediaElement 后端可以边下边播 — 只要 play() 调用时机够快, 浏览器会自动缓冲
       var settled = false;
-      var playWhenReady = function () {
-        if (settled) return;
-        settled = true;
-        self.emit('ready', self.displayDuration());
+      var didPlay = false;
+
+      var tryPlay = function () {
+        if (didPlay) return;
+        didPlay = true;
         if (autoplay) self.play();
+        self.emit('ready', self.displayDuration());
       };
-      this.ws.once('ready', playWhenReady);
-      this.ws.once('error', function (err) {
-        self.emit('error', err);
-        // 即使解码出错也尝试 play（部分 MP3 容器 WaveSurfer 能容错）
-        if (!settled) {
-          settled = true;
-          if (autoplay) setTimeout(function () { self.play(); }, 300);
-        }
-      });
-      // 超时兜底：如果 wave 很久没 ready（网络慢），也尝试 play
+
+      // 不等 ready — load() 之后 50ms 就 play (让 audio element 先绑定好 src)
       setTimeout(function () {
-        if (!settled && autoplay) {
-          settled = true;
-          self.emit('ready', self.displayDuration());
-          self.play();
-        }
-      }, 3500);
+        tryPlay();
+      }, 50);
+
+      // 保底: ready 事件也触发一次 (幂等, didPlay 防重)
+      this.ws.once('ready', function () { tryPlay(); });
+
+      // error 保底
+      this.ws.once('error', function () {
+        if (!settled) { settled = true; tryPlay(); }
+      });
+
+      // 超时兜底（极小概率: 音频完全无法播放）
+      setTimeout(function () {
+        if (!settled && autoplay) { settled = true; tryPlay(); }
+      }, 2000);
+
+      // ====== 预取下一首 ======
+      var nextIdx = index + 1;
+      if (nextIdx < this.queue.length) {
+        var nextTrack = GT.getTrack(this.queue[nextIdx]);
+        if (nextTrack && nextTrack.src) this.prefetch(nextTrack.src);
+      }
+      // 前一首也预取（用户切歌可能回退）
+      if (index - 1 >= 0) {
+        var prevTrack = GT.getTrack(this.queue[index - 1]);
+        if (prevTrack && prevTrack.src) this.prefetch(prevTrack.src);
+      }
     },
 
     currentTrack: function () {
