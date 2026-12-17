@@ -588,10 +588,8 @@
       ctx.restore();
     }
 
-    // 4) 中心呼吸光环（高潮/电音时数量平滑增多 + 沉浸模式专属辐射脉冲）
-    var isImm = !!(s.kind === 'imm');
+    // 4) 中心呼吸光环 — ⚠️ 改 stroke 线条 为 粒子点模式（荔枝像素感！）
     var ringN = 1 + Math.round(hype * 2 + weights.club * 1.2 + weights.pop * 0.3);
-    // 沉浸模式额外的中心辐射脉冲（随 bass 爆发）
     if (isImm && bass > 0.35) ringN += Math.round(bass * 3 + hype * 2);
     var baseR = Math.min(w, h) * (small ? 0.15 : 0.16);
     for (var hk = 0; hk < ringN; hk++) {
@@ -600,20 +598,23 @@
       var hr = baseR * (1 + hk * 0.24) * breath;
       var ha = (light > 0.5 ? 0.3 : 0.42) * (1 - hk * 0.2)
         * (0.55 + energy * 0.55 + hype * 0.3) * (1 - weights.rap * 0.4);
-      // 沉浸模式下光圈更亮、带发光 blur
       if (isImm) ha *= (1.4 + bass * 0.8);
       if (ha <= 0.01) continue;
       var hcol = hk % 2 ? pal.secondary : pal.primary;
-      ctx.save();
-      ctx.globalCompositeOperation = light > 0.5 ? 'source-over' : 'lighter';
-      ctx.strokeStyle = rgba(hcol, ha);
-      ctx.lineWidth = (small ? 1.1 : 1.6) + bass * 1.8 * bassGain + hk * 0.2 + (isImm ? bass * 2 : 0);
-      ctx.shadowBlur = isLite ? 0 : (isImm ? 22 + hype * 14 : 9 + hype * 10);
-      ctx.shadowColor = rgba(hcol, 0.9);
-      ctx.beginPath();
-      ctx.arc(hcx, hcy, hr, 0, TAU);
-      ctx.stroke();
-      ctx.restore();
+      // ⚠️ 荔枝像素点模式: 沿圆环位置撒 N 个小圆点（不是 stroke 线条！）
+      var pixelCount = isLite ? 24 : 48;
+      var pixelR = isLite ? 1.6 : 2.2;
+      for (var pk = 0; pk < pixelCount; pk++) {
+        var pang = pk / pixelCount * TAU - Math.PI / 2 + t * 0.15 * (hk % 2 ? 1 : -1);
+        var jitter = (Math.sin(t * 3.7 + pk) * 0.5 + 0.5) * 4 * (0.3 + energy * 0.6);
+        var px = hcx + Math.cos(pang) * (hr + jitter);
+        var py = hcy + Math.sin(pang) * (hr + jitter);
+        ctx.globalCompositeOperation = light > 0.5 ? 'source-over' : 'lighter';
+        ctx.fillStyle = rgba(hcol, ha * (0.5 + Math.sin(t * 4 + pk * 0.3) * 0.4));
+        ctx.beginPath();
+        ctx.arc(px, py, pixelR, 0, TAU);
+        ctx.fill();
+      }
     }
 
     // 沉浸模式专属: 中心辐射光束（bass 爆发时）
@@ -640,22 +641,24 @@
       ctx.restore();
     }
 
-    // 5) 冲击波（drop 触发）
+    // 5) 冲击波 — ⚠️ 改 stroke 线条 为 粒子点模式（荔枝像素感！）
     for (var si = s.shocks.length - 1; si >= 0; si--) {
       var sh = s.shocks[si];
       sh.r += sh.sp * dt;
       sh.a -= dt * 1.45;
       if (sh.a <= 0.02 || sh.r > Math.max(w, h) * 1.3) { s.shocks.splice(si, 1); continue; }
-      ctx.save();
-      ctx.globalCompositeOperation = light > 0.5 ? 'source-over' : 'lighter';
-      ctx.strokeStyle = rgba(pal.secondary, sh.a * (light > 0.5 ? 0.8 : 0.95));
-      ctx.lineWidth = Math.max(0.6, sh.lw * sh.a);
-      ctx.shadowBlur = 10;
-      ctx.shadowColor = rgba(pal.secondary, 0.8);
-      ctx.beginPath();
-      ctx.arc(hcx, hcy, sh.r, 0, TAU);
-      ctx.stroke();
-      ctx.restore();
+      // ⚠️ 荔枝像素点: 沿冲击波圆环撒 36 个点向外扩散
+      var shockPts = 36;
+      for (var spi = 0; spi < shockPts; spi++) {
+        var sAng = spi / shockPts * TAU;
+        var sx = hcx + Math.cos(sAng) * sh.r;
+        var sy = hcy + Math.sin(sAng) * sh.r;
+        ctx.globalCompositeOperation = light > 0.5 ? 'source-over' : 'lighter';
+        ctx.fillStyle = rgba(pal.secondary, sh.a * (light > 0.5 ? 0.7 : 0.9));
+        ctx.beginPath();
+        ctx.arc(sx, sy, 1.8 * (0.5 + sh.a), 0, TAU);
+        ctx.fill();
+      }
     }
 
     // 6) 爆发粒子 (beat 标记的粒子快速散开 → 快速收拢)
