@@ -1,0 +1,249 @@
+/* 播放引擎：WaveSurfer.js 负责音频解码/波形/播放，Howler.js 负责试听片段与音效。
+ * 对外暴露统一的事件接口，UI 只依赖这个接口。
+ */
+(function () {
+  'use strict';
+
+  var MODES = [
+    { key: 'order', icon: 'i-repeat', label: '顺序播放' },
+    { key: 'single', icon: 'i-repeat-1', label: '单曲循环' },
+    { key: 'shuffle', icon: 'i-shuffle', label: '随机播放' }
+  ];
+
+  var Player = {
+    ws: null,
+    queue: [],
+    index: -1,
+    mode: 0,
+    volume: 0.8,
+    muted: false,
+    liked: {},
+    rate: 1,
+    listeners: {},
+    alignOffset: 0,     // 试听片段在整首歌中的起始偏移（秒）
+
+    init: function (opts) {
+      opts = opts || {};
+      var self = this;
+
+      this.ws = WaveSurfer.create({
+        container: opts.container,
+        waveColor: opts.waveColor || 'rgba(255,255,255,.22)',
+        progressColor: opts.progressColor || '#31c27c',
+        cursorColor: '#ffffff',
+        cursorWidth: 2,
+        height: opts.height || 40,
+        barWidth: 2,
+        barGap: 2,
+        barRadius: 2,
+        normalize: true,
+        backend: 'MediaElement',
+        dragToSeek: true,
+        interact: true
+      });
+
+      this.ws.on('ready', function () { self.emit('ready', self.ws.getDuration()); });
+      this.ws.on('timeupdate', function (t) { self.emit('time', t, self.ws.getDuration()); });
+      this.ws.on('play', function () { self.emit('state', 'playing'); });
+      this.ws.on('pause', function () { self.emit('state', 'paused'); });
+      this.ws.on('finish', function () { self.onFinished(); });
+      this.ws.on('seeking', function (t) { self.emit('seek', t); });
+      this.ws.on('error', function (err) { self.emit('error', err); });
+      this.ws.on('loading', function (p) { self.emit('loading', p); });
+      this.ws.on('decode', function (d) { self.emit('decode', d); });
+
+      this.ws.setVolume(this.volume);
+
+      // Howler: 用于"试听"(短片段)与收藏/播放等音效
+      this.howl = new Howl({
+        src: [''],
+        format: ['mp3'],
+        preload: false,
+        html5: true,
+        volume: 0.8,
+        onend: function () { self.emit('preview-end'); }
+      });
+    },
+
+    on: function (evt, fn) {
+      (this.listeners[evt] = this.listeners[evt] || []).push(fn);
+      return this;
+    },
+    emit: function (evt) {
+      var args = Array.prototype.slice.call(arguments, 1);
+      (this.listeners[evt] || []).forEach(function (fn) { fn.apply(null, args); });
+    },
+
+    /* ---------- 队列 ---------- */
+
+    setQueue: function (ids, startIndex) {
+      this.queue = (ids || []).slice();
+      this.index = typeof startIndex === 'number' ? startIndex : 0;
+      this.emit('queue', this.queue);
+      if (this.queue.length) this.load(this.index, true);
+    },
+
+    addToQueue: function (id, playNow) {
+      if (this.queue.indexOf(id) === -1) {
+        this.queue.push(id);
+        this.emit('queue', this.queue);
+      }
+      if (playNow) {
+        this.index = this.queue.indexOf(id);
+        this.load(this.index, true);
+      }
+    },
+
+    removeFromQueue: function (id) {
+      var i = this.queue.indexOf(id);
+      if (i === -1) return;
+      var wasCurrent = i === this.index;
+      this.queue.splice(i, 1);
+      if (wasCurrent) {
+        this.index = Math.min(i, this.queue.length - 1);
+        if (this.queue.length) this.load(this.index, true);
+        else {
+          this.ws.pause();
+          this.emit('track', null);
+          this.emit('state', 'paused');
+        }
+      } else if (i < this.index) {
+        this.index -= 1;
+      }
+      this.emit('queue', this.queue);
+    },
+
+    clearQueue: function () {
+      this.queue = [];
+      this.index = -1;
+      this.ws.pause();
+      this.emit('queue', this.queue);
+      this.emit('track', null);
+      this.emit('state', 'paused');
+    },
+
+    /* ---------- 播放 ---------- */
+
+    load: function (index, autoplay) {
+      if (index < 0 || index >= this.queue.length) return;
+      this.index = index;
+      var track = GT.getTrack(this.queue[index]);
+      if (!track) return;
+
+      this.alignOffset = 0;
+      this.emit('track', track);
+      this.emit('loading', 0);
+
+      var self = this;
+      this.ws.load(track.src);
+
+      this.ws.once('ready', function () {
+        self.emit('ready', self.ws.getDuration());
+        if (autoplay) self.play();
+      });
+      this.ws.once('error', function (err) {
+        self.emit('error', err);
+      });
+    },
+
+    currentTrack: function () {
+      return this.index >= 0 && this.index < this.queue.length ? GT.getTrack(this.queue[this.index]) : null;
+    },
+
+    play: function () {
+      var p = this.ws.play();
+      if (p && p.catch) p.catch(function () { /* 自动播放被拦截时忽略 */ });
+    },
+    pause: function () { this.ws.pause(); },
+    toggle: function () {
+      if (this.ws.isPlaying()) this.ws.pause();
+      else this.play();
+    },
+
+    onFinished: function () {
+      if (this.mode === 1) { this.load(this.index, true); return; }
+      this.next(false);
+    },
+
+    next: function (user) {
+      if (!this.queue.length) return;
+      if (this.mode === 1 && !user) { this.load(this.index, true); return; }
+      var next = this.index + 1;
+      if (this.mode === 2) next = Math.floor(Math.random() * this.queue.length);
+      else if (next >= this.queue.length) next = 0;
+      this.load(next, true);
+    },
+
+    prev: function () {
+      if (!this.queue.length) return;
+      if (this.ws.getCurrentTime() > 3) { this.ws.setTime(0); return; }
+      var prev = this.index - 1;
+      if (this.mode === 2) prev = Math.floor(Math.random() * this.queue.length);
+      if (prev < 0) prev = this.queue.length - 1;
+      this.load(prev, true);
+    },
+
+    seek: function (ratio) {
+      var d = this.ws.getDuration();
+      if (!d) return;
+      this.ws.setTime(Math.max(0, Math.min(1, ratio)) * d);
+    },
+
+    setVolume: function (v) {
+      this.volume = Math.max(0, Math.min(1, v));
+      this.muted = false;
+      this.ws.setVolume(this.volume);
+      this.emit('volume', this.volume);
+    },
+
+    toggleMute: function () {
+      this.muted = !this.muted;
+      this.ws.setVolume(this.muted ? 0 : this.volume);
+      this.emit('volume', this.muted ? 0 : this.volume);
+      return this.muted;
+    },
+
+    setRate: function (r) {
+      this.rate = r;
+      this.ws.setPlaybackRate(r, true);
+      this.emit('rate', r);
+    },
+
+    cycleMode: function () {
+      this.mode = (this.mode + 1) % MODES.length;
+      this.emit('mode', this.mode);
+      return MODES[this.mode];
+    },
+    getMode: function () { return MODES[this.mode]; },
+
+    toggleLike: function (id) {
+      this.liked[id] = !this.liked[id];
+      this.emit('like', id, this.liked[id]);
+      return this.liked[id];
+    },
+    isLiked: function (id) { return !!this.liked[id]; },
+
+    /* ---------- 试听（列表悬停短片段） ---------- */
+
+    preview: function (src, from) {
+      if (!src) return;
+      try {
+        this.howl.stop();
+        this.howl = new Howl({
+          src: [src],
+          format: ['mp3', 'm4a', 'aac'],
+          preload: true,
+          html5: true,
+          volume: 0.35,
+          onend: function () { self.emit('preview-end'); }
+        });
+        this.howl.play();
+        if (from) this.howl.seek(from);
+      } catch (e) { /* 忽略试听失败 */ }
+    },
+    stopPreview: function () { try { this.howl.stop(); } catch (e) {} }
+  };
+
+  window.GT = window.GT || {};
+  window.GT.Player = Player;
+})();
