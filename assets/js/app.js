@@ -204,18 +204,9 @@
       return t;
     }).filter(Boolean);
 
-    // 精选歌单卡片 — 本地预设（不等 iTunes collections）
-    var localCollections = [
-      { id: 'pl_electronic',  name: 'Club Night',     artist: '电子精选',   art: coverFor('ClubNight','C'),   genre: 'electronic' },
-      { id: 'pl_poplove',     name: 'Pop Love',        artist: '华语浪漫',   art: coverFor('PopLove','P'),     genre: 'pop' },
-      { id: 'pl_chill',       name: 'Lofi Chill',      artist: '深夜电台',   art: coverFor('LofiChill','L'),   genre: 'chill' },
-      { id: 'pl_rock',        name: 'Rock On',         artist: '热血摇滚',   art: coverFor('RockOn','R'),      genre: 'rock' },
-      { id: 'pl_hiphop',      name: 'Hip Hop',         artist: '街头说唱',   art: coverFor('HipHop','H'),      genre: 'hiphop' },
-      { id: 'pl_classic',     name: 'Classic Gold',    artist: '经典怀旧',   art: coverFor('ClassicGold','G'), genre: 'classic' },
-      { id: 'pl_kpop',        name: 'K-Pop Wave',      artist: '韩流精选',   art: coverFor('KPopWave','K'),    genre: 'kpop' },
-      { id: 'pl_latin',       name: 'Latin Rhythm',   artist: '拉丁节拍',   art: coverFor('LatinRhythm','L'), genre: 'latin' }
-    ];
-    renderPlaylistCards(localCollections);
+    // 推荐歌单: 先显示占位, 后端在线时加载 QQ 音乐歌单广场真实歌单
+    showPlaylistSkeleton(8);
+    loadHomePlaylists();
 
     // 立即渲染！
     state.tracks = list;
@@ -327,6 +318,7 @@
 
   var GROUP_LABELS = {
     netease: '网易云音乐 · 完整音源',
+    qq: 'QQ 音乐 · 完整音源',
     itunes: 'iTunes 官方试听 · 显示完整歌曲时长',
     audius: 'Audius 开源曲库 · 完整版音频',
     local: '本地原创曲库'
@@ -381,8 +373,112 @@
     highlightCurrent();
   }
 
+  function showPlaylistSkeleton(n) {
+    var grid = $('#playlistGrid');
+    if (!grid) return;
+    var html = '';
+    for (var i = 0; i < n; i++) {
+      html += '<article class="pcard pcard--sk">' +
+        '<div class="pcard__art" style="opacity:.45"></div>' +
+        '<div class="pcard__body"><h3 class="pcard__name">加载中…</h3><p class="pcard__desc"></p></div></article>';
+    }
+    grid.innerHTML = html;
+  }
+
+  function homeFallbackCollections() {
+    return [
+      { id: 'pl_electronic',  name: 'Club Night',     artist: '电子精选',   art: coverFor('ClubNight','C'),   genre: 'electronic' },
+      { id: 'pl_poplove',     name: 'Pop Love',        artist: '华语浪漫',   art: coverFor('PopLove','P'),     genre: 'pop' },
+      { id: 'pl_chill',       name: 'Lofi Chill',      artist: '深夜电台',   art: coverFor('LofiChill','L'),   genre: 'chill' },
+      { id: 'pl_rock',        name: 'Rock On',         artist: '热血摇滚',   art: coverFor('RockOn','R'),      genre: 'rock' },
+      { id: 'pl_hiphop',      name: 'Hip Hop',         artist: '街头说唱',   art: coverFor('HipHop','H'),      genre: 'hiphop' },
+      { id: 'pl_classic',     name: 'Classic Gold',    artist: '经典怀旧',   art: coverFor('ClassicGold','G'), genre: 'classic' },
+      { id: 'pl_kpop',        name: 'K-Pop Wave',      artist: '韩流精选',   art: coverFor('KPopWave','K'),    genre: 'kpop' },
+      { id: 'pl_latin',       name: 'Latin Rhythm',   artist: '拉丁节拍',   art: coverFor('LatinRhythm','L'), genre: 'latin' }
+    ];
+  }
+
+  function loadHomePlaylists() {
+    backendReady().then(function (on) {
+      if (!on || !Online) { fallbackHomePlaylists(); return; }
+      return Online.qqPlaylists(8).then(function (res) {
+        var list = (res && res.list) || [];
+        if (!list.length) { fallbackHomePlaylists(); return; }
+        var cards = list.map(function (p) {
+          return {
+            qqId: p.id,
+            name: p.name,
+            creator: p.creator || '',
+            art: p.cover || '',
+            count: p.trackCount || 0,
+            playCount: p.playCount || 0
+          };
+        });
+        renderPlaylistCards(cards);
+        renderPromoPlaylists(cards.slice(0, 4));
+      }).catch(function () { fallbackHomePlaylists(); });
+    });
+  }
+
+  function fallbackHomePlaylists() {
+    if (A && A.online && Online) {
+      Online.playlists('全部', 8, 0).then(function (res) {
+        var list = (res && res.list) || [];
+        if (list.length) {
+          renderPlaylistCards(list.map(function (p) {
+            return {
+              neId: p.id,
+              name: p.name,
+              artist: p.creator || '',
+              art: p.cover || '',
+              count: p.trackCount || 0
+            };
+          }));
+          return;
+        }
+        renderPlaylistCards(homeFallbackCollections());
+      }).catch(function () { renderPlaylistCards(homeFallbackCollections()); });
+      return;
+    }
+    renderPlaylistCards(homeFallbackCollections());
+  }
+
+  function renderPromoPlaylists(cards) {
+    var row = document.querySelector('.promo-row');
+    if (!row || !cards || !cards.length) return;
+    var skins = ['promo-card--blue', 'promo-card--pink', 'promo-card--violet', 'promo-card--amber'];
+    var tags = ['QQ MUSIC', 'PLAYLIST', 'DAILY MIX', 'HOT LIST'];
+    row.innerHTML = '';
+    cards.slice(0, 4).forEach(function (p, i) {
+      var card = document.createElement('div');
+      card.className = 'promo-card ' + skins[i % skins.length];
+      var inner = document.createElement('div');
+      inner.className = 'promo-card__inner';
+      var tag = document.createElement('span');
+      tag.className = 'promo-card__tag';
+      tag.textContent = tags[i % tags.length];
+      var h3 = document.createElement('h3');
+      h3.textContent = p.name || 'QQ 音乐歌单';
+      var desc = document.createElement('p');
+      desc.textContent = (p.creator ? p.creator + ' · ' : '') + (p.count || 0) + ' 首 · ' + fmtCount(p.playCount) + ' 播放';
+      inner.appendChild(tag);
+      inner.appendChild(h3);
+      inner.appendChild(desc);
+      card.appendChild(inner);
+      card.addEventListener('click', function () { openQqPlaylist(p.qqId); });
+      row.appendChild(card);
+    });
+  }
+
+  function openPlaylistCard(c) {
+    if (c.qqId) { openQqPlaylist(c.qqId); return; }
+    if (c.neId) { openPlaylistById(c.neId); return; }
+    openAlbum(c);
+  }
+
   function renderPlaylistCards(cols) {
     var grid = $('#playlistGrid');
+    if (!grid) return;
     grid.innerHTML = '';
     if (!cols.length) {
       grid.innerHTML = '<p class="empty">暂无歌单，请在"在线音乐"标签下浏览。</p>';
@@ -391,20 +487,21 @@
     cols.forEach(function (c) {
       var el = document.createElement('article');
       el.className = 'pcard';
+      var count = c.count != null ? c.count : (c.trackCount || 0);
       el.innerHTML =
         '<div class="pcard__art">' +
           (c.art ? '<img class="pcard__img" loading="lazy" src="' + c.art + '" alt="">' : '') +
-          '<span class="pcard__count">' + (c.count || 0) + ' 首</span>' +
+          '<span class="pcard__count">' + count + ' 首</span>' +
           '<button class="pcard__play" aria-label="播放歌单 ' + c.name + '">' + icon('play') + '</button>' +
         '</div>' +
         '<div class="pcard__body"><h3 class="pcard__name"></h3><p class="pcard__desc"></p></div>';
       el.querySelector('.pcard__name').textContent = c.name;
-      el.querySelector('.pcard__desc').textContent = c.artist || '';
+      el.querySelector('.pcard__desc').textContent = c.creator || c.artist || '';
       el.querySelector('.pcard__play').addEventListener('click', function (e) {
         e.stopPropagation();
-        openAlbum(c);
+        openPlaylistCard(c);
       });
-      el.addEventListener('click', function () { openAlbum(c); });
+      el.addEventListener('click', function () { openPlaylistCard(c); });
       grid.appendChild(el);
     });
   }
@@ -416,20 +513,75 @@
     return '<i class="trend is-flat">—</i>';
   }
 
+  var qqRank = { loading: false, data: null, ts: 0 };
+
   function renderRank() {
-    // 后端在线: 先渲染本地热度作底, 再用 /api/charts/1 快照覆盖
-    if (A && A.online) {
-      A.chart(1).then(function (d) {
-        if (d && d.items && d.items.length) renderServerRank(d);
-      }).catch(function () {});
-    }
     var ol = $('#rankList');
+    if (!ol) return;
+    if (qqRank.data && qqRank.data.tracks && qqRank.data.tracks.length) {
+      renderQqRank(qqRank.data);
+      return;
+    }
+    // 后端返回 QQ 榜单前的即时兜底: 当前曲库按热度排序
     var top = state.tracks.slice().sort(function (a, b) {
       return (b.plays || 0) - (a.plays || 0);
     }).slice(0, 8);
-    if (!top.length) { ol.innerHTML = ''; return; }
     ol.innerHTML = '';
-    top.forEach(function (t, i) {
+    if (top.length) {
+      top.forEach(function (t, i) {
+        var li = document.createElement('li');
+        li.className = 'rank-item';
+        li.innerHTML =
+          '<span class="rank-item__no">' + (i + 1) + '</span>' +
+          '<div class="cover rank-item__cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
+            (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="">' : '') + '</div>' +
+          '<div class="rank-item__meta"><p class="rank-item__name"></p><p class="rank-item__artist"></p></div>' +
+          '<span class="rank-item__trend">' + trendMark(t) + ' 热度 ' + (100 - i * 7) + '</span>';
+        li.querySelector('.rank-item__name').textContent = t.title;
+        li.querySelector('.rank-item__artist').textContent = t.artist;
+        li.addEventListener('click', function () { playTrack(t.id); });
+        ol.appendChild(li);
+      });
+    }
+    // 异步加载 QQ 音乐巅峰榜（只请求一次, 5 分钟内复用）
+    if (Online && !qqRank.loading && (!qqRank.ts || Date.now() - qqRank.ts > 300000)) {
+      qqRank.loading = true;
+      backendReady().then(function (on) {
+        if (!on || !Online) { qqRank.loading = false; qqRank.ts = Date.now(); return; }
+        return Online.qqChart(4, 10).then(function (d) {
+          qqRank.loading = false;
+          qqRank.ts = Date.now();
+          if (d && d.tracks && d.tracks.length) {
+            qqRank.data = d;
+            renderQqRank(d);
+          }
+        }).catch(function () {
+          qqRank.loading = false;
+          qqRank.ts = Date.now();
+        });
+      });
+    }
+  }
+
+  /** QQ 音乐巅峰榜: 真实榜单 + 可播放曲目 */
+  function renderQqRank(detail) {
+    var ol = $('#rankList');
+    if (!ol) return;
+    var hint = $('#rankHint');
+    if (hint) {
+      hint.textContent = (detail.name || 'QQ 音乐巅峰榜') + (detail.updateTime ? ' · ' + detail.updateTime : '');
+    }
+    var items = [];
+    (detail.tracks || []).slice(0, 10).forEach(function (raw) {
+      var t = Online.qqToTrack(raw);
+      if (!t) return;
+      registerTrack(t);
+      items.push(t);
+    });
+    if (!items.length) return;
+    var ids = items.map(function (t) { return t.id; });
+    ol.innerHTML = '';
+    items.forEach(function (t, i) {
       var li = document.createElement('li');
       li.className = 'rank-item';
       li.innerHTML =
@@ -437,10 +589,10 @@
         '<div class="cover rank-item__cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
           (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="">' : '') + '</div>' +
         '<div class="rank-item__meta"><p class="rank-item__name"></p><p class="rank-item__artist"></p></div>' +
-        '<span class="rank-item__trend">' + trendMark(t) + ' 热度 ' + (100 - i * 7) + '</span>';
+        '<span class="rank-item__trend">QQ 音乐</span>';
       li.querySelector('.rank-item__name').textContent = t.title;
       li.querySelector('.rank-item__artist').textContent = t.artist;
-      li.addEventListener('click', function () { playTrack(t.id); });
+      li.addEventListener('click', function () { P.setQueue(ids, i); });
       ol.appendChild(li);
     });
   }
@@ -691,6 +843,42 @@
       return;
     }
     setLyricHTML('<p class="lyric__pending">' + icon('loader') + ' 正在匹配歌词…</p>');
+
+    // QQ 音乐曲目: 走 /qq/lyric 取 LRC + 翻译
+    if (track.source === 'qq') {
+      var qmid = String(track.id).replace(/^qq_/, '');
+      if (!qmid || !Online) {
+        state.lyricsCache[key] = { timeline: null };
+        applyLyrics(state.lyricsCache[key]);
+        return;
+      }
+      Online.qqLyric(qmid).then(function (data) {
+        var lines = Online.parseLRC(data && (data.lrc || data.lyric || ''));
+        var cur = P.currentTrack();
+        if (!lines.length) {
+          state.lyricsCache[key] = { timeline: null };
+          if (cur && cur.id === key) applyLyrics(state.lyricsCache[key]);
+          return;
+        }
+        var tl = new GT.Lyrics.Timeline(lines.map(function (l) {
+          return { time: l.time, endTime: null, text: l.text, words: [] };
+        }), lines.map(function (l) { return l.text; }).join('\n'));
+        var tr = Online.parseLRC(data && (data.tlyric || data.translation || '')).filter(function (x) { return x.text; });
+        var res = {
+          timeline: tl,
+          translation: tr.length ? tr : null,
+          wordSync: false,
+          provider: 'QQ 音乐'
+        };
+        state.lyricsCache[key] = res;
+        if (cur && cur.id === key) applyLyrics(res);
+      }).catch(function () {
+        state.lyricsCache[key] = { timeline: null };
+        var cur = P.currentTrack();
+        if (cur && cur.id === key) applyLyrics(state.lyricsCache[key]);
+      });
+      return;
+    }
 
     // 网易云曲目: 走 /netease/lyric 取 LRC + 翻译
     if (track.source === 'netease') {
@@ -2538,6 +2726,90 @@
       if (it) items.push(it);
     });
 
+    tracksBox.innerHTML = '';
+    var ids = items.map(function (x) { return x.t.id; });
+    var playAllBtn = $('#plqPlayAll');
+    playAllBtn.disabled = !ids.length;
+    playAllBtn.onclick = function () { if (ids.length) P.setQueue(ids, 0); };
+    if (!items.length) {
+      tracksBox.innerHTML = '<p class="empty">该歌单暂无可播放曲目。</p>';
+      return;
+    }
+    items.forEach(function (it, i) {
+      tracksBox.appendChild(makeSongRow(it, i, {
+        onPlay: function (idx) { P.setQueue(ids, idx); }
+      }));
+    });
+    highlightCurrent();
+  }
+
+  /* ---------- QQ 音乐歌单详情弹窗 ---------- */
+
+  function openQqPlaylist(id) {
+    var modal = $('#playlistModal');
+    if (!modal) return;
+    var seq = ++state.plqModalSeq;
+    state.plqModalId = 'qq_' + id;
+    modal.hidden = false;
+    $('#scrim7').hidden = false;
+    $('#plqTitle').textContent = '加载中…';
+    $('#plqMeta').textContent = '';
+    $('#plqDesc').textContent = '';
+    $('#plqCover').innerHTML = '';
+    $('#plqTracks').innerHTML = '<p class="empty">正在加载歌单…</p>';
+    $('#plqPlayAll').disabled = true;
+
+    backendReady().then(function (on) {
+      if (seq !== state.plqModalSeq) return;
+      if (!on || !Online) { paintQqPlaylistError(seq, '后端未连接，无法加载 QQ 音乐歌单'); return; }
+      return Online.qqPlaylist(id).then(function (data) {
+        if (seq !== state.plqModalSeq) return;
+        if (!data) throw new Error('empty');
+        paintQqPlaylistModal(data, seq);
+      }).catch(function () {
+        if (seq !== state.plqModalSeq) return;
+        paintQqPlaylistError(seq, '歌单加载失败，请稍后重试');
+      });
+    });
+  }
+
+  function paintQqPlaylistError(seq, msg) {
+    if (seq !== state.plqModalSeq) return;
+    $('#plqTitle').textContent = 'QQ 音乐歌单';
+    $('#plqMeta').textContent = '';
+    $('#plqDesc').textContent = '';
+    var box = $('#plqTracks');
+    box.innerHTML = '';
+    var p = document.createElement('p');
+    p.className = 'empty';
+    p.textContent = msg;
+    box.appendChild(p);
+    $('#plqPlayAll').disabled = true;
+  }
+
+  function paintQqPlaylistModal(data, seq) {
+    if (seq !== state.plqModalSeq) return;
+    var coverSrc = data.cover || coverFor('qqplaylist:' + data.id, (data.name || '?').charAt(0));
+    var coverEl = $('#plqCover');
+    coverEl.innerHTML = '';
+    coverEl.appendChild(coverImg(coverSrc, 'qqplaylist:' + data.id, (data.name || '?').charAt(0)));
+    $('#plqTitle').textContent = data.name || 'QQ 音乐歌单';
+    var metaParts = [
+      data.creator || '',
+      fmtCount(data.playCount) + ' 播放',
+      (data.trackCount || (data.tracks || []).length || 0) + ' 首'
+    ];
+    $('#plqMeta').textContent = metaParts.filter(Boolean).join(' · ');
+    $('#plqDesc').textContent = data.description || '';
+
+    var items = [];
+    (data.tracks || []).forEach(function (raw) {
+      var t = Online.qqToTrack(raw);
+      if (!t) return;
+      registerTrack(t);
+      items.push({ t: t, vip: false, mv: false });
+    });
+    var tracksBox = $('#plqTracks');
     tracksBox.innerHTML = '';
     var ids = items.map(function (x) { return x.t.id; });
     var playAllBtn = $('#plqPlayAll');

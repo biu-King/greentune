@@ -29,11 +29,11 @@
     return p;
   }
 
-  function get(path, ttl) {
+  function get(path, ttl, timeout) {
     return cached(path, ttl, function () {
       var A = api();
       if (!A || !A.request) return Promise.reject(new Error('API 不可用'));
-      return A.request(path);
+      return A.request(path, timeout ? { timeout: timeout } : undefined);
     });
   }
 
@@ -114,6 +114,50 @@
 
   function song(id) {
     return get('/netease/song/' + encodeURIComponent(id), 120000);
+  }
+
+  /* ---------- QQ 音乐代理接口 ---------- */
+
+  function qqChart(topId, limit) {
+    return get('/qq/chart?' + qs({ topId: topId || 4, limit: limit || 10 }), 300000, 15000);
+  }
+
+  function qqPlaylists(limit) {
+    return get('/qq/playlists?' + qs({ limit: limit || 8 }), 300000, 15000);
+  }
+
+  function qqPlaylist(id) {
+    return get('/qq/playlist/' + encodeURIComponent(id), 300000, 15000);
+  }
+
+  function qqLyric(mid) {
+    return get('/qq/lyric?' + qs({ songmid: mid }), 0, 12000);
+  }
+
+  function qqStreamUrl(mid) {
+    var A = api();
+    var base = A && A.getBase ? A.getBase() : '';
+    return base + '/qq/stream/' + encodeURIComponent(mid);
+  }
+
+  /* QQ 歌曲 -> registerTrack 可用的曲目对象 */
+  function qqToTrack(s) {
+    if (!s || !s.songmid) return null;
+    var mid = s.mediaMid || s.songmid;
+    return {
+      id: 'qq_' + s.songmid,
+      source: 'qq',
+      title: s.name || '',
+      artist: s.artistNames || ((s.artists || []).join(' / ')) || '未知歌手',
+      album: s.albumName || '',
+      duration: s.duration || 0,
+      art: s.cover || '',
+      artLarge: s.cover || '',
+      src: qqStreamUrl(mid),
+      preview: false,
+      plays: 0,
+      likes: 0
+    };
   }
 
   /* Song -> registerTrack 可用的曲目对象 */
@@ -282,6 +326,12 @@
     charts: charts,
     newSongs: newSongs,
     song: song,
+    qqChart: qqChart,
+    qqPlaylists: qqPlaylists,
+    qqPlaylist: qqPlaylist,
+    qqLyric: qqLyric,
+    qqStreamUrl: qqStreamUrl,
+    qqToTrack: qqToTrack,
     toTrack: toTrack,
     parseLRC: parseLRC
   };
