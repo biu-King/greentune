@@ -3724,6 +3724,20 @@
       });
     });
 
+    // 活动主题卡片点击 → 自动筛选 genre 对应歌曲并播放
+    $$('[data-play]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var key = el.getAttribute('data-play');
+        var genreMap = { club: '电子', pop: '流行', chill: '轻音乐', rock: '摇滚' };
+        var genre = genreMap[key];
+        var tracks = state.tracks;
+        if (genre) tracks = tracks.filter(function (t) { return (t.genre || '').includes(genre); });
+        if (!tracks.length) tracks = state.tracks.slice();
+        var ids = tracks.map(function (t) { return t.id; });
+        if (ids.length) P.setQueue(ids, 0);
+      });
+    });
+
     // 键盘 ← →
     document.addEventListener('keydown', function(e) {
       if (e.key === 'ArrowLeft' && document.activeElement && document.activeElement.tagName !== 'INPUT') {

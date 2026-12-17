@@ -17,10 +17,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=20261217e">
-<link rel="stylesheet" href="assets/css/fx2.css?v=20261217e">
-<link rel="stylesheet" href="assets/css/theme-light.css?v=20261217e">
-<link rel="stylesheet" href="assets/css/stage.css?v=20261217e">
+<link rel="stylesheet" href="assets/css/style.css?v=20261217f">
+<link rel="stylesheet" href="assets/css/fx2.css?v=20261217f">
+<link rel="stylesheet" href="assets/css/theme-light.css?v=20261217f">
+<link rel="stylesheet" href="assets/css/stage.css?v=20261217f">
 </head>
 <body>
 
@@ -246,7 +246,55 @@
       </div>
     </section>
 
-    <section class="section">
+    <!-- ================ 歌单广场横滑（QQ音乐推荐歌单轮播风格） ================ -->
+    <section class="section section--playlists" id="playlist">
+      <div class="section__head">
+        <h2 class="section__title">推荐歌单</h2>
+        <a class="section__more" href="#playlists">更多 ›</a>
+      </div>
+      <div class="hs-card-grid" id="playlistGrid"></div>
+    </section>
+
+    <!-- ================ 活动 Banner 横滑（QQ音乐活动位） ================ -->
+    <section class="section section--promo">
+      <div class="section__head">
+        <h2 class="section__title">热门活动</h2>
+        <span class="section__hint">精选合集 · 主题歌单</span>
+      </div>
+      <div class="promo-row">
+        <div class="promo-card promo-card--blue" data-play="club">
+          <div class="promo-card__inner">
+            <span class="promo-card__tag">ELECTRONIC</span>
+            <h3>Club Night<br/>电音蹦迪场</h3>
+            <p>深夜派对 · 电子节拍精选</p>
+          </div>
+        </div>
+        <div class="promo-card promo-card--pink" data-play="pop">
+          <div class="promo-card__inner">
+            <span class="promo-card__tag">POP LOVE</span>
+            <h3>情人节<br/>华语浪漫合集</h3>
+            <p>心动旋律 · 甜蜜情歌精选</p>
+          </div>
+        </div>
+        <div class="promo-card promo-card--violet" data-play="chill">
+          <div class="promo-card__inner">
+            <span class="promo-card__tag">LOFI CHILL</span>
+            <h3>深夜电台<br/>治愈助眠集</h3>
+            <p>舒缓轻音乐 · 学习专注</p>
+          </div>
+        </div>
+        <div class="promo-card promo-card--amber" data-play="rock">
+          <div class="promo-card__inner">
+            <span class="promo-card__tag">ROCK ON</span>
+            <h3>摇滚现场<br/>热血燃爆集</h3>
+            <p>嘶吼金属 · 释放压力</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================ 源切换 tabs（保留JS绑定的id） ================ -->
+    <section class="section section--tabs">
       <div class="tabs">
         <button class="tab is-active" data-tab="online">在线音乐</button>
         <button class="tab" data-tab="netease">网易云热歌</button>
@@ -256,17 +304,10 @@
       </div>
     </section>
 
-    <section class="section" id="playlist">
+    <!-- ================ 新歌首发（QQ音乐新歌列表风格 + genre chips） ================ -->
+    <section class="section section--newsongs" id="new">
       <div class="section__head">
-        <h2 class="section__title">精选专辑</h2>
-        <a class="section__more" href="#playlist">查看全部 ›</a>
-      </div>
-      <div class="card-grid" id="playlistGrid"></div>
-    </section>
-
-    <section class="section" id="new">
-      <div class="section__head">
-        <h2 class="section__title">歌曲列表</h2>
+        <h2 class="section__title">新歌速递</h2>
         <div class="chip-row">
           <button class="chip is-active" data-filter="all">全部</button>
           <button class="chip" data-filter="流行">流行</button>
@@ -279,7 +320,8 @@
       <div class="track-list" id="trackList"></div>
     </section>
 
-    <section class="section" id="rank">
+    <!-- ================ 排行榜（QQ音乐飙升榜风格 + 封面 + 趋势） ================ -->
+    <section class="section section--rank" id="rank">
       <div class="section__head">
         <h2 class="section__title">飙升榜单</h2>
         <span class="section__hint" id="rankHint">基于当前曲库热度</span>
@@ -598,11 +640,11 @@
 <script src="assets/js/sources.js"></script>
 <script src="assets/js/align.js"></script>
 <script src="assets/js/local.js"></script>
-<script src="assets/js/fx.js?v=20261217e"></script>
+<script src="assets/js/fx.js?v=20261217f"></script>
 <script src="assets/js/player.js"></script>
-<script src="assets/js/api.js?v=20261217e"></script>
-<script src="assets/js/online.js?v=20261217e"></script>
-<script src="assets/js/stage.js?v=20261217e"></script>
-<script src="assets/js/app.js?v=20261217e"></script>
+<script src="assets/js/api.js?v=20261217f"></script>
+<script src="assets/js/online.js?v=20261217f"></script>
+<script src="assets/js/stage.js?v=20261217f"></script>
+<script src="assets/js/app.js?v=20261217f"></script>
 </body>
 </html>
