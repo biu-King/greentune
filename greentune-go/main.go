@@ -38,6 +38,9 @@ func main() {
 		return c.JSON(fiber.Map{"code": 0, "msg": "ok", "service": "greentune-go"})
 	})
 
+	// Banners / Charts / Playlists / Home
+	registerMetaRoutes(app)
+
 	// ===== NetEase =====
 	netease := NewNetEaseService()
 	app.Get("/api/netease/search", netease.HandlerSearch)
