@@ -1371,9 +1371,12 @@ html[data-theme="dark"] .immersive__lyrics .lyric__line.is-current { text-shadow
    overflow:clip 让 #immersive 不成为可编程滚动容器，
    任何 scrollIntoView 都无法把唱片/顶部按钮卷走。
    ============================================================ */
-html.imm-open, body.imm-open { overflow: hidden; }
+html.imm-open, body.imm-open { overflow: hidden; overflow-anchor: none; }
 @supports (overflow: clip) {
   #immersive.immersive { overflow: clip; }
 }
 /* 歌词容器滚动锚定交给 JS 计算，避免浏览器自动锚定造成抖动 */
 .immersive__lyrics, .lyric__lines { overflow-anchor: none; }
+/* 沉浸层本身是全屏 fixed；首页低音震动会给 body 加 transform，
+   临时改变 fixed 后代的包含块并与残留 body.scrollTop 叠加成位移/露白。 */
+body.imm-open.page-bass-shake { animation: none; }

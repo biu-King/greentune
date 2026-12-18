@@ -1160,6 +1160,7 @@ body.is-playing #nowCover img, body.is-playing .disc img { animation: discSpin 1
 }
 /* 入场动画（QQ音乐风格：封面从底部圆盘飞出 + 背景模糊渐亮） */
 .immersive.imm-enter {
+  opacity: 1;
   animation: immEnter .6s cubic-bezier(.22, 1, .36, 1) forwards;
   pointer-events: auto;
 }
@@ -1176,8 +1177,10 @@ body.is-playing #nowCover img, body.is-playing .disc img { animation: discSpin 1
   0%   { opacity: 1; transform: none; }
   100% { opacity: 0; transform: scale(.96); backdrop-filter: blur(18px); }
 }
-/* drop 高潮时沉浸面板轻微震动 + 画面闪光 */
-.immersive.is-drop { animation: immDropFlash .48s ease-out; }
+/* drop 高潮时沉浸内容轻微震动 + 画面闪光。
+   动画必须挂在内容层，不能覆盖 #immersive 根节点的 immEnter/immLeave：
+   否则 immDropFlash 不保持 opacity，会让根节点回到 opacity:0，露出底层淡化首页。 */
+.immersive.is-drop .immersive__grid { animation: immDropFlash .48s ease-out; }
 @keyframes immDropFlash {
   0%   { transform: translate(0,0) scale(1); filter: brightness(1); }
   15%  { transform: translate(-4px, 2px) scale(1.006); filter: brightness(1.45) saturate(1.3); }
