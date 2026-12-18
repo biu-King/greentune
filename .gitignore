@@ -11,3 +11,8 @@ tunnel*.log
 lt-out.log
 lt-err.log
 .trae-html-share-packages/
+
+# H2 DB lock/server files
+server/data/*.lock.db
+server/data/*.trace.db
+server/data/*.log.db
