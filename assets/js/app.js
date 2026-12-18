@@ -1190,7 +1190,10 @@
     lyricRoots().forEach(function (root) {
       if (lineChanged) {
         $$('.lyric__line', root).forEach(function (el) {
-          el.classList.toggle('is-current', +el.getAttribute('data-i') === lineIdx);
+          var i = +el.getAttribute('data-i');
+          el.classList.toggle('is-current', i === lineIdx);
+          el.classList.toggle('is-above', i === lineIdx - 1);
+          el.classList.toggle('is-below', i === lineIdx + 1);
         });
         var cur = root.querySelector('.lyric__line.is-current');
         if (cur) scrollLyricLineInRoot(root, cur);
@@ -1272,8 +1275,8 @@
     renderImmersive(track);
     loadLyrics(track);
     pushHistory(track);
-    // 后端在线: 每首开始播放时上报
-    if (A && A.online) {
+    // 后端在线: 每首开始播放时上报 (playReport 方法可能不存在, 加 typeof 保护)
+    if (A && A.online && typeof A.playReport === 'function') {
       var sid = serverSongId(track);
       if (sid != null) A.playReport(sid, 0, false).catch(function () {});
     }
@@ -1609,11 +1612,31 @@
     renderImmersive(P.currentTrack());
     if (window.GT && GT.Stage) { GT.Stage.setPlaying(P.ws.isPlaying()); GT.Stage.sync(); }
     if (P.ws.isPlaying()) { initViz(); startVizLoop(); }
+    // 强制切粒子预设到 galaxy (MutationObserver 可能漏触发)
+    var ps = window.__gtParticleSys;
+    var gp = (window.GT && GT.Particles) ? GT.Particles.getPreset('galaxy') : null;
+    console.log('[openImmersive] __gtParticleSys=', !!ps, 'galaxy preset=', gp && gp.shape);
+    if (ps && gp) {
+      try {
+        ps.setParams(gp);
+        console.log('[openImmersive] after setParams, params.shape=', ps.params.shape);
+      } catch (e) { console.error('[openImmersive] setParams err:', e); }
+    }
   }
   function closeImmersive() {
     var el = $('#immersive');
     el.classList.remove('imm-enter');
     el.classList.add('imm-leave');
+    // 先切 aurora (在 DOM hidden 变化前, 避免 MO 误切到 heart-rain)
+    var ps2 = window.__gtParticleSys;
+    var ap = (window.GT && GT.Particles) ? GT.Particles.getPreset('aurora') : null;
+    if (ps2 && ap) {
+      try { ps2.setParams(ap); console.log('[closeImmersive] set aurora immediately'); } catch (e) {}
+      // 兜底: 动画结束后再切一次 (MO 可能误触发)
+      setTimeout(function () {
+        try { ps2.setParams(ap); console.log('[closeImmersive] set aurora fallback'); } catch (e) {}
+      }, 500);
+    }
     setTimeout(function () {
       el.hidden = true;
       el.classList.remove('imm-leave');
@@ -1703,21 +1726,27 @@
     return Promise.all([
       neReq,
       kgReq,
-      S.audiusTracks(kw, 15).catch(function () { return []; })
+      S.audiusTracks(kw, 15).catch(function () { return []; }),
+      S.itunesSearch(kw, 15).catch(function () { return []; })
     ]).then(function (rs) {
       var neTracks = rs[0].map(function (s) { return Online.toTrack(s); }).filter(Boolean);
       var kgTracks = rs[1].map(function (s) { return Online.kugouToTrack(s); }).filter(Boolean);
-      var merged = rankTracksByKeyword(mergeUniqueTracks(neTracks, kgTracks), kw).concat(rs[2]);
+      // 后端源优先, 不足时 iTunes/Audius 补; iTunes 有 preview 标记, Audius 全曲
+      var backendTracks = rankTracksByKeyword(mergeUniqueTracks(neTracks, kgTracks), kw);
+      var corsTracks = rs[2].concat(rs[3]);
+      var merged = backendTracks.concat(corsTracks);
       merged.forEach(registerTrack);
       state.tracks = merged.map(function (t) { return registry[t.id]; }).filter(Boolean);
       renderTracks();
       renderRank();
       pushSearchHistory(kw);
-      if (!merged.length) toast('没有找到与“' + kw + '”匹配的完整音源歌曲');
+      if (!merged.length) toast('没有找到与“' + kw + '”匹配的歌曲');
       else {
-        toast('搜索结果：' + (neTracks.length ? '网易云 ' + neTracks.length + ' 首 · ' : '') +
-          (kgTracks.length ? '酷狗 ' + kgTracks.length + ' 首 · ' : '') +
-          'Audius ' + rs[2].length + ' 首');
+        var A = GT.Api;
+        var backendHint = (A && !A.online && !neTracks.length && !kgTracks.length) ? '（后端离线，仅 iTunes + Audius）' : '';
+        toast('搜索结果：' + (neTracks.length ? '网易云 ' + neTracks.length + ' · ' : '') +
+          (kgTracks.length ? '酷狗 ' + kgTracks.length + ' · ' : '') +
+          'Audius ' + rs[2].length + ' · iTunes ' + rs[3].length + backendHint);
       }
     });
   }
@@ -3833,6 +3862,9 @@
     $('#lyricBtn').addEventListener('click', function () {
       setLyricPanel($('#lyricPanel').hidden);
     });
+    $('#immLyric').addEventListener('click', function () {
+      setLyricPanel($('#lyricPanel').hidden);
+    });
     // 封面圆盘点击 → 直接全屏沉浸式播放器（QQ音乐 点封面 → 全屏歌词流程）
     var nowCoverEl = $('#nowCover');
     if (nowCoverEl) nowCoverEl.addEventListener('click', function () {
@@ -3867,6 +3899,9 @@
     var doSearch = debounce(function () {
       var kw = input.value.trim();
       state.keyword = kw;
+      // 搜索时隐藏首页 section, 清空时恢复
+      var hasKw = !!kw;
+      document.body.classList.toggle('has-search-view', hasKw);
       if (!kw) {
         state.remoteSearch = false;
         loadOnline();

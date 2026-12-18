@@ -1,0 +1,145 @@
+# ===== Sealos Template — GreenTune v2 =====
+# 单容器: Go Fiber 后端 + 前端静态资源, 端口 9091
+
+apiVersion: template.sealos.io/v1beta1
+kind: Template
+metadata:
+  name: greentune
+  title: GreenTune — 私域音乐播放器
+  url: https://github.com/biu-King/greentune
+  gitRepo: https://github.com/biu-King/greentune.git
+  author: biu-King
+  description: |
+    GreenTune v2 — Go Fiber 后端 + 前端 SPA。
+    支持 NetEase / QQ / Kugou 三源搜索、歌词、流式播放。
+    Ins 风视觉 · 沉浸 3D 页 · 移动端独立布局。
+  icon: https://raw.githubusercontent.com/biu-King/greentune/master/assets/img/banner/banner-1.jpg
+  templateType: inline
+  locale: zh_CN
+  i18n:
+    zh:
+      description: |
+        绿音音乐 GreenTune — Go 重写的私域音乐播放器。
+        多源聚合 · VIP 绕过 · Ins 风视觉 · 沉浸 3D。
+      title: GreenTune 音乐
+  categories: [backend, frontend]
+  readme: https://raw.githubusercontent.com/labring-actions/templates/kb-0.9/template/greentune/README.md
+spec:
+
+  defaults:
+    app_name: greentune
+    app_host: greentune
+
+  inputs:
+    IMAGE_TAG:
+      description: 镜像 tag (Phase 4 build 后填入, 格式 YYYYMMDD-HHMMSS)
+      type: string
+      default: "latest-placeholder"
+      required: true
+
+  # ===== 1. Deployment =====
+  workloads:
+    - name: greentune
+      kind: Deployment
+      containers:
+        - name: greentune
+          image: ghcr.io/biu-king/greentune:${{ IMAGE_TAG }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9091
+              protocol: TCP
+          env:
+            - name: PORT
+              value: "9091"
+            - name: GIN_MODE
+              value: "release"
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 9091
+            initialDelaySeconds: 5
+            periodSeconds: 30
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 9091
+            initialDelaySeconds: 2
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 2
+      replicas: 1
+      revisionHistoryLimit: 1
+      automountServiceAccountToken: false
+      labels:
+        cloud.sealos.io/app-deploy-manager: greentune
+        app: greentune
+
+  # ===== 2. Service =====
+  services:
+    - name: greentune
+      type: ClusterIP
+      ports:
+        - name: http
+          port: 80
+          targetPort: 9091
+          protocol: TCP
+      labels:
+        cloud.sealos.io/app-deploy-manager: greentune
+        app: greentune
+      selector:
+        app: greentune
+
+  # ===== 3. Ingress =====
+  ingress:
+    - name: greentune
+      rules:
+        - host: ${{ greentune.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}
+          http:
+            paths:
+              - path: /
+                pathType: Prefix
+                backend:
+                  service:
+                    name: greentune
+                    port:
+                      number: 80
+      annotations:
+        kubernetes.io/ingress.class: nginx
+        nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+        nginx.ingress.kubernetes.io/server-snippet: |
+          client_max_body_size 50m;
+          proxy_set_header X-Real-IP $remote_addr;
+          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        nginx.ingress.kubernetes.io/ssl-redirect: "false"
+        nginx.ingress.kubernetes.io/backend-protocol: HTTP
+        nginx.ingress.kubernetes.io/client-body-buffer-size: "50m"
+        nginx.ingress.kubernetes.io/proxy-buffer-size: "32k"
+        nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+        nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+        nginx.ingress.kubernetes.io/configuration-snippet: |
+          # 音频流代理 — 关缓冲
+          location ~ ^/api/.*/stream {
+            proxy_buffering off;
+            proxy_cache off;
+            proxy_request_buffering off;
+          }
+      labels:
+        cloud.sealos.io/app-deploy-manager: greentune
+
+  # ===== 4. App CR (最后, 必须) =====
+  app:
+    name: greentune
+    spec:
+      displayType: normal
+      type: link
+      data:
+        url: https://${{ greentune.app_host }}.${{ SEALOS_CLOUD_DOMAIN }}

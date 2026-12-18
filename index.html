@@ -29,8 +29,11 @@
 <link rel="stylesheet" href="assets/css/theme-light.css?v=20261218p">
 <link rel="stylesheet" href="assets/css/stage.css?v=20261218p">
 <link rel="stylesheet" href="assets/css/ins-2026.css?v=20261218p">
+<link rel="stylesheet" href="assets/css/particle-panel.css?v=20261218p">
 </head>
 <body>
+<!-- DIY 粒子层容器（三个页面共用，默认 aurora 风格） -->
+<div id="gtParticlesLayer" class="gt-particles-layer" aria-hidden="true"></div>
 <canvas id="gtAurora" class="gt-aurora" aria-hidden="true"></canvas>
 <canvas id="gtSceneFx" class="gt-scene-fx" aria-hidden="true"></canvas>
 
@@ -620,6 +623,7 @@
       </div>
       <div class="immersive__controls">
         <button class="ctrl" id="immLike" type="button" aria-label="喜欢"><svg aria-hidden="true"><use href="#i-heart"></use></svg></button>
+        <button class="ctrl ctrl--text" id="immLyric" type="button" title="打开歌词面板">词</button>
         <button class="ctrl" id="immPrev" type="button" aria-label="上一首"><svg aria-hidden="true"><use href="#i-skip-back"></use></svg></button>
         <button class="ctrl ctrl--play" id="immPlay" type="button" aria-label="播放或暂停"><svg id="immPlayIcon" aria-hidden="true"><use href="#i-play"></use></svg></button>
         <button class="ctrl" id="immNext" type="button" aria-label="下一首"><svg aria-hidden="true"><use href="#i-skip-forward"></use></svg></button>
@@ -660,6 +664,8 @@
 <!-- Mineradio 同款核心库：Three.js r128 (WebGL 3D) + GSAP 3 (动画) -->
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<script src="assets/js/particles.js?v=20261218p"></script>
+<script src="assets/js/particle-panel.js?v=20261218p"></script>
 <script src="assets/js/lyrics.js"></script>
 <script src="assets/js/sources.js"></script>
 <script src="assets/js/align.js"></script>
@@ -682,5 +688,63 @@
 <script src="assets/js/app.js?v=20261218p"></script>
 <script src="assets/js/aurora-stage.js?v=20261218p"></script>
 <script src="assets/js/scene-fx.js?v=20261218p"></script>
+<!-- 吞掉无意义的跨域 Script error, 让控制台干净 -->
+<script>
+  // Script error 是浏览器对跨域脚本错误的安全匿名化, 无法获取堆栈 → 直接吞
+  function swallowErr(msg) { return (msg === 'Script error.' || msg === 'Script error') ? true : false; }
+  window.onerror = function (msg) { return swallowErr(msg); };
+  window.addEventListener('error', function (e) { if (e.message && swallowErr(e.message)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  // 吞 console.error 里的 Script error (Howler.js / 播放器内部直接 console.error)
+  (function () {
+    var orig = console.error;
+    console.error = function () {
+      try {
+        var s = Array.prototype.join.call(arguments, ' ');
+        if (swallowErr(s)) return;
+      } catch (e) {}
+      orig.apply(console, arguments);
+    };
+  })();
+</script>
+<!-- 粒子 DIY 系统初始化 -->
+<script>
+(function () {
+  'use strict';
+  // 主页默认 Aurora 粒子
+  var layer = document.getElementById('gtParticlesLayer');
+  if (layer && window.GT && GT.Particles) {
+    var sys = GT.Particles.create(layer, GT.Particles.getPreset('aurora'));
+    // 暴露给全局，方便其他模块切换预设
+    window.__gtParticleSys = sys;
+    // 隐藏旧版 aurora-stage.js 的 canvas —— 不然两个 Three.js scene 抢 GPU，FPS 爆到 24
+    var oldAurora = document.getElementById('gtAurora');
+    if (oldAurora) oldAurora.style.display = 'none';
+    // 初始化控制面板
+    if (GT.ParticlePanel) GT.ParticlePanel.init(sys);
+
+    // 监听沉浸式页面切换 —— 动态切换粒子预设
+    var immersive = document.getElementById('immersive');
+    var lyricPanel = document.getElementById('lyricPanel');
+    var lastState = 'home';
+
+    function onViewChange() {
+      var cur = 'home';
+      if (immersive && !immersive.hidden) cur = 'imm';
+      else if (lyricPanel && !lyricPanel.hidden) cur = 'lyric';
+      if (cur === lastState) return;
+      lastState = cur;
+      if (!sys) return;
+      if (cur === 'imm') sys.setParams(GT.Particles.getPreset('galaxy'));
+      else if (cur === 'lyric') sys.setParams(GT.Particles.getPreset('heart-rain'));
+      else sys.setParams(GT.Particles.getPreset('aurora'));
+    }
+
+    // 拦截 DOM 变化（避免直接改 app.js）
+    var mo = new MutationObserver(onViewChange);
+    if (immersive) mo.observe(immersive, { attributes: true, attributeFilter: ['hidden'] });
+    if (lyricPanel) mo.observe(lyricPanel, { attributes: true, attributeFilter: ['hidden'] });
+  }
+})();
+</script>
 </body>
 </html>

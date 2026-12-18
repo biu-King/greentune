@@ -60,7 +60,7 @@
     return get('/netease/lyric?' + qs({ id: id }), 0);
   }
 
-  function streamUrl(id) {
+  function streamUrl(id, track) {
     // 去掉可能的前缀 (ne_ 网易云 / spotify_ / apple_)
     var neteaseId = id;
     if (typeof id === 'string' && id.indexOf('ne_') === 0) neteaseId = id.substring(3);
@@ -68,17 +68,25 @@
       var parts = id.split('_');
       if (parts.length === 2 && /^\d+$/.test(parts[1])) neteaseId = parts[1];
     }
-    // === 多 CDN 回退链: 用 | 分隔, player.js 逐个解析并校验完整时长 ===
-    // 主源: GDStudio (VIP 曲目也能返回整曲 mp3；Meting 对 VIP 只返回 30s 片段)
-    var s1 = 'https://music-api.gdstudio.xyz/api.php?types=url&source=netease&id='
-      + encodeURIComponent(neteaseId) + '&br=320';
-    // 备用 1: 后端代理 (官方 320k → GDStudio → outer → 镜像)
+    // === 多 CDN 回退链: 用 | 分隔, player.js 逐个解析 ===
+    // s0: 已解析好的直链 (track 自带, 如 iTunes previewUrl / Audius streamUrl) - 最优先!
+    var directUrl = '';
+    if (track && track.source === 'itunes') directUrl = track.src || track.previewUrl || '';
+    else if (track && track.source === 'audius') directUrl = track.src || track.streamUrl || '';
+    else if (track && track.previewUrl) directUrl = track.previewUrl;
+    else if (track && track.src && /mp3|m4a|aac/i.test(track.src)) directUrl = track.src;
+    var parts = [];
+    if (directUrl) parts.push(directUrl);
+    // s1: 后端代理 (官方 320k + tryGdStudio/tryOuter/tryInjahow 4 层回退)
     var A = api();
     var base = A && A.getBase ? A.getBase() : '';
-    var s2 = base + '/netease/stream/' + encodeURIComponent(neteaseId);
-    // 备用 2: Meting API (仅作最后兜底, 前端会校验是否 30s 片段)
-    var s3 = 'https://api.injahow.cn/meting/?type=url&id=' + encodeURIComponent(neteaseId);
-    return s1 + '|' + s2 + '|' + s3;
+    parts.push(base + '/netease/stream/' + encodeURIComponent(neteaseId));
+    // s2: GDStudio VIP 绕过
+    parts.push('https://music-api.gdstudio.xyz/api.php?types=url&source=netease&id='
+      + encodeURIComponent(neteaseId) + '&br=320');
+    // s3: Meting API (最后兜底)
+    parts.push('https://api.injahow.cn/meting/?type=url&id=' + encodeURIComponent(neteaseId));
+    return parts.filter(Boolean).join('|');
   }
 
   function artists(area, initial, limit, offset) {
@@ -207,7 +215,7 @@
       duration: s.duration || 0,
       art: s.cover || '',
       artLarge: s.cover || '',
-      src: streamUrl(s.id),
+      src: streamUrl(s.id, s),
       preview: false,
       plays: 0,
       likes: 0

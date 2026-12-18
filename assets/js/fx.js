@@ -7,6 +7,14 @@
 (function () {
   'use strict';
 
+  // 新粒子 DIY 系统接管 → fx.js 也 early exit
+  try {
+    if (document.getElementById && document.getElementById('gtParticlesLayer')) {
+      console.log('[fx] Skipped — GT.Particles DIY system takes over');
+      return;
+    }
+  } catch (e) {}
+
   var reduced = window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 

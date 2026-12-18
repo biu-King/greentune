@@ -8,6 +8,16 @@
   'use strict';
   window.GT_NO_2D_STAGE = true;
 
+  // ==== EARLY EXIT: 新粒子 DIY 系统接管主页 ====
+  // 关键: particles.js 在 aurora-stage.js 之后才加载, 但 DOM #gtParticlesLayer 已存在!
+  // 所以检查 DOM 元素而非 window.GT.Particles
+  try {
+    if (document.getElementById && document.getElementById('gtParticlesLayer')) {
+      console.log('[aurora-stage] Skipped — GT.Particles DIY system takes over homepage particles');
+      return;
+    }
+  } catch (e) {}
+
   var REDUCED = false;
   try {
     REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

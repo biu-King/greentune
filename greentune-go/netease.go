@@ -77,6 +77,11 @@ func (s *NetEaseService) HandlerSearch(c *fiber.Ctx) error {
 		if m == nil {
 			continue
 		}
+		// 过滤: VIP 曲目 (fee > 0) 官方不给 URL, 又无 VIP 绕过时直接跳过
+		// fee: 0=免费(可播), 1=VIP, 4=192k+, 8=无损VIP
+		if feeVal, ok := m["fee"].(float64); ok && feeVal > 0 {
+			continue
+		}
 		songs = append(songs, parseSongNE(m))
 	}
 

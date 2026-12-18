@@ -29,6 +29,11 @@ public class SearchController {
 
     @GetMapping("/suggest")
     public Result<List<SuggestItem>> suggest(@RequestParam String kw) {
-        return Result.ok(searchService.suggest(kw));
+        try {
+            return Result.ok(searchService.suggest(kw));
+        } catch (Exception e) {
+            // H2 内存库空数据时 mapper 可能抛异常 → 降级返回空
+            return Result.ok(List.of());
+        }
     }
 }

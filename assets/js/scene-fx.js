@@ -7,6 +7,13 @@
 (function () {
   'use strict';
   if (window.GTSceneFX) return;
+  // 新粒子 DIY 系统接管 → SceneFX 和 aurora-stage 同样 early exit
+  try {
+    if (document.getElementById && document.getElementById('gtParticlesLayer')) {
+      console.log('[scene-fx] Skipped — GT.Particles DIY system takes over');
+      return;
+    }
+  } catch (e) {}
   var THREE = window.THREE;
   var STORE_KEY = 'gt-scene-mode';
   var MODES = ['aurora', 'wave', 'snow', 'galaxy', 'stars'];

@@ -383,7 +383,9 @@
             var actual = 0;
             try { actual = self.ws.getDuration() || 0; } catch (e) {}
             var expected = expectedForSource || track.duration || 0;
-            if (self._isClip(actual, expected)) {
+            // iTunes preview (30s) / Audius full track: 跳过 clip 检测
+            if (!track.preview && track.source !== 'itunes' && track.source !== 'audius'
+                && self._isClip(actual, expected)) {
               console.warn('[P] clip detected (' + actual.toFixed(1) + 's), trying next full source');
               try { self.ws.pause(); } catch (e) {}
               tryNext('clip');
@@ -455,7 +457,12 @@
 
     setSongOffset: function (sec) {
       this.songOffset = Math.max(0, sec || 0);
-      this.emit('time', this.songTime(this.ws.getCurrentTime()), this.displayDuration());
+      // 只有 WaveSurfer 真在 playing 才更新进度 —— 防止 Audius 403 / CDN 拒时 UI 虚假推进
+      try {
+        if (this.ws && this.ws.isPlaying()) {
+          this.emit('time', this.songTime(this.ws.getCurrentTime()), this.displayDuration());
+        }
+      } catch (e) { /* ws 可能未 ready */ }
     },
 
     play: function () {
