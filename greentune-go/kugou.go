@@ -110,43 +110,21 @@ func (s *KugouService) HandlerSearch(c *fiber.Ctx) error {
 		raws = append(raws, r)
 	}
 
-	// 并发解析每个候选的 playInfo, 只保留有完整 URL 的
-	out := make([]interface{}, 0, limit)
-	var mu sync.Mutex
-	done := make(chan struct{})
-
+	// 直接返回 search 解析结果 (playInfo 公开接口已封, 前端再调 stream 时多源 fallback)
+	out := make([]interface{}, 0, len(raws))
 	for _, r := range raws {
-		s.wg.Add(1)
-		go func(rs *rawSong) {
-			defer s.wg.Done()
-			s.pool <- struct{}{}
-			defer func() { <-s.pool }()
-			info := s.getPlayInfo(rs.hash)
-			if info.url != "" {
-				mu.Lock()
-				out = append(out, map[string]interface{}{
-					"hash":         rs.hash,
-					"name":         rs.name,
-					"artistNames":  rs.artist,
-					"albumName":    rs.album,
-					"cover":        rs.cover,
-					"duration":     rs.duration,
-				})
-				if len(out) >= limit {
-					mu.Unlock()
-					select {
-					case <-done:
-					default:
-						close(done)
-					}
-					return
-				}
-				mu.Unlock()
-			}
-		}(r)
+		out = append(out, map[string]interface{}{
+			"hash":        r.hash,
+			"name":        r.name,
+			"artistNames": r.artist,
+			"albumName":   r.album,
+			"cover":       r.cover,
+			"duration":    r.duration,
+		})
+		if len(out) >= limit {
+			break
+		}
 	}
-
-	s.wg.Wait()
 
 	resp := map[string]interface{}{
 		"code":    0,
