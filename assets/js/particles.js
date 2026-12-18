@@ -48,7 +48,7 @@
     wave: {
       // 2026-12-19 SR-particle 风格 3D 波浪点阵（沉浸/歌词页默认最佳预设）
       // 网格点阵铺在面向相机的平面 + shader 驱动 y 波浪起伏 + 蓝→青渐变 + additive 发光
-      particleCount: 9000, particleSize: 0.10, emissionForce: 0.8,
+      particleCount: 9000, particleSize: 0.075, emissionForce: 0.8,
       shape: 'soft-circle', edgeSoftness: 0.5,
       color: '#2f6bff', color2: '#19e3ff', colorBlend: 0.5,
       gravity: { x: 0, y: 0, z: 0 }, wind: { x: 0, z: 0 },
@@ -353,12 +353,14 @@
         y = (r3 - 0.5) * 0.8 * (1 - sr / 4);
       } else if (this.params.wave) {
         // 3D 波浪网格 (SR-particle 风格): XY 平面点阵 + 浅景深, shader 驱动波浪起伏
+        // 注意 double scale: 下面 pos = x*scale*0.3, shader 里又 ×uScale(=scale*0.3) → 总 ×9
+        // 目标最终世界坐标 x∈[-5.5,5.5] y∈[-3.8,3.8] → 原始 x 用 wgx*1.22, y 用 wgy*0.84
         var wsq = Math.ceil(Math.sqrt(n));
         var wgx = (i % wsq) / Math.max(1, wsq - 1) - 0.5;
         var wgy = Math.floor(i / wsq) / Math.max(1, wsq - 1) - 0.5;
-        x = wgx * 4.2;
-        y = wgy * 2.6;
-        z = rand(-1.2, 1.2);
+        x = wgx * 1.22;
+        y = wgy * 0.84;
+        z = rand(-0.15, 0.15);
       } else if (this.params.grid) {
         // 网格分布
         var gs = Math.sqrt(n);
@@ -436,7 +438,8 @@
       self.material.uniforms.uOpacity.value = self.params.opacity;
       self.material.uniforms.uEdgeSoftness.value = self.params.edgeSoftness;
       if (self.material.uniforms.uWave) self.material.uniforms.uWave.value = self.params.wave ? 1 : 0;
-      self.points.rotation.y += 0.0004 + self.params.wind.x * 0.002;
+      // wave 网格保持正对相机不旋转 (否则网格转走变形)
+      if (!self.params.wave) self.points.rotation.y += 0.0004 + self.params.wind.x * 0.002;
       self.renderer.render(self.scene, self.camera);
     }
     tick();

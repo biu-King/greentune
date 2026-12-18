@@ -1010,13 +1010,14 @@ html:not([data-theme="dark"]) .lyric__lines { scrollbar-width: thin; scrollbar-c
 /* --- 全局粒子 canvas INS 风：低透明度 + 发光混合 --- */
 #fxCanvas { mix-blend-mode: screen; opacity: .72; }
 
-/* --- 沉浸模式歌词文字 INS 渐变发光 --- */
+/* --- 沉浸模式歌词文字 INS 渐变发光 (2026-12-19: 深蓝渐变在深色沉浸底上不可见 → 提亮) --- */
 html:not([data-theme="dark"]) .immersive__lyrics .lyric__line.is-current {
-  background: linear-gradient(135deg, #1e40af, #7c3aed, #db2777);
+  background: linear-gradient(135deg, #ffffff 0%, #ffedc9 38%, #e8d6ff 72%, #cfe4ff 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  text-shadow: 0 0 30px rgba(124, 58, 237, .25);
+  text-shadow: 0 0 34px rgba(255, 246, 235, .55), 0 0 70px rgba(217, 196, 232, .35);
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, .55));
 }
 
 /* --- 封面圆盘封面 INS 风：多层发光 + 播放态旋转 --- */
