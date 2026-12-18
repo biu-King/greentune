@@ -1343,6 +1343,33 @@ body.imm-open { overflow: hidden; }
   .me-stats { grid-template-columns: repeat(2, 1fr); }
 }
 
+/* ============ 暂停视觉反馈 ============ */
+/* 暂停时封面停转 */
+body.is-paused .disc img,
+body.is-paused #nowCover img { animation-play-state: paused !important; }
+/* 暂停时粒子层半透明, 视觉上"静下来" */
+body.is-paused #gtParticlesLayer,
+body.is-paused .gt-particles-canvas,
+body.is-paused .immParticleField,
+body.is-paused .immLyricParticles { opacity: .55; transition: opacity .35s ease; }
+/* 暂停时沉浸模式加 Paused 徽标 */
+body.is-paused .immersive::before {
+  content: '⏸ Paused';
+  position: absolute; top: 24px; right: 24px; z-index: 5;
+  padding: 6px 14px; border-radius: 999px;
+  font-size: 13px; font-weight: 500; letter-spacing: .08em;
+  color: rgba(255,255,255,.72);
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.14);
+  backdrop-filter: blur(8px);
+  opacity: 0; transform: translateY(-8px);
+  animation: immPauseBadge .5s cubic-bezier(.22,1,.36,1) forwards;
+}
+@keyframes immPauseBadge {
+  0%   { opacity: 0; transform: translateY(-8px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
 /* 减弱动效 */
 @media (prefers-reduced-motion: reduce) {
   .slide, .slide.is-active::before, body::before,

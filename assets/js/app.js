@@ -3750,15 +3750,20 @@
       $('#immPlayIcon').innerHTML = playing
         ? '<use href="#i-pause"></use>' : '<use href="#i-play"></use>';
       document.body.classList.toggle('is-playing', playing);
-      // 封面圆盘旋转
+      document.body.classList.toggle('is-paused', !playing);
+      // 封面圆盘旋转 (暂停时停转)
       var cov = $('#nowCover'); if (cov) cov.classList.toggle('cover--playing', playing);
       if (playing) {
         initViz();
         if (viz.ac && viz.ac.state === 'suspended') viz.ac.resume().catch(function () {});
         startVizLoop();
-        GT.FX.startNotes([$('#noteLayer'), $('#immNotes')]);
+        if (GT && GT.FX && typeof GT.FX.startNotes === 'function') {
+          try { GT.FX.startNotes([$('#noteLayer'), $('#immNotes')]); } catch (e) {}
+        }
       } else {
-        GT.FX.stopNotes();
+        if (GT && GT.FX && typeof GT.FX.stopNotes === 'function') {
+          try { GT.FX.stopNotes(); } catch (e) {}
+        }
       }
       if (window.GT && GT.Stage) GT.Stage.setPlaying(playing);
     });
