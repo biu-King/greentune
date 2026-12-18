@@ -1,0 +1,143 @@
+/* ============================================================
+ * GreenTune 科幻质感增强层 v2 (只做全局增强，不覆盖页面结构样式)
+ * 依赖 style.css 的变量: --green / --bg / --panel / --line / --text 等
+ * ============================================================ */
+
+/* 极光背景: 缓慢流动的极光色带 + 细网格, 叠在 body::before 之上 */
+body::after {
+  content: "";
+  position: fixed; inset: -20% -10%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(520px 380px at 18% 22%, rgba(49, 194, 124, .10), transparent 65%),
+    radial-gradient(560px 420px at 82% 18%, rgba(56, 225, 255, .08), transparent 65%),
+    radial-gradient(620px 460px at 55% 92%, rgba(160, 107, 255, .07), transparent 68%);
+  filter: blur(2px);
+  animation: gt-aurora 26s ease-in-out infinite alternate;
+}
+@keyframes gt-aurora {
+  0%   { transform: translate3d(-2%, -1%, 0) scale(1); }
+  50%  { transform: translate3d(2%, 1.5%, 0) scale(1.05); }
+  100% { transform: translate3d(-1%, 2%, 0) scale(1.02); }
+}
+
+/* 科幻网格纹理(仅主内容区顶部淡入, 不挡内容) */
+.main::before {
+  content: "";
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, .022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .022) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 90% 60% at 50% 0%, #000 0%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 60% at 50% 0%, #000 0%, transparent 75%);
+}
+
+/* 顶部栏: 底部流光细线 */
+.topbar::after {
+  content: "";
+  position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(49, 194, 124, .55), rgba(56, 225, 255, .45), transparent);
+  background-size: 200% 100%;
+  animation: gt-scan 7s linear infinite;
+  pointer-events: none;
+}
+@keyframes gt-scan { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* 导航激活态发光 */
+.topnav__item.is-active { text-shadow: 0 0 14px rgba(49, 194, 124, .55); }
+.side-item.is-active { box-shadow: inset 0 0 0 1px rgba(49, 194, 124, .28), 0 0 18px rgba(49, 194, 124, .12); }
+
+/* 标题: 渐变文字 + 前置发光短线 */
+.section__title {
+  background: linear-gradient(92deg, #f3fff8 0%, #9fe8c4 45%, #7fd9ff 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  letter-spacing: .5px;
+}
+.section__title::before {
+  content: ""; display: inline-block; width: 4px; height: .92em; margin-right: 9px;
+  vertical-align: -0.12em; border-radius: 4px;
+  background: linear-gradient(180deg, var(--green), #38e1ff);
+  box-shadow: 0 0 12px rgba(49, 194, 124, .8);
+}
+
+/* 卡片: 玻璃 + 悬停上浮 + 流光扫过 */
+.card, .album-card, .sng-card, .plq-card, .mini-card {
+  position: relative;
+  transition: transform .32s cubic-bezier(.22, .8, .3, 1), box-shadow .32s ease, border-color .32s ease;
+}
+.card:hover, .album-card:hover, .sng-card:hover, .plq-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 38px rgba(0, 0, 0, .5), 0 0 0 1px rgba(49, 194, 124, .35), 0 0 26px rgba(49, 194, 124, .14);
+}
+.card::after, .sng-card::after, .plq-card::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .09) 46%, transparent 62%);
+  background-size: 260% 100%; background-position: 130% 0;
+  opacity: 0; transition: opacity .3s ease;
+}
+.card:hover::after, .sng-card:hover::after, .plq-card:hover::after {
+  opacity: 1; animation: gt-sheen 1.1s ease forwards;
+}
+@keyframes gt-sheen { from { background-position: 130% 0; } to { background-position: -60% 0; } }
+
+/* 歌曲行: 悬停高亮 + 播放中左侧脉冲条 */
+.trow, .drow { transition: background .2s ease, transform .2s ease; }
+.trow:hover, .drow:hover { background: rgba(255, 255, 255, .035); }
+.trow.is-playing, .drow.is-playing {
+  background: linear-gradient(90deg, rgba(49, 194, 124, .16), rgba(49, 194, 124, .03) 65%, transparent);
+  box-shadow: inset 2px 0 0 var(--green);
+}
+.trow.is-playing .trow__title, .drow.is-playing .drow__title { color: var(--green); }
+
+/* 按钮: 霓虹描边呼吸 */
+.btn--neon { box-shadow: 0 0 0 1px rgba(49, 194, 124, .5), 0 0 16px rgba(49, 194, 124, .25); }
+.btn--neon:hover { box-shadow: 0 0 0 1px rgba(49, 194, 124, .8), 0 0 26px rgba(49, 194, 124, .45); }
+.btn--solid { box-shadow: 0 6px 20px rgba(49, 194, 124, .28); }
+
+/* 播放栏: 顶部能量流光 */
+.player::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(49, 194, 124, .7), rgba(56, 225, 255, .6), transparent);
+  background-size: 180% 100%; animation: gt-scan 5s linear infinite; pointer-events: none;
+}
+.player { box-shadow: 0 -12px 40px rgba(0, 0, 0, .5); }
+
+/* 输入框聚焦光圈 */
+.search:focus-within { box-shadow: 0 0 0 1px rgba(49, 194, 124, .45), 0 0 22px rgba(49, 194, 124, .16); }
+.search-panel { box-shadow: 0 24px 60px rgba(0, 0, 0, .6), 0 0 0 1px rgba(49, 194, 124, .16); }
+
+/* 弹窗/抽屉: 毛玻璃增强 */
+.modal__card, .drawer { box-shadow: 0 30px 80px rgba(0, 0, 0, .65), 0 0 0 1px rgba(255, 255, 255, .06); }
+
+/* 骨架屏微光 */
+@keyframes gt-shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+.skeleton, .sk-row, .sk-card {
+  background: linear-gradient(90deg, rgba(255, 255, 255, .04) 25%, rgba(255, 255, 255, .09) 37%, rgba(255, 255, 255, .04) 63%);
+  background-size: 200% 100%; animation: gt-shimmer 1.4s linear infinite;
+}
+
+/* 键盘聚焦可见性 */
+:focus-visible { outline: 2px solid rgba(49, 194, 124, .8); outline-offset: 2px; border-radius: 6px; }
+
+/* 细腻滚动条 */
+::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #2c363d, #1f262b); }
+::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #38554a, #2a4a3e); }
+
+/* 通用小标签(在线/网易云/高音质) */
+.gt-badge {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 1px 6px; border-radius: 5px; font-size: 10px; line-height: 16px;
+  border: 1px solid rgba(49, 194, 124, .45); color: #7ff0b6; background: rgba(49, 194, 124, .1);
+  vertical-align: middle; margin-left: 6px; white-space: nowrap;
+}
+.gt-badge--net { border-color: rgba(255, 92, 92, .45); color: #ff9c9c; background: rgba(255, 92, 92, .1); }
+.gt-badge--hi { border-color: rgba(56, 225, 255, .45); color: #8ceaff; background: rgba(56, 225, 255, .1); }
+
+/* 在线音乐 Tab 高亮 */
+.tab[data-tab="netease"].is-active { color: #ff9c9c; border-color: rgba(255, 92, 92, .5); }
+
+@media (prefers-reduced-motion: reduce) {
+  body::after, .topbar::after, .player::before { animation: none !important; }
+  .card:hover, .sng-card:hover, .plq-card:hover, .album-card:hover { transform: none; }
+}

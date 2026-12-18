@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>flicker-diag</title>
+<style>
+  body{background:#0b0b0b;color:#9f9;font:12px/1.5 Consolas,monospace;margin:0;padding:8px}
+  #status{font-size:16px;color:#ff0;padding:6px 0}
+  pre{white-space:pre-wrap;word-break:break-all;background:#000;padding:8px;border:1px solid #333;max-height:300px;overflow:auto}
+  h3{color:#7df;margin:14px 0 4px}
+  .sheet{width:100%;border:1px solid #444;background:#000;display:block}
+</style>
+</head>
+<body>
+<div id="status">init…</div>
+<pre id="out"></pre>
+<div id="sheets"></div>
+<script>
+(function(){
+  var VIDS = ['bug2.mp4','bug3.mp4'];
+  var statusEl = document.getElementById('status');
+  var outEl = document.getElementById('out');
+  var sheetsEl = document.getElementById('sheets');
+
+  function process(src){
+    return new Promise(function(resolve,reject){
+      var v = document.createElement('video');
+      v.muted = true; v.preload='auto'; v.playsInline=true; v.src=src;
+      v.addEventListener('loadedmetadata', function(){
+        var W=160,H=84;
+        var cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+        var cx=cv.getContext('2d',{willReadFrequently:true});
+        var samples=[]; var prev=null;
+        var step=1/15; var t=0;
+        function seekOne(){
+          if(t > v.duration + 0.001){ resolve({src:src,duration:v.duration,samples:samples}); return; }
+          var tt=Math.min(t, Math.max(0,v.duration-0.03));
+          var done=false;
+          function onSeeked(){
+            if(done) return; done=true;
+            v.removeEventListener('seeked',onSeeked);
+            try{
+              cx.drawImage(v,0,0,W,H);
+              var d=cx.getImageData(0,0,W,H).data;
+              var lum=new Float32Array(W*H); var sum=0,white=0;
+              for(var i=0,p=0;i<d.length;i+=4,p++){
+                var L=0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2];
+                lum[p]=L; sum+=L; if(L>235) white++;
+              }
+              var mean=sum/(W*H), diff=0;
+              if(prev){ for(var p=0;p<lum.length;p++) diff+=Math.abs(lum[p]-prev[p]); diff/=lum.length; }
+              samples.push({t:+tt.toFixed(3), luma:+mean.toFixed(1), white:+(white/(W*H)).toFixed(3), diff:+diff.toFixed(2), thumb:cv.toDataURL('image/jpeg',0.65)});
+              prev=lum;
+            }catch(e){ samples.push({t:+tt.toFixed(3),err:String(e)}); }
+            t+=step;
+            setTimeout(seekOne,0);
+          }
+          v.addEventListener('seeked',onSeeked);
+          v.currentTime=tt;
+          setTimeout(function(){ if(!done){ onSeeked(); } },1500);
+        }
+        seekOne();
+      });
+      v.addEventListener('error', function(){ reject(new Error('video error '+src)); });
+    });
+  }
+
+  function drawSheet(rec, list, title){
+    var COLS=8, TW=300, TH=158, LABEL=18, PAD=4;
+    var rows=Math.ceil(list.length/COLS);
+    var c=document.createElement('canvas');
+    c.width=COLS*(TW+PAD)+PAD; c.height=rows*(TH+LABEL+PAD)+PAD+26;
+    c.className='sheet';
+    var x=c.getContext('2d');
+    x.fillStyle='#000'; x.fillRect(0,0,c.width,c.height);
+    x.fillStyle='#7df'; x.font='bold 18px Consolas'; x.fillText(title,8,20);
+    var imgs=list.map(function(s){ return new Promise(function(r){ var im=new Image(); im.onload=function(){r(im);}; im.onerror=function(){r(null);}; im.src=s.thumb; }); });
+    return Promise.all(imgs).then(function(ims){
+      list.forEach(function(s,i){
+        var col=i%COLS,row=(i/COLS|0);
+        var px=PAD+col*(TW+PAD), py=26+PAD+row*(TH+LABEL+PAD);
+        x.fillStyle='#111'; x.fillRect(px,py,TW,TH+LABEL);
+        var im=ims[i]; if(im) x.drawImage(im,px,py,TW,TH);
+        x.fillStyle = s.diff>=12 ? '#ff5252' : (s.white>0.5?'#ffd54f':'#9fe8a0');
+        x.font='13px Consolas';
+        x.fillText(s.t.toFixed(2)+' d'+(s.diff||0).toFixed(1)+' L'+(s.luma||0).toFixed(0)+' w'+(s.white||0).toFixed(2), px+4, py+TH+14);
+      });
+      var h=document.createElement('h3'); h.textContent=title;
+      sheetsEl.appendChild(h); sheetsEl.appendChild(c);
+    });
+  }
+
+  function analyze(rec){
+    var ss=rec.samples.filter(function(s){return !s.err;});
+    var diffs=ss.map(function(s){return s.diff||0;}).slice(1);
+    var mean=diffs.reduce(function(a,b){return a+b;},0)/(diffs.length||1);
+    var variance=diffs.reduce(function(a,b){return a+(b-mean)*(b-mean);},0)/(diffs.length||1);
+    var sd=Math.sqrt(variance);
+    var thresh=Math.max(8, mean+3*sd);
+    var spikes=ss.filter(function(s){return (s.diff||0)>=thresh;});
+    // 连续高差异区间（闪烁段）
+    var runs=[],cur=null;
+    ss.forEach(function(s){
+      var hot=(s.diff||0)>=thresh;
+      if(hot){ if(!cur)cur={start:s.t,end:s.t,n:0,max:0}; cur.end=s.t; cur.n++; cur.max=Math.max(cur.max,s.diff); }
+      else { if(cur){runs.push(cur);cur=null;} }
+    });
+    if(cur)runs.push(cur);
+    return {src:rec.src,duration:+rec.duration.toFixed(2),frames:ss.length,diffMean:+mean.toFixed(2),diffSd:+sd.toFixed(2),threshold:+thresh.toFixed(2),
+      spikeCount:spikes.length, runs:runs.map(function(r){return {start:+r.start.toFixed(2),end:+r.end.toFixed(2),n:r.n,max:+r.max.toFixed(1)};}),
+      spikes:spikes.map(function(s){return {t:s.t,diff:s.diff,luma:s.luma,white:s.white};}),
+      samples:ss.map(function(s){return [s.t,s.luma,s.white,s.diff];})};
+  }
+
+  (async function(){
+    try{
+      var all=[];
+      for(var i=0;i<VIDS.length;i++){
+        statusEl.textContent='processing '+VIDS[i]+' …';
+        var rec=await process(VIDS[i]);
+        all.push(rec);
+        var a=analyze(rec);
+        outEl.textContent += '\n===== '+VIDS[i]+' =====\n'+JSON.stringify(a,null,1)+'\n';
+        // 时间线全量（每 0.2s ≈ 每 3 个采样）
+        var timeline=rec.samples.filter(function(s,idx){return idx%3===0;});
+        var spikesFull=rec.samples.filter(function(s){return (s.diff||0)>=a.threshold;});
+        await drawSheet(rec, timeline, VIDS[i]+' timeline (every ~0.2s)');
+        if(spikesFull.length) await drawSheet(rec, spikesFull.slice(0,40), VIDS[i]+' SPIKE frames ('+spikesFull.length+')');
+      }
+      window.__diagDone=true;
+      window.__diagAnalysis=all.map(analyze);
+      statusEl.textContent='DONE — sheets rendered, metrics in #out / window.__diagAnalysis';
+    }catch(e){
+      statusEl.textContent='FATAL: '+e.message;
+      outEl.textContent += '\n'+(e.stack||e);
+    }
+  })();
+})();
+</script>
+</body>
+</html>

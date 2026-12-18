@@ -399,7 +399,9 @@ public class NetEaseService {
                         if (songNode == null || songNode.isNull()) {
                             songNode = item;
                         }
-                        list.add(parseSong(songNode, text(item, "picUrl")));
+                        Song s = parseSong(songNode, text(item, "picUrl"));
+                        // fee=0 免费优先, fee>0 标记 VIP 留给 playTrack 层破解
+                        list.add(s);
                     }
                 }
             } catch (Exception ignored) {

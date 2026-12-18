@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a5c"/><stop offset="1" stop-color="#a33f18"/></linearGradient>
+<radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="rgba(255,255,255,.55)"/><stop offset="1" stop-color="rgba(255,255,255,0)"/></radialGradient>
+</defs>
+<rect width="600" height="600" fill="url(#bg)"/>
+
+<g stroke="rgba(255,255,255,.9)" stroke-width="9" stroke-linecap="round" fill="none">
+<path d="M120 460 V180"/><path d="M120 180 h56"/><path d="M300 430 V210"/><path d="M300 210 h48"/><path d="M470 400 V240"/><path d="M470 240 h40"/>
+</g>
+<circle cx="182" cy="192" r="22" fill="url(#glow)"/><circle cx="182" cy="192" r="11" fill="rgba(255,255,255,.9)"/>
+<circle cx="352" cy="222" r="18" fill="url(#glow)"/><circle cx="352" cy="222" r="9" fill="rgba(255,255,255,.9)"/>
+<circle cx="514" cy="252" r="15" fill="url(#glow)"/><circle cx="514" cy="252" r="8" fill="rgba(255,255,255,.9)"/>
+<g transform="translate(210 380)">
+<rect x="0" y="0" width="150" height="110" rx="16" fill="rgba(255,255,255,.9)" opacity=".95"/>
+<path d="M45 0 v-26 h60 v26" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="10" stroke-linecap="round"/>
+<path d="M40 0 v110 M110 0 v110" stroke="#a33f18" stroke-width="8" opacity=".55"/>
+</g>
+<path d="M40 520 C160 500 300 500 560 470" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="5" stroke-dasharray="2 16" stroke-linecap="round"/>
+<text x="48" y="512" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="40" font-weight="700" fill="rgba(255,255,255,.9)">归途</text>
+<text x="48" y="552" font-family="'PingFang SC','Microsoft YaHei',sans-serif" font-size="22" fill="rgba(255,255,255,.6)">绿音工作室 · 慢速列车</text>
+</svg>

@@ -61,13 +61,14 @@ spring:
     activate:
       on-profile: h2
   datasource:
-    url: jdbc:h2:mem:greentune;MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1
+    # H2 文件持久化: 重启不丢数据 (data/greentune.mv.db)
+    url: jdbc:h2:file:./data/greentune;MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1;AUTO_SERVER=TRUE
     driver-class-name: org.h2.Driver
     username: sa
     password: ""
   sql:
     init:
-      mode: always
+      mode: ALWAYS
       schema-locations: classpath:db/schema-h2.sql
       data-locations: classpath:db/data.sql
   h2:

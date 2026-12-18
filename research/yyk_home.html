@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=0">
+    <meta name="renderer" content="webkit">
+    <meta name="author" content="mengkun">
+    <meta name="generator" content="KodCloud">
+    <meta http-equiv="Cache-Control" content="no-siteapp">
+    
+    <!-- 强制移动设备以app模式打开页面(即在移动设备下全屏，仅支持部分浏览器) -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-touch-fullscreen" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="full-screen" content="yes"><!--UC强制全屏-->
+    <meta name="browsermode" content="application"><!--UC应用模式-->
+    <meta name="x5-fullscreen" content="true"><!--QQ强制全屏-->
+    <meta name="x5-page-mode" content="app"><!--QQ应用模式-->
+    
+   	<title>音乐库</title>
+    <meta name="description" content="音乐库，在线收听精彩音乐!"/>
+    <meta name="keywords" content="音乐库,yinyueku,在线音乐,Music,音乐播放,在线音乐播放器,网易云音乐,音乐api"/>
+    
+    <!-- 不支持IE8及以下版本浏览器 -->
+    <!--[if lte IE 8]>
+        <script>window.location.href="plugns/killie/"</script>
+    <![endif]--> 
+	
+    <!-- favicon图标 -->
+    <link rel="shortcut icon" href="favicon.ico">
+    
+    <!-- jQuery文件 -->
+    <script src="js/jquery.min.js"></script>
+
+    <!-- Awkins新增 标题字体文件 -->
+    <link rel="stylesheet" type="text/css" href="css/fonts/mi/MiSans-embed.css">
+
+    <!-- 播放器样式表文件 -->
+    <link rel="stylesheet" type="text/css" href="css/player.css">
+    
+    <!-- 小屏幕样式修复 -->
+    <link rel="stylesheet" type="text/css" href="css/small.css">
+
+    <!-- 图标符号-->
+    <link rel="stylesheet" type="text/css" href="css/font-awesome.min.css">  
+
+    <!-- 滚动条美化样式文件 暂时禁用 -->
+    <!--<link rel="stylesheet" type="text/css" href="css/jquery.mCustomScrollbar.min.css">-->
+    
+    <!-- layer弹窗插件样式文件 -->
+    <link rel="stylesheet" href="plugns/layer/skin/default/layer.css?v=3.0.2302" id="layuicss-skinlayercss">
+</head>
+<body>
+    <!-- 头部logo -->
+<div class="header">
+</div>
+
+    <!-- 歌曲图片半透明模糊背景效果 -->
+    <div id="blur-img"></div>
+
+    <!-- Awkins新增 背景图 -->
+    <div id="setimg" class="wall-cover">
+        <div class="setimgw"></div>
+        <img src="" />
+        <script src="js/awkinsbg.js"></script>
+    </div>
+    <div class="lyblur"></div>
+    <div id="particles-js"></div>
+    <div id="blur-img" oncontextmenu="return false;"></div>
+
+    <!-- 中间主体区域 -->
+    <div class="center">
+        <div class="container">
+            <div class="btn-bar">
+                <!-- tab按钮区 -->
+                <div class="btn-box" id="btn-area">
+                    <span class="btn" data-action="player" hidden>正在播放</span>
+                    <span class="btn" data-action="playing" title="正在播放列表">播放列表</span>
+                    <span class="btn" data-action="sheet" title="音乐播放列表">歌单列表</span>
+                    <span class="btn search" data-action="search" title="点击搜索音乐">歌曲搜索</span>
+                    
+                    
+                    <!--  自定义链接 -->
+                    <span class="linkbutton lb btn" type="button" onclick="blog()"><img src="images/me.svg" /></span>
+                    <span class="linkbutton li btn" type="button" onclick="showLightbox()"><img class="infoc" src="images/info.svg"></span>
+                    <span class="linkbutton lw btn" type="button" id="openWallpaperBtn">
+                        <img src="images/bgset.svg" />
+                    </span>
+<div id="light" class="white_content" style="padding: 0 20px;">
+    <p class="infot" style="text-align: center; margin-top: 6px;">
+    <a class="infolink" href="javascript:void(0)" onclick="hideLightbox()">关闭</a>
+</p>
+    <pre class="infotx" style="text-align: center; white-space: pre-wrap;">音乐库</pre>
+
+    <!-- 图片与下载链接容器 -->
+    <div style="text-align: center; margin: 15px 0; display: flex; justify-content: center; align-items: center;">
+        <!-- 图片区域 -->
+        <div style="margin-right: 20px;">
+            <img src="favicon.ico" 
+                 alt="明明音乐" 
+                 style="max-width: 60px; height: auto;">
+        </div>
+
+        <!-- 下载链接区域 - 根据系统动态显示 -->
+        <div id="download-container" style="text-align: left;">
+            <!-- 系统检测后会显示其中一个链接 -->
+            <a href="#" id="download-pc" class="system-download-link" style="display: none; text-decoration: none; color: #ffffff; font-weight: bold; font-size: 14px;">
+                <i class="fa fa-windows" aria-hidden="true" style="margin-right: 5px;"></i> Windows
+            </a>
+            <a href="#" id="download-android" class="system-download-link" style="display: none; text-decoration: none; color: #ffffff; font-weight: bold; font-size: 14px;">
+                <i class="fa fa-android" aria-hidden="true" style="margin-right: 5px;"></i> Android
+            </a>
+            <a href="#" id="download-mac" class="system-download-link" style="display: none; text-decoration: none; color: #ffffff; font-weight: bold; font-size: 14px;">
+                <i class="fa fa-apple" aria-hidden="true" style="margin-right: 5px;"></i> macOS
+            </a>
+            <a href="#" id="download-iphone" class="system-download-link" style="display: none; text-decoration: none; color: #ffffff; font-weight: bold; font-size: 14px;">
+                <i class="fa fa-apple" aria-hidden="true" style="margin-right: 5px; font-size: 16px;"></i> IOS
+            </a>
+            <a href="#" id="download-other" class="system-download-link" style="display: none; text-decoration: none; color: #ffffff; font-weight: bold; font-size: 14px;">
+                <i class="fa fa-linux" aria-hidden="true" style="margin-right: 5px;"></i> Linux
+            </a>
+        </div>
+    </div>
+
+    <pre class="infotx">1. 本站所有音频及相关资源均来自第三方搜索引擎及网络公开资源，本站仅提供搜索与链接解析服务，不存储、不上传、不制作任何音视频文件。
+
+2. 本站资源仅供个人学习、试听交流使用，版权归原作者及原发行公司所有。请在下载后24小时内自行删除，切勿用于任何商业用途。
+
+3. 如果本站某些内容侵犯了您的权益，请及时联系我们，我们将第一时间予以删除处理。联系邮箱759009850@qq.com</pre>
+
+</div>
+                    <!-- 播放倍速 
+                    <span class="linkbutton ld">
+                        <select id="select" class="bs">
+                            <option id="xl" value="1" selected>v 1.0</option>
+                        </select>
+                    </span>-->
+                </div>
+                <div id="wallpaperContainer" class="wallpaper-container">
+                    <div class="wallbtn">
+                        <div class="wallinfo">背景设置</div>
+                        <div id="fitBtn" class="cancel-btn">背景模糊</div>
+                        <div id="liziBtn" class="cancel-btn">动态粒子</div>
+                        <div type="button" class="cancel-btn" onclick="wall()">重新加载</div>
+                        <div id="cancelBtn" class="cancel-btn">重置背景</div>
+                        <div id="closeWallpaperBtn" class="close-btn"><i class="fa fa-close fa-fw"></i></div>
+                    </div>
+                </div>
+            </div>  <!--class="btn-bar"-->
+            
+            <div class="data-area">
+                <!--歌曲歌单-->
+                <div id="sheet" class="data-box" hidden></div>
+                
+                <!--音乐播放列表 默认播放列表:飙升榜-->
+                <div id="main-list" class="music-list data-box"></div>
+            </div>  <!--class="data-area"-->
+            
+            <!-- 右侧封面及歌词展示 -->
+            <div class="player" id="player">
+                <!--歌曲名称-->
+                <div class="lyric-name"></div> 
+                <!--歌曲封面-->
+                <div class="cover">
+                    <div class="mc">
+                        <img src="images/b.svg" class="music-cover" id="music-cover">
+                    </div>
+                </div>
+                <!--滚动歌词-->
+                <div class="lyric">
+                    <ul id="lyric"></ul>
+                </div>
+                <!-- 歌词隐藏按钮-->
+                <div id="lyric-active" class="lyric-active">
+                    <i class="fa fa-eye-slash fa-fw"></i>
+                </div>
+                <!-- 歌词全屏按钮-->
+                <div id="lyric-full" class="full">
+                    <i class="fa fa-expand fa-fw"></i>
+                </div>
+                <!--歌词翻译按钮-->
+                <div class="tran">
+                    <button id="toggleTlyric" onclick="toggleTlyric()">
+                        <i class="fa fa-language fa-fw"></i>
+                    </button>
+                </div>
+                <div id="music-info" title="点击查看歌曲信息"></div>
+            </div>
+        </div>  <!--class="container"-->
+    </div>  <!--class="center"-->
+
+    <!-- 播放器底部区域 -->
+    <div class="footer">
+        <div class="container">
+            <div class="con-btn">
+                <a href="javascript:;" class="player-btn btn-prev" title="上一首"></a>
+                <a href="javascript:;" class="player-btn btn-play" title="暂停/继续"></a>
+                <a href="javascript:;" class="player-btn btn-next" title="下一首"></a>
+                <a href="javascript:;" class="player-btn btn-order" title="循环控制"></a>
+            </div>  <!--class="con-btn"-->
+            
+            <div class="vol">
+                <div class="quiet">
+                    <a href="javascript:;" class="player-btn btn-quiet" title="静音"></a>
+                </div>
+                <div class="volume">
+                    <div class="volume-box">  
+                        <div id="volume-progress" class="mkpgb-area"></div>
+                    </div>
+                </div>
+            </div>  <!--class="footer"-->
+            
+            <div class="progress">
+                <div class="progress-box">  
+                    <div id="music-progress" class="mkpgb-area"></div>
+                </div>
+            </div>  <!--class="progress"-->
+        </div>  <!--class="container"-->
+    </div>  <!--class="footer"-->
+
+    <!-- layer弹窗插件 -->
+    <script src="plugns/layer/layer.js"></script>
+
+    <!-- 播放器数据加载模块 -->
+    <script src="js/ajax.js?v=20261201-trusted-quark"></script>
+
+    <!-- 播放器歌词解析模块 -->
+    <script src="js/lyric.js"></script>
+
+    <!-- 音乐列表配置 -->
+    <script src="js/musicList.js"></script>
+
+    <!-- 封装函数及ui交互模块 -->
+    <script src="js/quark-music-sdk.js?v=20261201-trusted-quark"></script>
+    <script src="js/quark-music.js?v=20261201-trusted-quark"></script>
+    <script src="js/functions.js?v=20261201-trusted-quark"></script>
+
+    <!-- 播放器主体功能模块 -->
+    <script src="js/player.js"></script>
+
+    <!-- 滚动条美化插件 -->
+    <!--<script src="js/jquery.mCustomScrollbar.concat.min.js"></script>-->
+
+    <!-- 背景模糊化插件 -->
+    <script src="js/background-blur.min.js"></script>
+
+    <!-- Awkins新增 -->
+    <script src="js/popper.min.js"></script>
+    <script src="js/tippy-bundle.umd.min.js"></script>
+    <script src="js/awkins.js"></script>
+    <script src="js/td.js?v=20261202"></script>
+    <script src="js/particles.min.js"></script>
+    <script>
+// 页面加载后执行系统检测
+window.onload = function() {
+    detectAndDisplaySystem();
+};
+
+// 检测用户操作系统并显示对应下载链接
+function detectAndDisplaySystem() {
+    const userAgent = navigator.userAgent.toLowerCase();
+    const downloadLinks = {
+        'pc': document.getElementById('download-pc'),
+        'android': document.getElementById('download-android'),
+        'mac': document.getElementById('download-mac'),
+        'iphone': document.getElementById('download-iphone'),
+        'other': document.getElementById('download-other')
+    };
+    
+    // 默认隐藏所有链接
+    for (const key in downloadLinks) {
+        if (downloadLinks[key]) {
+            downloadLinks[key].style.display = 'none';
+        }
+    }
+    
+    // 设置各系统下载链接（实际使用时请替换为真实下载地址）
+    const downloadUrls = {
+        'pc': 'http://yinyueku.cn',
+        'android': 'http://yinyueku.cn',
+        'mac': 'http://yinyueku.cn',
+        'iphone': 'http://yinyueku.cn',
+        'other': 'http://yinyueku.cn'
+    };
+    
+    // 根据用户代理字符串检测操作系统
+    let detectedSystem = 'other';
+    
+    if (/iphone|ipad|ipod/.test(userAgent)) {
+        detectedSystem = 'iphone';
+    } else if (/android/.test(userAgent)) {
+        detectedSystem = 'android';
+    } else if (/mac/.test(userAgent)) {
+        detectedSystem = 'mac';
+    } else if (/win/.test(userAgent)) {
+        detectedSystem = 'pc';
+    }
+    
+    // 显示匹配的下载链接并设置URL
+    if (downloadLinks[detectedSystem]) {
+        downloadLinks[detectedSystem].style.display = 'block';
+        downloadLinks[detectedSystem].href = downloadUrls[detectedSystem];
+        
+        // 为链接添加点击事件（可选）
+        downloadLinks[detectedSystem].onclick = function() {
+            console.log(`用户从${detectedSystem}设备点击了下载链接`);
+            return true;
+        };
+    } else {
+        // 如果没有匹配的链接，显示"other"
+        downloadLinks.other.style.display = 'block';
+        downloadLinks.other.href = downloadUrls.other;
+    }
+}
+</script>
+
+<script>
+var _czc = _czc || [];
+(function () {
+	var um = document.createElement("script");
+	um.src = "https://v1.cnzz.com/z.js?id=1281516346&async=1";
+	var s = document.getElementsByTagName("script")[0];
+	s.parentNode.insertBefore(um, s);
+})();
+</script>
+
+
+</body>
+</html>
