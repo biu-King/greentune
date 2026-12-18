@@ -627,14 +627,13 @@ public class NetEaseService {
                         }
                         if (!u.isEmpty()) {
                             String normalized = normalizeStreamUrl(u);
-                            if (probeStreamUrl(normalized)) {
-                                return normalized;
-                            }
+                            // 直接用 gdstudio 返回的 URL, 不依赖 HEAD probe (网易云 CDN 对 HEAD 偶发异常)
+                            return normalized;
                         }
                     } catch (Exception ignored) {
                         // 可能是纯文本 URL，直接用
                         String trimmed = body.trim();
-                        if (trimmed.startsWith("http") && probeStreamUrl(trimmed)) {
+                        if (trimmed.startsWith("http")) {
                             return trimmed;
                         }
                     }

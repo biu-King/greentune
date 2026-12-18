@@ -1095,15 +1095,55 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .banner__arrow--prev { right: 42px !important; }
   .banner__progress { left: 16px !important; right: 16px !important; bottom: 6px !important; }
 
-  /* --- 沉浸页竖屏重排 --- */
-  .immersive__grid { padding: 48px 12px 12px !important; }
-  .disc { width: 150px !important; height: 150px !important; }
-  .immersive__title { font-size: 20px !important; }
-  .immersive__lyrics { padding: 10px 2px 14px !important; }
-  .immersive__lyrics .lyric__line { font-size: clamp(16px, 4.6vw, 22px) !important; padding: 6px 0 !important; }
-  .immersive__controls { gap: 6px !important; }
+  /* --- 沉浸页竖屏重排：唱片居中 160px + 歌词 92% 宽 + 控件在下 --- */
+  .immersive__grid {
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    padding: 52px 12px 14px !important;
+    gap: 14px !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+  .immersive__left {
+    width: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: 6px !important;
+    transform: none !important;
+  }
+  .disc {
+    width: 160px !important; height: 160px !important;
+    transform: none !important;
+    animation: gtFloatMobile 6s ease-in-out infinite;
+  }
+  @keyframes gtFloatMobile {
+    0%,100% { margin-top: 0; }
+    50% { margin-top: -6px; }
+  }
+  .immersive__title { font-size: 20px !important; text-align: center !important; }
+  .immersive__artist { font-size: 12px !important; }
+  .immersive__meta { font-size: 10px !important; }
+  .immersive__progress { width: 92% !important; }
+  .immersive__controls {
+    width: 92% !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    margin-bottom: 4px !important;
+  }
   .immersive__controls .ctrl { width: 36px !important; height: 36px !important; }
-  .immersive__controls .ctrl--play { width: 44px !important; height: 44px !important; }
+  .immersive__controls .ctrl--play { width: 48px !important; height: 48px !important; }
+  .immersive__controls #immComment { display: none !important; }
+  .immersive__spectrum { display: none !important; }
+  .immersive__lyrics {
+    width: 92% !important;
+    max-height: 34vh !important;
+    padding: 8px 2px 6px !important;
+    text-align: center !important;
+  }
+  .immersive__lyrics .lyric__line { font-size: clamp(15px, 4.4vw, 20px) !important; padding: 5px 0 !important; }
 
   /* --- 顶栏精简 --- */
   .topnav { display: none !important; }
