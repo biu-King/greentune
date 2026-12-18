@@ -1,4 +1,4 @@
-# ===== GreenTune 一键 Sealos 部署 =====
+﻿# ===== GreenTune 一键 Sealos 部署 =====
 # 前提:
 #   1) 管理员 PowerShell 跑过 `wsl --install` + 重启
 #   2) Docker Desktop 已启动, daemon 就绪 (docker info 不报错)
@@ -54,3 +54,4 @@ Write-Host "=== ✅ DONE ===" -ForegroundColor Green
 Write-Host "  Image : $image"
 Write-Host "  Region: $region"
 Write-Host "  Public URL: https://greentune-$tag.usw-1.sealos.io  (等 2-3 分钟生效)"
+
