@@ -122,8 +122,10 @@ html[data-theme="dark"] .brand__disc i { background: #1a1715 !important; }
 /* ---------- 顶栏 ---------- */
 .topbar {
   background: rgba(255, 252, 247, .68) !important;
-  backdrop-filter: blur(26px) saturate(150%) !important;
-  -webkit-backdrop-filter: blur(26px) saturate(150%) !important;
+/* 卡顿减法 2026-12-18: backdrop-filter 是最昂贵 CSS 之一（每处独立合成层 + 高斯模糊采样），
+   全站 12+ 处统一把 blur 砍到 ≤12px、饱和砍掉 → 大幅降低 GPU 开销与滚动/响应延迟 */
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
   border-bottom: 1px solid rgba(90, 72, 56, .08) !important;
   box-shadow: 0 8px 30px rgba(90, 74, 58, .06);
 }
@@ -195,8 +197,8 @@ html[data-theme="dark"] .plq-chip, html[data-theme="dark"] .sp-chip, html[data-t
 /* ---------- 侧栏 ---------- */
 .sidebar {
   background: rgba(255, 252, 247, .52) !important;
-  backdrop-filter: blur(24px) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(140%) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
   border-right: 1px solid rgba(90, 72, 56, .08) !important;
 }
 html[data-theme="dark"] .sidebar {
@@ -225,8 +227,8 @@ html[data-theme="dark"] .side-item:hover { background: rgba(255, 246, 235, .06) 
   border: 1px solid var(--glass-border) !important;
   border-radius: 22px !important;
   box-shadow: var(--shadow) !important;
-  backdrop-filter: blur(20px) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
 }
 html[data-theme="dark"] .pcard, html[data-theme="dark"] .plq-card, html[data-theme="dark"] .sng-card,
 html[data-theme="dark"] .acard, html[data-theme="dark"] .card, html[data-theme="dark"] .mini-card,
@@ -359,8 +361,8 @@ html[data-theme="dark"] .search-panel { background: rgba(26, 23, 21, .97) !impor
   background: rgba(255, 252, 247, .76) !important;
   border: 1px solid rgba(255, 255, 255, .8) !important;
   box-shadow: 0 24px 70px rgba(80, 62, 46, .22) !important;
-  backdrop-filter: blur(28px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(160%) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
 }
 html[data-theme="dark"] .player {
   background: rgba(20, 18, 16, .78) !important;
@@ -437,7 +439,7 @@ html[data-theme="dark"] .login-field input, html[data-theme="dark"] .api-input, 
   color: #2b241e !important;
   border: 1px solid rgba(255, 255, 255, .8) !important;
   box-shadow: 0 16px 40px rgba(70, 55, 42, .2) !important;
-  backdrop-filter: blur(18px);
+  backdrop-filter: blur(10px);
 }
 html[data-theme="dark"] .toast { background: rgba(30, 26, 23, .9) !important; color: #f4eee6 !important; border-color: rgba(255, 246, 235, .1) !important; }
 
@@ -469,8 +471,8 @@ html[data-theme="dark"] .toast { background: rgba(30, 26, 23, .9) !important; co
     radial-gradient(1000px 700px at 18% 10%, rgba(206, 222, 242, .5), transparent 66%),
     radial-gradient(900px 680px at 84% 88%, rgba(234, 210, 198, .45), transparent 66%),
     rgba(248, 244, 238, .72) !important;
-  backdrop-filter: blur(34px) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(34px) saturate(140%) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
 }
 html[data-theme="dark"] .lyric {
   background:
@@ -1167,8 +1169,8 @@ html[data-theme="dark"] .lyric::before {
 .immersive__lyrics .lyric__line.is-current { opacity: 1; }
 
 /* 搜索面板与弹窗更清晰 */
-.search-panel { backdrop-filter: blur(26px) saturate(150%) !important; }
-.modal { backdrop-filter: blur(28px) saturate(150%) !important; }
+.search-panel { backdrop-filter: blur(10px) !important; }
+.modal { backdrop-filter: blur(10px) !important; }
 .toast { font-weight: 500; letter-spacing: .01em; }
 
 /* 桌面端细滚动条 */
@@ -1228,8 +1230,8 @@ html[data-theme="dark"] .lyric::before {
   color: #fff;
   background: rgba(255, 246, 235, .10) !important;
   border: 1px solid rgba(255, 246, 235, .18) !important;
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   z-index: 8;
   transition: background .25s ease, transform .25s ease, border-color .25s ease;
 }
@@ -1253,8 +1255,8 @@ html[data-theme="dark"] .lyric::before {
   background: rgba(255, 252, 247, .92);
   border: 1px solid rgba(120, 96, 72, .14);
   box-shadow: 0 24px 60px -18px rgba(60, 42, 28, .35), 0 4px 16px rgba(60, 42, 28, .08);
-  -webkit-backdrop-filter: blur(26px) saturate(160%);
-  backdrop-filter: blur(26px) saturate(160%);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   opacity: 0;
   transform: translateY(-6px) scale(.98);
   transform-origin: top right;

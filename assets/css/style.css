@@ -254,41 +254,41 @@ svg { display: block; }
   box-shadow: 0 12px 32px rgba(219,39,119,0.18), 0 0 0 1px rgba(219,39,119,0.15);
 }
 .banner__track { position: relative; height: 100%; }
+/* 卡顿减法 2026-12-18: 缩短切换过渡、关掉 Ken Burns 无限缩放、粒子光斑静止 */
 .slide {
   position: absolute; inset: 0; opacity: 0; visibility: hidden;
-  transform: translateX(40px) scale(.96);
-  transition: opacity .7s cubic-bezier(.25,.46,.45,.94), transform .8s cubic-bezier(.25,.46,.45,.94), visibility .7s;
+  transform: translateX(24px) scale(.98);
+  transition: opacity .45s cubic-bezier(.25,.46,.45,.94), transform .45s cubic-bezier(.25,.46,.45,.94), visibility .45s;
 }
 .slide.is-active { opacity: 1; visibility: visible; transform: translateX(0) scale(1); }
-.slide.is-leaving { opacity: 0; transform: translateX(-40px) scale(1.02); }
+.slide.is-leaving { opacity: 0; transform: translateX(-16px) scale(1); }
 
-/* 背景图层 —— Ken Burns 缓慢缩放 */
+/* 背景图层 —— 仅在切换时做一次小幅缓动，关掉 14s Ken Burns infinite 缩放（每帧重绘整图是首屏最大瓶颈） */
 .slide__img {
   position: absolute; inset: 0; background-size: cover; background-position: center;
-  transform: scale(1.08); opacity: .9;
-  transition: transform 8s cubic-bezier(.22,.61,.36,1);
-  animation: kenburns 14s ease-in-out infinite alternate;
+  transform: scale(1.04); opacity: .95;
+  transition: transform .7s cubic-bezier(.22,.61,.36,1), opacity .4s ease;
 }
-.slide.is-active .slide__img { transform: scale(1.12); }
+.slide.is-active .slide__img { transform: scale(1.06); opacity: 1; }
 
 /* 渐变遮罩 —— 左深右浅，保证文字可读 */
 .slide__overlay {
   position: absolute; inset: 0;
   background:
-    linear-gradient(90deg, rgba(8,14,28,.88) 0%, rgba(8,14,28,.65) 32%, rgba(8,14,28,.25) 60%, rgba(8,14,28,.08) 100%),
-    linear-gradient(0deg, rgba(8,14,28,.55) 0%, transparent 50%);
+    linear-gradient(90deg, rgba(8,14,28,.72) 0%, rgba(8,14,28,.45) 38%, rgba(8,14,28,.12) 68%, rgba(8,14,28,0) 100%),
+    linear-gradient(0deg, rgba(8,14,28,.40) 0%, transparent 55%);
 }
 
-/* 装饰性光斑 */
+/* 装饰性光斑 —— 去掉 10s particleFloat 动画（每帧重绘），保留淡入即止 */
 .slide__particles {
   position: absolute; inset: 0; pointer-events: none;
   background:
-    radial-gradient(300px 200px at 85% 25%, rgba(59,130,246,.35), transparent 65%),
-    radial-gradient(240px 180px at 70% 80%, rgba(56,189,248,.28), transparent 65%),
-    radial-gradient(180px 140px at 20% 70%, rgba(99,102,241,.22), transparent 65%);
-  opacity: 0; transition: opacity .6s;
+    radial-gradient(260px 180px at 85% 20%, rgba(59,130,246,.22), transparent 65%),
+    radial-gradient(220px 160px at 72% 78%, rgba(56,189,248,.18), transparent 65%),
+    radial-gradient(160px 120px at 18% 72%, rgba(99,102,241,.14), transparent 65%);
+  opacity: 0; transition: opacity .4s ease;
 }
-.slide.is-active .slide__particles { opacity: 1; animation: particleFloat 10s ease-in-out infinite alternate; }
+.slide.is-active .slide__particles { opacity: 1; }
 
 /* 文字内容 */
 .slide__body {
