@@ -28,12 +28,13 @@
   var PRESETS = {
     aurora: {
       // 2026-12-19 修复: 浅色 ins 主题下 additive 会被白底冲掉不可见 + 原 particleSize
-      // 0.035 渲染出来只有 1~2px 几乎看不到 → 改 normal blending + 饱和蓝紫 + 0.16 尺寸
-      particleCount: 3200, particleSize: 0.16, emissionForce: 0.7,
+      // 0.035 渲染出来只有 1~2px 几乎看不到 → 改 normal blending + 深饱和蓝紫 + 0.22 尺寸
+      // 第二版: 0.16 仍太淡（浅底上 alpha 平均 0.28 看不见）→ 加深颜色/加大尺寸/提亮 alpha
+      particleCount: 4200, particleSize: 0.22, emissionForce: 0.7,
       shape: 'soft-circle', edgeSoftness: 0.55,
-      color: '#4f7dff', color2: '#b06bff', colorBlend: 0.5,
+      color: '#2f5cff', color2: '#8b3dff', colorBlend: 0.5,
       gravity: { x: 0, y: 0, z: 0 }, wind: { x: 0.05, z: 0.02 },
-      scale: 12, opacity: 0.85, blendMode: 'normal'
+      scale: 10, opacity: 1.0, blendMode: 'normal'
     },
     galaxy: {
       particleCount: 8000, particleSize: 0.13, emissionForce: 1.2,
@@ -108,7 +109,7 @@
       '  float dist = -mv.z;',
       '  gl_PointSize = aSize * (1.0 + uEnergy * 0.4) * (300.0 / max(10.0, dist)) * uPixelRatio;',
       '  gl_Position = projectionMatrix * mv;',
-      '  vAlpha = 0.55 + 0.45 * sin(t * 1.2 + s);',
+      '  vAlpha = 0.75 + 0.25 * sin(t * 1.2 + s);',
       '}'
     ].join('\n');
   }
@@ -183,8 +184,8 @@
       shapeFunc,
       '',
       '  if (a < 0.02) discard;',
-      '  float tw = 0.6 + 0.4 * sin(uTime * 1.5 + vSeed * 6.28);',
-      '  gl_FragColor = vec4(vColor, a * a * vAlpha * tw * uOpacity);',
+      '  float tw = 0.75 + 0.25 * sin(uTime * 1.5 + vSeed * 6.28);',
+      '  gl_FragColor = vec4(vColor, a * vAlpha * tw * uOpacity);',
       '}'
     ].join('\n');
   }
