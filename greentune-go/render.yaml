@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: greentune-api
+    rootDir: .
+    env: go
+    buildCommand: go build -o greentune
+    startCommand: ./greentune
+    plan: free
+    region: singapore
+    envVars:
+      - key: GIN_MODE
+        value: release
