@@ -27,14 +27,16 @@
    * ============================================================ */
   var PRESETS = {
     aurora: {
-      particleCount: 2000, particleSize: 0.035, emissionForce: 0.6,
+      // 2026-12-19 修复: 浅色 ins 主题下 additive 会被白底冲掉不可见 + 原 particleSize
+      // 0.035 渲染出来只有 1~2px 几乎看不到 → 改 normal blending + 饱和蓝紫 + 0.16 尺寸
+      particleCount: 3200, particleSize: 0.16, emissionForce: 0.7,
       shape: 'soft-circle', edgeSoftness: 0.55,
-      color: '#88bbff', color2: '#cc88ff', colorBlend: 0.5,
+      color: '#4f7dff', color2: '#b06bff', colorBlend: 0.5,
       gravity: { x: 0, y: 0, z: 0 }, wind: { x: 0.05, z: 0.02 },
-      scale: 12, opacity: 0.85, blendMode: 'additive'
+      scale: 12, opacity: 0.85, blendMode: 'normal'
     },
     galaxy: {
-      particleCount: 8000, particleSize: 0.022, emissionForce: 1.2,
+      particleCount: 8000, particleSize: 0.13, emissionForce: 1.2,
       shape: 'ring', edgeSoftness: 0.6,
       color: '#ffffff', color2: '#ffd700', colorBlend: 0.45,
       gravity: { x: 0, y: 0, z: 0 }, wind: { x: 0, z: 0 },
@@ -42,24 +44,24 @@
       spiral: true
     },
     'heart-rain': {
-      particleCount: 4000, particleSize: 0.04, emissionForce: 2.5,
+      particleCount: 4000, particleSize: 0.15, emissionForce: 2.5,
       shape: 'heart', edgeSoftness: 0.25,
       color: '#ff6b9d', color2: '#c084fc', colorBlend: 0.6,
       gravity: { x: 0, y: 0.15, z: 0 }, wind: { x: 0.02, z: 0 },
-      scale: 10, opacity: 0.9, blendMode: 'additive'
+      scale: 10, opacity: 0.9, blendMode: 'normal'
     },
     fireworks: {
-      particleCount: 12000, particleSize: 0.025, emissionForce: 5.0,
+      particleCount: 12000, particleSize: 0.11, emissionForce: 5.0,
       shape: 'hard-circle', edgeSoftness: 0.1,
       color: '#ffcc33', color2: '#ff5577', colorBlend: 0.7,
       gravity: { x: 0, y: 0.08, z: 0 }, wind: { x: 0, z: 0 },
-      scale: 14, opacity: 0.95, blendMode: 'additive',
+      scale: 14, opacity: 0.95, blendMode: 'normal',
       burst: true
     },
     'tech-grid': {
-      particleCount: 5000, particleSize: 0.03, emissionForce: 0.8,
+      particleCount: 5000, particleSize: 0.12, emissionForce: 0.8,
       shape: 'square', edgeSoftness: 0.0,
-      color: '#00ffe0', color2: '#7b68ee', colorBlend: 0.3,
+      color: '#00c8b4', color2: '#7b68ee', colorBlend: 0.3,
       gravity: { x: 0, y: 0, z: 0 }, wind: { x: 0.08, z: 0.04 },
       scale: 16, opacity: 0.75, blendMode: 'normal',
       grid: true
@@ -79,6 +81,7 @@
       'uniform vec2 uWind;',
       'uniform float uEnergy;',
       'uniform float uScale;',
+      'uniform float uPixelRatio;',
       'varying vec3 vColor;',
       'varying float vAlpha;',
       'varying float vSeed;',
@@ -103,7 +106,7 @@
       '',
       '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
       '  float dist = -mv.z;',
-      '  gl_PointSize = aSize * (1.0 + uEnergy * 0.4) * (300.0 / max(10.0, dist));',
+      '  gl_PointSize = aSize * (1.0 + uEnergy * 0.4) * (300.0 / max(10.0, dist)) * uPixelRatio;',
       '  gl_Position = projectionMatrix * mv;',
       '  vAlpha = 0.55 + 0.45 * sin(t * 1.2 + s);',
       '}'
@@ -286,6 +289,9 @@
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    if (this.material && this.material.uniforms && this.material.uniforms.uPixelRatio) {
+      this.material.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
+    }
   };
 
   ParticleSystem.prototype._buildGeometry = function () {
@@ -376,6 +382,7 @@
         uWind: { value: new THREE.Vector2(this.params.wind.x, this.params.wind.z) },
         uEnergy: { value: this.params.emissionForce },
         uScale: { value: this.params.scale * 0.3 },
+        uPixelRatio: { value: this.renderer ? this.renderer.getPixelRatio() : 1 },
         uOpacity: { value: this.params.opacity },
         uEdgeSoftness: { value: this.params.edgeSoftness }
       },

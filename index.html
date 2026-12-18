@@ -12,9 +12,9 @@
 <link rel="dns-prefetch" href="https://p1.music.126.net">
 <link rel="dns-prefetch" href="https://p2.music.126.net">
 <!-- preload 关键 CSS/JS → LCP 提速 -->
-<link rel="preload" as="style" href="assets/css/style.css?v=20261218p">
-<link rel="preload" as="style" href="assets/css/theme-light.css?v=20261218p">
-<link rel="preload" as="script" href="assets/js/fx.js?v=20261218p">
+<link rel="preload" as="style" href="assets/css/style.css?v=20261219a">
+<link rel="preload" as="style" href="assets/css/theme-light.css?v=20261219a">
+<link rel="preload" as="script" href="assets/js/fx.js?v=20261219a">
 <title>绿音音乐 GreenTune — 发现好音乐，听见每一句歌词</title>
 <meta name="description" content="绿音音乐 GreenTune — 聚合 QQ 音乐、酷狗音乐、网易云音乐完整曲库与沉浸式 3D 粒子歌词的在线音乐网站。所有展示曲目均可完整播放，逐句歌词与播放进度实时对齐。">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
@@ -24,12 +24,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="assets/css/style.css?v=20261218p">
-<link rel="stylesheet" href="assets/css/fx2.css?v=20261218p">
-<link rel="stylesheet" href="assets/css/theme-light.css?v=20261218p">
-<link rel="stylesheet" href="assets/css/stage.css?v=20261218p">
-<link rel="stylesheet" href="assets/css/ins-2026.css?v=20261218p">
-<link rel="stylesheet" href="assets/css/particle-panel.css?v=20261218p">
+<link rel="stylesheet" href="assets/css/style.css?v=20261219a">
+<link rel="stylesheet" href="assets/css/fx2.css?v=20261219a">
+<link rel="stylesheet" href="assets/css/theme-light.css?v=20261219a">
+<link rel="stylesheet" href="assets/css/stage.css?v=20261219a">
+<link rel="stylesheet" href="assets/css/ins-2026.css?v=20261219a">
+<link rel="stylesheet" href="assets/css/particle-panel.css?v=20261219a">
 </head>
 <body>
 <!-- DIY 粒子层容器（三个页面共用，默认 aurora 风格） -->
@@ -253,11 +253,47 @@
             </div>
           </div>
         </article>
+        <article class="slide" data-slide="3">
+          <div class="slide__img" style="background-image:url('https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=1920&q=80&auto=format&fit=crop')"></div>
+          <div class="slide__overlay"></div>
+          <div class="slide__particles"></div>
+          <div class="slide__body">
+            <span class="slide__tag">AMBIENT</span>
+            <h2 class="slide__title">沉浸每一段<br/>独处时光</h2>
+            <p class="slide__desc">ins 氛围感视觉 · 柔光粒子 · 深夜治愈电台</p>
+            <div class="slide__actions">
+              <button class="btn btn--neon" data-play-album="3">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                立即播放
+              </button>
+              <button class="btn btn--ghost">了解更多</button>
+            </div>
+          </div>
+        </article>
+        <article class="slide" data-slide="4">
+          <div class="slide__img" style="background-image:url('https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1920&q=80&auto=format&fit=crop')"></div>
+          <div class="slide__overlay"></div>
+          <div class="slide__particles"></div>
+          <div class="slide__body">
+            <span class="slide__tag">NIGHT SKY</span>
+            <h2 class="slide__title">在星空下<br/>听见宇宙</h2>
+            <p class="slide__desc">星空银河粒子 · 沉浸式 3D 舞台 · 视觉与听觉共振</p>
+            <div class="slide__actions">
+              <button class="btn btn--neon" data-play-album="4">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                立即播放
+              </button>
+              <button class="btn btn--ghost">了解更多</button>
+            </div>
+          </div>
+        </article>
       </div>
       <div class="banner__progress" id="bannerProgress">
         <div class="banner__bar is-active" data-bar="0"><span></span></div>
         <div class="banner__bar" data-bar="1"><span></span></div>
         <div class="banner__bar" data-bar="2"><span></span></div>
+        <div class="banner__bar" data-bar="3"><span></span></div>
+        <div class="banner__bar" data-bar="4"><span></span></div>
       </div>
     </section>
 
@@ -664,14 +700,14 @@
 <!-- Mineradio 同款核心库：Three.js r128 (WebGL 3D) + GSAP 3 (动画) -->
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
-<script src="assets/js/particles.js?v=20261218p"></script>
-<script src="assets/js/particle-panel.js?v=20261218p"></script>
+<script src="assets/js/particles.js?v=20261219a"></script>
+<script src="assets/js/particle-panel.js?v=20261219a"></script>
 <script src="assets/js/lyrics.js"></script>
 <script src="assets/js/sources.js"></script>
 <script src="assets/js/align.js"></script>
 <script src="assets/js/local.js"></script>
-<script src="assets/js/fx.js?v=20261218p"></script>
-<script src="assets/js/player.js?v=20261218p"></script>
+<script src="assets/js/fx.js?v=20261219a"></script>
+<script src="assets/js/player.js?v=20261219a"></script>
 <script>
 /* 公网部署接线：GitHub Pages 与 Sealos 一体域固定连接 24 小时在线的公网后端；
    本地 localhost 开发不设置，仍走 localhost:9090 / 同源自动探测。 */
@@ -682,12 +718,12 @@
   }
 })();
 </script>
-<script src="assets/js/api.js?v=20261218p"></script>
-<script src="assets/js/online.js?v=20261218p"></script>
-<script src="assets/js/stage.js?v=20261218p"></script>
-<script src="assets/js/app.js?v=20261218p"></script>
-<script src="assets/js/aurora-stage.js?v=20261218p"></script>
-<script src="assets/js/scene-fx.js?v=20261218p"></script>
+<script src="assets/js/api.js?v=20261219a"></script>
+<script src="assets/js/online.js?v=20261219a"></script>
+<script src="assets/js/stage.js?v=20261219a"></script>
+<script src="assets/js/app.js?v=20261219a"></script>
+<script src="assets/js/aurora-stage.js?v=20261219a"></script>
+<script src="assets/js/scene-fx.js?v=20261219a"></script>
 <!-- 吞掉无意义的跨域 Script error, 让控制台干净 -->
 <script>
   // Script error 是浏览器对跨域脚本错误的安全匿名化, 无法获取堆栈 → 直接吞

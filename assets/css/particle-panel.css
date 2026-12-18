@@ -444,12 +444,20 @@ html[data-theme="light"] .gt-panel__toggle {
   pointer-events: none;
 }
 
-/* ---- 粒子层容器样式 ---- */
+/* ---- 粒子层容器样式 ----
+ * 全屏 fixed 漂浮在内容之上（pointer-events:none 不挡交互）：
+ * 之前是 absolute + 无 z-index，被 .layout/.main(z-index:1) 盖住，
+ * 浅色 ins 主题下完全看不见 → 用户反馈"粒子没展现出来"。
+ * 现在 z-index:3 浮在内容之上、UI(60+)之下；沉浸模式提到 101 浮在沉浸层之上。 */
 .gt-particles-layer {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  width: 100vw;
+  height: 100vh;
+  z-index: 3;
   overflow: hidden;
   pointer-events: none;
+}
+body.imm-open .gt-particles-layer {
+  z-index: 101;
 }

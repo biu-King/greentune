@@ -496,15 +496,26 @@
   }
 
   function homeFallbackCollections() {
+    // 2026-12-19: 歌单封面改为 ins 氛围感 Unsplash 图（用户要求"ins 氛围感设计化"）
+    var ins = [
+      'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=600&q=80&auto=format&fit=crop',
+      'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=600&q=80&auto=format&fit=crop',
+      'https://images.unsplash.com/photo-1506157786151-b8491531f063?w=600&q=80&auto=format&fit=crop',
+      'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=600&q=80&auto=format&fit=crop',
+      'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&q=80&auto=format&fit=crop',
+      'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=600&q=80&auto=format&fit=crop',
+      'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&q=80&auto=format&fit=crop',
+      'https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=600&q=80&auto=format&fit=crop'
+    ];
     return [
-      { id: 'pl_electronic',  name: '电子氛围',     artist: '电子精选',   art: coverFor('ClubNight','C'),   genre: 'electronic' },
-      { id: 'pl_poplove',     name: '华语浪漫',     artist: '华语浪漫',   art: coverFor('PopLove','P'),     genre: 'pop' },
-      { id: 'pl_chill',       name: '静谧夜色',     artist: '深夜电台',   art: coverFor('LofiChill','L'),   genre: 'chill' },
-      { id: 'pl_rock',        name: '摇滚现场',     artist: '热血摇滚',   art: coverFor('RockOn','R'),      genre: 'rock' },
-      { id: 'pl_hiphop',      name: '街头说唱',     artist: '街头说唱',   art: coverFor('HipHop','H'),      genre: 'hiphop' },
-      { id: 'pl_classic',     name: '经典怀旧',     artist: '经典怀旧',   art: coverFor('ClassicGold','G'), genre: 'classic' },
-      { id: 'pl_kpop',        name: '韩流精选',     artist: '韩流精选',   art: coverFor('KPopWave','K'),    genre: 'kpop' },
-      { id: 'pl_latin',       name: '拉丁节拍',     artist: '拉丁节拍',   art: coverFor('LatinRhythm','L'), genre: 'latin' }
+      { id: 'pl_electronic',  name: '电子氛围',     artist: '电子精选',   art: ins[0], genre: 'electronic' },
+      { id: 'pl_poplove',     name: '华语浪漫',     artist: '华语浪漫',   art: ins[1], genre: 'pop' },
+      { id: 'pl_chill',       name: '静谧夜色',     artist: '深夜电台',   art: ins[2], genre: 'chill' },
+      { id: 'pl_rock',        name: '摇滚现场',     artist: '热血摇滚',   art: ins[3], genre: 'rock' },
+      { id: 'pl_hiphop',      name: '街头说唱',     artist: '街头说唱',   art: ins[4], genre: 'hiphop' },
+      { id: 'pl_classic',     name: '经典怀旧',     artist: '经典怀旧',   art: ins[5], genre: 'classic' },
+      { id: 'pl_kpop',        name: '韩流精选',     artist: '韩流精选',   art: ins[6], genre: 'kpop' },
+      { id: 'pl_latin',       name: '拉丁节拍',     artist: '拉丁节拍',   art: ins[7], genre: 'latin' }
     ];
   }
 
@@ -3733,20 +3744,15 @@
     // 🎨 开启 Ins风 + 韩风 背景主题（CSS 变量开关，随时可切）
     document.body.classList.add('theme-ins-korean');
 
-    // ✨ 初始化 DIY 粒子系统 — 默认极光预设 (Aurora)
-    // 之前老系统 fx.js / aurora-stage.js / scene-fx.js 都 early-exit 说 DIY 接管
-    // 但 DIY 系统自己从来没 create() — 这是根因！
-    try {
-      var layer = document.getElementById('gtParticlesLayer');
-      if (layer && window.GT && GT.Particles) {
-        var ps = GT.Particles.create(layer, GT.Particles.getPreset('aurora'));
-        window.__gtParticleSys = ps;
-        console.log('[particles] ✅ DIY system created with DEFAULT preset: aurora');
-      } else {
-        console.warn('[particles] gtParticlesLayer or GT.Particles missing, skipping auto-init');
-      }
-    } catch (e) {
-      console.error('[particles] auto-init failed:', e);
+    // ✨ 兜底：若 index.html 末尾内联脚本还没创建粒子实例，这里补建一次。
+    // 注意必须守卫 window.__gtParticleSys，否则会 create 出两个 WebGL 实例（双倍 GPU + FPS 掉）。
+    if (!window.__gtParticleSys) {
+      try {
+        var layer = document.getElementById('gtParticlesLayer');
+        if (layer && window.GT && GT.Particles) {
+          window.__gtParticleSys = GT.Particles.create(layer, GT.Particles.getPreset('aurora'));
+        }
+      } catch (e) {}
     }
 
     P.init({
