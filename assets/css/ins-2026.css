@@ -1011,20 +1011,25 @@ html, body { max-width: 100%; overflow-x: hidden; }
  * 480px 移动端专项：QQ 式 4 tab 底部导航、播放器紧凑化、banner 竖屏友好
  * ============================================================ */
 @media (max-width: 480px) {
-  /* --- 底部导航：4 列 tabbar（推荐/排行/歌单/我的），单行 56px --- */
+  /* --- 底部导航：QQ 式 4 tab，侧边栏 → fixed bottom --- */
   :root { --mobile-nav-h: 56px; }
-  body { padding-bottom: calc(var(--player-h) + var(--mobile-nav-h) + 10px) !important; }
-
+  body { padding-left: 0 !important; padding-bottom: calc(var(--player-h) + var(--mobile-nav-h) + 8px) !important; }
+  /* 隐藏 sidebar 顶部 logo 和 brand 文字（tabbar 不需要） */
+  .sidebar__brand, .sidebar__logo { display: none !important; }
+  /* sidebar 从左侧固定到底部 */
   .sidebar {
-    height: var(--mobile-nav-h) !important;
-    padding: 4px 2px !important;
+    position: fixed !important; left: 0 !important; right: 0 !important; top: auto !important; bottom: 0 !important;
+    width: 100% !important; height: var(--mobile-nav-h) !important;
+    padding: 4px 2px !important; z-index: 850;
     background: rgba(255, 252, 247, .92) !important;
     backdrop-filter: blur(14px) saturate(140%);
     box-shadow: 0 -1px 14px rgba(90, 72, 56, .14) !important;
+    border-right: none !important; border-top: 1px solid rgba(120, 96, 72, .08) !important;
   }
   html[data-theme="dark"] .sidebar {
     background: rgba(22, 19, 17, .94) !important;
     box-shadow: 0 -1px 14px rgba(0, 0, 0, .55) !important;
+    border-top-color: rgba(255, 246, 235, .08) !important;
   }
   .sidebar__scroll {
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;

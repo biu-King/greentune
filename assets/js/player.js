@@ -171,14 +171,15 @@
       }).catch(function () { delete self._prefetchInFlight[src]; });
     },
 
-    /** 判断返回的音频是否为试听片段：与整曲元数据时长明显不符即判定为片段 */
+    /** 判断返回的音频是否为试听片段：阈值放宽给后端 4 层回退留时间 */
     _isClip: function (actual, expected) {
       if (!actual || actual <= 0) return false;
       if (expected && expected > 60) {
-        return actual < Math.min(expected * 0.65, expected - 15);
+        // 放宽: 0.65→0.50, -15→-30 → 只有真·30s 试听片段才触发换源
+        return actual < Math.min(expected * 0.50, expected - 30);
       }
-      // 元数据时长缺失时，40 秒以内且还有后续音源可换 → 视为片段
-      return actual < 40;
+      // 元数据时长缺失时，只有 < 25s 才视为片段（给后端回退）
+      return actual < 25;
     },
 
     /** 解析单个源 → 返回可直接播放的 URL */
