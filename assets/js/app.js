@@ -3733,6 +3733,22 @@
     // 🎨 开启 Ins风 + 韩风 背景主题（CSS 变量开关，随时可切）
     document.body.classList.add('theme-ins-korean');
 
+    // ✨ 初始化 DIY 粒子系统 — 默认极光预设 (Aurora)
+    // 之前老系统 fx.js / aurora-stage.js / scene-fx.js 都 early-exit 说 DIY 接管
+    // 但 DIY 系统自己从来没 create() — 这是根因！
+    try {
+      var layer = document.getElementById('gtParticlesLayer');
+      if (layer && window.GT && GT.Particles) {
+        var ps = GT.Particles.create(layer, GT.Particles.getPreset('aurora'));
+        window.__gtParticleSys = ps;
+        console.log('[particles] ✅ DIY system created with DEFAULT preset: aurora');
+      } else {
+        console.warn('[particles] gtParticlesLayer or GT.Particles missing, skipping auto-init');
+      }
+    } catch (e) {
+      console.error('[particles] auto-init failed:', e);
+    }
+
     P.init({
       container: '#waveform',
       waveColor: 'rgba(255,255,255,.22)',
