@@ -144,11 +144,21 @@ func (s *KugouService) HandlerStream(c *fiber.Ctx) error {
 	}
 	rangeHdr := c.Get("Range")
 
+	// 多级回退: playInfo → gdstudio kugou → 直接空返回
+	var streamURL string
 	info := s.getPlayInfo(hash)
-	if info.url == "" {
+	if info.url != "" {
+		streamURL = info.url
+	} else {
+		// gdstudio 酷狗源
+		if u := s.tryFromGdStudio(hash); u != "" {
+			streamURL = u
+		}
+	}
+	if streamURL == "" {
 		return c.Status(404).SendString("no play url")
 	}
-	return streamProxy(c, info.url, rangeHdr, kugouReferer, kugouUA)
+	return streamProxy(c, streamURL, rangeHdr, kugouReferer, kugouUA)
 }
 
 func (s *KugouService) HandlerLyric(c *fiber.Ctx) error {
@@ -301,6 +311,27 @@ func (s *KugouService) getPlayInfo(hash string) kugouPlayInfo {
 func cleanKugouField(s string) string {
 	s = strings.ReplaceAll(s, "<[^>]+>", "")
 	return strings.TrimSpace(s)
+}
+
+func (s *KugouService) tryFromGdStudio(hash string) string {
+	body, err := httpGetRaw(
+		fmt.Sprintf("https://music-api.gdstudio.xyz/api.php?types=url&source=kugou&id=%s&br=320", url.QueryEscape(hash)),
+		kugouReferer, kugouUA)
+	if err != nil {
+		return ""
+	}
+	var raw map[string]interface{}
+	if err := json.Unmarshal(body, &raw); err != nil {
+		u := strings.TrimSpace(string(body))
+		if strings.HasPrefix(u, "http") {
+			return u
+		}
+		return ""
+	}
+	if u, ok := raw["url"].(string); ok && u != "" {
+		return u
+	}
+	return ""
 }
 
 func parseInt(s string) (int, error) {
