@@ -47,8 +47,9 @@
     },
     wave: {
       // 2026-12-19 SR-particle 风格 3D 波浪点阵（沉浸/歌词页默认最佳预设）
-      // 网格点阵铺在面向相机的平面 + shader 驱动 y 波浪起伏 + 蓝→青渐变 + additive 发光
-      particleCount: 9000, particleSize: 0.075, emissionForce: 0.8,
+      // 80×80 网格点阵正对相机 + shader 驱动 y 波浪起伏 + 蓝→青渐变 + additive 发光
+      // (点距 ~7.4px, 点大小 ~2.4-4.8px → 清晰点阵有空隙, 不像糊成一片)
+      particleCount: 6400, particleSize: 0.06, emissionForce: 0.8,
       shape: 'soft-circle', edgeSoftness: 0.5,
       color: '#2f6bff', color2: '#19e3ff', colorBlend: 0.5,
       gravity: { x: 0, y: 0, z: 0 }, wind: { x: 0, z: 0 },
@@ -113,7 +114,7 @@
       '  p.x += uGravity.z * t * 0.05;',
       '',
       '  // 3D 波浪起伏 (SR-particle wave preset): 网格点阵随时间波浪流动',
-      '  p.y += uWave * (sin(p.x * 0.9 + t * 1.6) * 0.8 + sin(p.z * 1.1 + t * 1.1) * 0.35);',
+      '  p.y += uWave * (sin(p.x * 0.9 + t * 1.6) * 1.0 + sin(p.x * 1.7 - t * 1.2) * 0.3);',
       '',
       '  // 噪声漂浮 (wave 时关闭, 保持网格整齐)',
       '  float nz = 1.0 - uWave;',
@@ -359,8 +360,8 @@
         var wgx = (i % wsq) / Math.max(1, wsq - 1) - 0.5;
         var wgy = Math.floor(i / wsq) / Math.max(1, wsq - 1) - 0.5;
         x = wgx * 1.22;
-        y = wgy * 0.84;
-        z = rand(-0.15, 0.15);
+        y = wgy * 1.05;
+        z = 0; // 平整网格: 深度随机会让点阵透视糊掉, 看不出规则网格
       } else if (this.params.grid) {
         // 网格分布
         var gs = Math.sqrt(n);
@@ -438,8 +439,9 @@
       self.material.uniforms.uOpacity.value = self.params.opacity;
       self.material.uniforms.uEdgeSoftness.value = self.params.edgeSoftness;
       if (self.material.uniforms.uWave) self.material.uniforms.uWave.value = self.params.wave ? 1 : 0;
-      // wave 网格保持正对相机不旋转 (否则网格转走变形)
+      // wave 网格保持正对相机不旋转: 重置之前累积的 rotation (否则网格斜 20° 像散点)
       if (!self.params.wave) self.points.rotation.y += 0.0004 + self.params.wind.x * 0.002;
+      else self.points.rotation.y = 0;
       self.renderer.render(self.scene, self.camera);
     }
     tick();
