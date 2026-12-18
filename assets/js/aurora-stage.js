@@ -50,7 +50,8 @@
       renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: false, powerPreference: 'low-power' });
     } catch (e) { return; }
     renderer.setClearColor(0x000000, 0);
-    var dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    var MOBILE = window.innerWidth <= 768;
+    var dpr = Math.min(window.devicePixelRatio || 1, MOBILE ? 1.5 : 1.75);
     renderer.setPixelRatio(dpr);
 
     var scene = new THREE.Scene();
@@ -61,7 +62,7 @@
     scene.add(group);
 
     // --- 主粒子星云 ---
-    var COUNT = REDUCED ? 500 : 1500;
+    var COUNT = REDUCED ? 500 : (MOBILE ? 820 : 1500);
     var positions = new Float32Array(COUNT * 3);
     var colors = new Float32Array(COUNT * 3);
     var sizes = new Float32Array(COUNT);
@@ -125,7 +126,7 @@
     group.add(points);
 
     // --- 大颗柔光散景 ---
-    var BOKEH = REDUCED ? 40 : 120;
+    var BOKEH = REDUCED ? 40 : (MOBILE ? 56 : 120);
     var bp = new Float32Array(BOKEH * 3);
     var bc = new Float32Array(BOKEH * 3);
     var bs = new Float32Array(BOKEH);

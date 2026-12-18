@@ -157,8 +157,58 @@ public class NetEaseService {
             if (total <= 0) {
                 total = songs.size();
             }
-            return new SearchResult(total, songs);
+            return new SearchResult(total, rankByRelevance(songs, keyword));
         });
+    }
+
+    /** 搜索相关性排序：优先原唱/精确歌名，压低翻唱、伴奏、KTV、纯音乐等版本 */
+    private static List<Song> rankByRelevance(List<Song> songs, String keyword) {
+        if (songs == null || songs.size() <= 1) return songs == null ? List.of() : songs;
+        String raw = keyword == null ? "" : keyword.trim().toLowerCase();
+        List<String> tokens = new ArrayList<>();
+        for (String t : raw.split("\\s+")) {
+            if (!t.isBlank()) tokens.add(t);
+        }
+        List<Song> copy = new ArrayList<>(songs);
+        copy.sort((a, b) -> Integer.compare(scoreSong(b, raw, tokens), scoreSong(a, raw, tokens)));
+        return copy;
+    }
+
+    private static int scoreSong(Song s, String rawQuery, List<String> tokens) {
+        String title = normalizeText(s.name());
+        String artist = normalizeText(s.artistNames());
+        String album = normalizeText(s.albumName());
+        String q = normalizeText(rawQuery);
+        int score = 0;
+        for (String t : tokens) {
+            String n = normalizeText(t);
+            if (n.isEmpty()) continue;
+            if (title.equals(n)) score += 80;
+            else if (title.startsWith(n)) score += 45;
+            else if (title.contains(n)) score += 28;
+            if (artist.equals(n)) score += 90;
+            else if (artist.contains(n)) score += 55;
+            else if (album.contains(n)) score += 8;
+        }
+        if (title.equals(q)) score += 60;
+        if (rawQuery.contains(" ") && artist.contains(normalizeText(rawQuery.replace(" ", "")))) score += 30;
+        String[] badWords = {"原唱", "翻唱", "伴奏", "ktv", "纯音乐", "钢琴版", "吉他版", "dj版",
+                "cover", "片段", "试听", "铃声", "串烧", "降调", "加速", "慢摇", "现场版"};
+        for (String b : badWords) {
+            if (title.contains(b)) { score -= 35; break; }
+        }
+        if (artist.contains("cover") || artist.contains("翻唱")) score -= 30;
+        // 查询包含歌手名且歌手精确匹配时，强力加权
+        for (String t : tokens) {
+            String n = normalizeText(t);
+            if (!n.isEmpty() && artist.equals(n)) { score += 60; break; }
+        }
+        return score;
+    }
+
+    private static String normalizeText(String s) {
+        if (s == null) return "";
+        return s.toLowerCase().replaceAll("[\\s\\p{Punct}，。·、（）()\\[\\]【】《》]+", "");
     }
 
     /** 歌词（原文 + 翻译） */

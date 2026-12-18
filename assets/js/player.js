@@ -53,7 +53,9 @@
       this.ws.on('pause', function () { self.emit('state', 'paused'); });
       this.ws.on('finish', function () { self.onFinished(); });
       this.ws.on('seeking', function (t) { self.emit('seek', t); });
-      this.ws.on('error', function (err) { self.emit('error', err); });
+      this.ws.on('error', function (err) {
+        if (!self._isSwitching && Date.now() >= (self._suppressErrorUntil || 0)) self.emit('error', err);
+      });
       this.ws.on('loading', function (p) { self.emit('loading', p); });
       this.ws.on('decode', function (d) { self.emit('decode', d); });
 
@@ -169,71 +171,88 @@
       }).catch(function () { delete self._prefetchInFlight[src]; });
     },
 
-    /** 解析 src: 多源回退链 (| 分隔) 逐个尝试 → 返回第一个可用 CDN mp3 URL */
-    _resolveSrc: function (rawSrc, switchToken) {
-      if (!rawSrc) return Promise.reject(new Error('empty src'));
-      var self = this;
+    /** 判断返回的音频是否为试听片段：与整曲元数据时长明显不符即判定为片段 */
+    _isClip: function (actual, expected) {
+      if (!actual || actual <= 0) return false;
+      if (expected && expected > 60) {
+        return actual < Math.min(expected * 0.65, expected - 15);
+      }
+      // 元数据时长缺失时，40 秒以内且还有后续音源可换 → 视为片段
+      return actual < 40;
+    },
 
-      // 已经是 blob / CDN 直接 URL → 直接返回
+    /** 解析单个源 → 返回可直接播放的 URL */
+    _resolveCandidate: function (src, switchToken) {
+      var self = this;
+      if (switchToken !== undefined && switchToken !== self._switchToken) {
+        return Promise.reject(new Error('switched-away'));
+      }
+      if (!src) return Promise.reject(new Error('empty src'));
+      if (this._urlCache[src]) return Promise.resolve(this._urlCache[src]);
+      if (src.indexOf('blob:') === 0) return Promise.resolve(src);
+      if (/\.(mp3|m4a|flac|wav|aac)(\?|$)/i.test(src)) return Promise.resolve(src);
+
+      var isGDStudio = src.indexOf('music-api.gdstudio.xyz') >= 0;
+      var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timer = controller ? setTimeout(function () { controller.abort(); }, 14000) : null;
+      return fetch(src, { credentials: 'omit', signal: controller ? controller.signal : undefined }).then(function (r) {
+        if (timer) clearTimeout(timer);
+        if (switchToken !== undefined && switchToken !== self._switchToken) {
+          throw new Error('switched-away');
+        }
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        // 302 重定向 (Meting 等): fetch 已跟随, r.url 是最终 URL (mp3)
+        if (r.url && /mp3|m4a|flac|wav|aac/i.test(r.url)) {
+          self._urlCache[src] = r.url;
+          return r.url;
+        }
+        // GDStudio JSON: 解析 .url 字段
+        if (isGDStudio) {
+          return r.json().then(function (j) {
+            var cd = j && j.url;
+            if (cd && /mp3|m4a|flac/i.test(cd)) {
+              self._urlCache[src] = cd;
+              return cd;
+            }
+            throw new Error('GDStudio no url field');
+          });
+        }
+        // 音频代理 (audio/*) 直接用原始 URL
+        var ct = r.headers.get('content-type') || '';
+        if (ct.indexOf('audio') >= 0) {
+          self._urlCache[src] = src;
+          return src;
+        }
+        var loc = r.headers.get('location');
+        if (loc && /mp3|m4a/i.test(loc)) {
+          self._urlCache[src] = loc;
+          return loc;
+        }
+        throw new Error('unexpected response');
+      }).catch(function (err) {
+        if (timer) clearTimeout(timer);
+        throw err;
+      });
+    },
+
+    /** 兼容旧调用：多源回退链逐个尝试 → 返回第一个可用 CDN mp3 URL */
+    _resolveSrc: function (rawSrc, switchToken) {
+      var self = this;
+      if (!rawSrc) return Promise.reject(new Error('empty src'));
       if (this._urlCache[rawSrc]) return Promise.resolve(this._urlCache[rawSrc]);
       if (rawSrc.indexOf('blob:') === 0) return Promise.resolve(rawSrc);
-
-      // 解析多源回退链
       var sources = rawSrc.split('|').map(function (s) { return s.trim(); }).filter(Boolean);
       if (!sources.length) return Promise.reject(new Error('no sources'));
-
       function trySource(idx) {
         if (switchToken !== undefined && switchToken !== self._switchToken) {
           return Promise.reject(new Error('switched-away'));
         }
-        if (idx >= sources.length) {
-          return Promise.reject(new Error('all sources failed'));
-        }
-        var src = sources[idx];
-        var isGDStudio = src.indexOf('music-api.gdstudio.xyz') >= 0;
-        // 给每个源 6s 超时
-        var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        var timer = controller ? setTimeout(function () { controller.abort(); }, 6000) : null;
-        return fetch(src, { credentials: 'omit', signal: controller ? controller.signal : undefined }).then(function (r) {
-          if (timer) clearTimeout(timer);
-          if (switchToken !== undefined && switchToken !== self._switchToken) {
-            throw new Error('switched-away');
-          }
-          if (!r.ok) throw new Error('HTTP ' + r.status);
-          // 302 重定向 (Meting/Julym 等): fetch 已跟随, r.url 是最终 URL (mp3)
-          if (r.url && /mp3|m4a|flac|wav|aac/i.test(r.url)) {
-            self._urlCache[rawSrc] = r.url;
-            return r.url;
-          }
-          // GDStudio JSON: 解析 .url 字段
-          if (isGDStudio) {
-            return r.json().then(function (j) {
-              var cd = j && j.url;
-              if (cd && /mp3|m4a|flac/i.test(cd)) {
-                self._urlCache[rawSrc] = cd;
-                return cd;
-              }
-              throw new Error('GDStudio no url field');
-            });
-          }
-          // 纯文本 URL (后端代理 redirect)
-          var ct = r.headers.get('content-type') || '';
-          if (ct.indexOf('audio') >= 0) {
-            self._urlCache[rawSrc] = src;  // 直接用原始代理 URL
-            return src;
-          }
-          // 再试 location header
-          var loc = r.headers.get('location');
-          if (loc && /mp3|m4a/i.test(loc)) {
-            self._urlCache[rawSrc] = loc;
-            return loc;
-          }
-          throw new Error('unexpected response');
+        if (idx >= sources.length) return Promise.reject(new Error('all sources failed'));
+        return self._resolveCandidate(sources[idx], switchToken).then(function (u) {
+          self._urlCache[rawSrc] = u;
+          return u;
         }).catch(function (err) {
-          if (switchToken !== undefined && switchToken !== self._switchToken) {
-            throw err;  // 已切走, 直接失败
-          }
-          // 当前源失败, 试下一个
+          if (switchToken !== undefined && switchToken !== self._switchToken) throw err;
           console.warn('[P] source fail (' + (idx + 1) + '/' + sources.length + '): ' + err.message);
           return trySource(idx + 1);
         });
@@ -259,6 +278,9 @@
       this.isPreview = !!track.preview;
       this.fullDuration = track.duration || 0;
       this.songOffset = 0;
+      this._sources = [];
+      this._sourceIndex = -1;
+      this._suppressErrorUntil = 0;
       this.emit('track', track);
       this.emit('loading', 0);
 
@@ -270,15 +292,12 @@
         return;
       }
 
+      var sources = rawSrc.split('|').map(function (s) { return s.trim(); }).filter(Boolean);
+      var expectedList = sources.map(function () { return track.duration || 0; });
+      this._sources = sources;
+      var tried = 0;
       var didPlay = false;
-      function playNow() {
-        if (didPlay) return;
-        if (self._switchToken !== expectedToken) return;  // 已切走, 不操作
-        didPlay = true;
-        self.emit('ready', self.displayDuration());
-        self._isSwitching = false;
-        if (autoplay) self.play();
-      }
+      var crossTried = false;
 
       function onError(err) {
         if (self._switchToken !== expectedToken) return;
@@ -289,38 +308,105 @@
         }
       }
 
-      // === 解析 src (多 CDN 回退链) ===
-      this._resolveSrc(rawSrc, expectedToken).then(function (useSrc) {
-        // 又检查一次 token
+      // 逐源解析并校验实际音频时长；30s 试听片段自动跳过换下一个完整源
+      function tryNext(reason) {
         if (self._switchToken !== expectedToken) return;
-
-        // 给原生 audio 绑事件 + autoplay
-        var me = null;
-        try { me = self.ws.getMediaElement(); } catch (e) {}
-
-        if (me) {
-          // 清掉之前可能残留的事件监听
-          try {
-            me.removeEventListener('canplay', playNow);
-            me.removeEventListener('playing', playNow);
-          } catch (e) {}
-          me.addEventListener('canplay', playNow, { once: true });
-          me.addEventListener('playing', playNow, { once: true });
-          if (autoplay) me.autoplay = true;
-          me.preload = 'auto';
+        if (tried >= sources.length) {
+          // 所有主源失败/仅为 30s 片段时，尝试用歌名+歌手去酷狗匹配其他完整版本
+          if (!crossTried) {
+            crossTried = true;
+            var kw = ((track.title || '') + ' ' + (track.artist || '')).trim();
+            var OnlineMod = window.GT && GT.Online;
+            if (kw && OnlineMod && OnlineMod.kugouSearch && OnlineMod.kugouToTrack) {
+              self.emit('notice', '正在为你匹配其他完整音源…');
+              OnlineMod.kugouSearch(kw, 5).then(function (res) {
+                if (self._switchToken !== expectedToken) return;
+                var list = (res && res.list) || [];
+                var titleLow = (track.title || '').toLowerCase();
+                var cand = list.filter(function (s) {
+                  var n = (s.name || '').toLowerCase();
+                  return n && titleLow && (n.indexOf(titleLow.slice(0, 4)) >= 0 || titleLow.indexOf(n.slice(0, 4)) >= 0);
+                })[0] || list[0];
+                var kt = cand ? OnlineMod.kugouToTrack(cand) : null;
+                if (kt && kt.src) {
+                  sources.push(kt.src);
+                  expectedList.push(kt.duration || 0);
+                  self._sources = sources;
+                  tried = sources.length - 1;
+                  tryNext('fallback');
+                } else {
+                  onError(new Error(reason === 'clip' ? '仅找到试听片段，暂无完整音源' : 'all sources failed'));
+                }
+              }).catch(function () {
+                if (self._switchToken !== expectedToken) return;
+                onError(new Error(reason === 'clip' ? '仅找到试听片段，暂无完整音源' : 'all sources failed'));
+              });
+              return;
+            }
+          }
+          onError(new Error(reason === 'clip' ? '仅找到试听片段，暂无完整音源' : 'all sources failed'));
+          return;
         }
+        var srcIdx = tried;
+        var src = sources[srcIdx];
+        self._sourceIndex = srcIdx;
+        tried++;
+        var expectedForSource = expectedList[srcIdx] || 0;
+        if (reason === 'clip') self.emit('notice', '已切换到完整音源');
 
-        self.ws.load(useSrc);
-        self.ws.once('ready', playNow);
-        self.ws.once('error', onError);
-        // 兜底: 8s 内没 ready 也触发 playNow (即使可能没声音)
-        setTimeout(function () {
-          if (self._switchToken === expectedToken && !didPlay) playNow();
-        }, 8000);
-      }).catch(function (err) {
-        if (self._switchToken !== expectedToken) return;
-        onError(err);
-      });
+        self._resolveCandidate(src, expectedToken).then(function (useSrc) {
+          if (self._switchToken !== expectedToken) return;
+          var readyHandled = false;
+
+          function handleReady() {
+            if (readyHandled || self._switchToken !== expectedToken) return;
+            readyHandled = true;
+            var actual = 0;
+            try { actual = self.ws.getDuration() || 0; } catch (e) {}
+            var expected = expectedForSource || track.duration || 0;
+            if (self._isClip(actual, expected)) {
+              console.warn('[P] clip detected (' + actual.toFixed(1) + 's), trying next full source');
+              try { self.ws.pause(); } catch (e) {}
+              tryNext('clip');
+              return;
+            }
+            if (actual > 0) self.fullDuration = actual;
+            else if (!self.fullDuration) self.fullDuration = expected;
+            self._suppressErrorUntil = Date.now() + 1500;
+            self.emit('ready', self.displayDuration());
+            self._isSwitching = false;
+            didPlay = true;
+            if (autoplay) self.play();
+          }
+
+          var me = null;
+          try { me = self.ws.getMediaElement(); } catch (e) {}
+          if (me) {
+            try { me.autoplay = false; me.preload = 'auto'; } catch (e) {}
+          }
+          self.ws.once('ready', handleReady);
+          self.ws.once('error', function (err) {
+            if (self._switchToken !== expectedToken || readyHandled) return;
+            readyHandled = true;
+            tryNext('error');
+          });
+          self.ws.load(useSrc);
+          // 兜底：ready 事件偶发丢失时继续下一源
+          setTimeout(function () {
+            if (self._switchToken !== expectedToken || readyHandled) return;
+            var actual = 0;
+            try { actual = self.ws.getDuration() || 0; } catch (e) {}
+            if (actual > 0) { handleReady(); return; }
+            readyHandled = true;
+            tryNext('timeout');
+          }, 14000);
+        }).catch(function (err) {
+          if (self._switchToken !== expectedToken) return;
+          console.warn('[P] source resolve fail: ' + (err && err.message));
+          tryNext('error');
+        });
+      }
+      tryNext();
 
       // === 预取前后一首 (后台解析, 不用 token) ===
       var nextIdx = index + 1;

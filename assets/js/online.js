@@ -68,16 +68,16 @@
       var parts = id.split('_');
       if (parts.length === 2 && /^\d+$/.test(parts[1])) neteaseId = parts[1];
     }
-    // === 多 CDN 回退链: 用 | 分隔, player.js _resolveSrc 逐个尝试 ===
-    // 主源: Meting API (稳定, 直接 302 → m701.music.126.net CDN mp3)
-    var s1 = 'https://api.injahow.cn/meting/?type=url&id=' + encodeURIComponent(neteaseId);
-    // 备用 1: GDStudio (JSON 解析 → mp3 URL)
-    var s2 = 'https://music-api.gdstudio.xyz/api.php?types=url&source=netease&id='
+    // === 多 CDN 回退链: 用 | 分隔, player.js 逐个解析并校验完整时长 ===
+    // 主源: GDStudio (VIP 曲目也能返回整曲 mp3；Meting 对 VIP 只返回 30s 片段)
+    var s1 = 'https://music-api.gdstudio.xyz/api.php?types=url&source=netease&id='
       + encodeURIComponent(neteaseId) + '&br=320';
-    // 备用 2: 后端代理
+    // 备用 1: 后端代理 (官方 320k → GDStudio → outer → 镜像)
     var A = api();
     var base = A && A.getBase ? A.getBase() : '';
-    var s3 = base + '/netease/stream/' + encodeURIComponent(neteaseId);
+    var s2 = base + '/netease/stream/' + encodeURIComponent(neteaseId);
+    // 备用 2: Meting API (仅作最后兜底, 前端会校验是否 30s 片段)
+    var s3 = 'https://api.injahow.cn/meting/?type=url&id=' + encodeURIComponent(neteaseId);
     return s1 + '|' + s2 + '|' + s3;
   }
 

@@ -358,13 +358,65 @@
     return out;
   }
 
+  /** 搜索相关性排序：原唱/精确歌名优先，压低翻唱、伴奏、DJ、钢琴版等版本 */
+  function rankTracksByKeyword(list, kw) {
+    if (!list || list.length <= 1) return list || [];
+    var raw = String(kw || '').trim().toLowerCase();
+    var tokens = raw.split(/\s+/).filter(Boolean);
+    if (!tokens.length) return list;
+    function norm(s) {
+      return String(s || '').toLowerCase().replace(/[\s\p{P}\p{S}，。·、（）()\[\]【】《》]+/gu, '');
+    }
+    var bad = ['原唱', '翻唱', '伴奏', 'ktv', '纯音乐', '钢琴版', '吉他版', 'dj', 'cover',
+      '片段', '试听', '铃声', '串烧', '降调', '加速', '慢摇', '女声版', '男声版', '童声版'];
+    function score(t) {
+      var title = norm(t.title), artist = norm(t.artist), album = norm(t.album);
+      var sc = 0;
+      tokens.forEach(function (tok) {
+        var n = norm(tok);
+        if (!n) return;
+        if (title === n) sc += 80;
+        else if (title.indexOf(n) === 0) sc += 45;
+        else if (title.indexOf(n) >= 0) sc += 28;
+        if (artist === n) sc += 90;
+        else if (artist.indexOf(n) >= 0) sc += 55;
+        else if (album.indexOf(n) >= 0) sc += 8;
+      });
+      if (title === norm(raw)) sc += 60;
+      // 多关键词查询（如“歌手 歌名”）时，歌手完全不匹配的版本大幅降权，避免翻唱压过原唱/Live
+      if (tokens.length > 1) {
+        var artistHit = false, titleHit = false;
+        for (var k = 0; k < tokens.length; k++) {
+          var nt = norm(tokens[k]);
+          if (!nt) continue;
+          if (artist.indexOf(nt) >= 0) artistHit = true;
+          if (title.indexOf(nt) >= 0) titleHit = true;
+        }
+        if (!artistHit) sc -= 70;
+        if (!titleHit) sc -= 80;
+      }
+      for (var i = 0; i < bad.length; i++) {
+        if (title.indexOf(norm(bad[i])) >= 0) { sc -= 35; break; }
+      }
+      if (artist.indexOf('cover') >= 0 || artist.indexOf('翻唱') >= 0) sc -= 30;
+      tokens.forEach(function (tok) {
+        if (artist === norm(tok)) sc += 60;
+      });
+      return sc;
+    }
+    return list.map(function (t, i) { return { t: t, s: score(t), i: i }; })
+      .sort(function (a, b) { return b.s - a.s || a.i - b.i; })
+      .map(function (x) { return x.t; });
+  }
+
   /* ============ 渲染 ============ */
 
   function visibleTracks() {
     var q = state.keyword.trim().toLowerCase();
     return state.tracks.filter(function (t) {
-      var okFilter = state.filter === 'all' || t.source === 'netease' || t.genre === state.filter;
-      // 搜索结果来自远端接口，本身已是命中项，不再做本地文本过滤
+      // 搜索结果来自远端接口，本身已是命中项，不再受分类筛选与本地文本过滤影响
+      var okFilter = !!q || state.filter === 'all' || t.source === 'netease' ||
+        t.source === 'kugou' || t.source === 'audius' || t.genre === state.filter;
       var okSearch = !q || state.remoteSearch ||
         t.title.toLowerCase().indexOf(q) >= 0 ||
         t.artist.toLowerCase().indexOf(q) >= 0 ||
@@ -718,7 +770,7 @@
       return ((r && r.list) || []).map(function (s) { return Online.kugouToTrack(s); }).filter(Boolean);
     }).catch(function () { return []; });
     return Promise.all([neReq, kgReq]).then(function (rs) {
-      return mergeUniqueTracks(rs[0], rs[1]).slice(0, limit || 24);
+      return rankTracksByKeyword(mergeUniqueTracks(rs[0], rs[1]), keyword).slice(0, limit || 24);
     });
   }
 
@@ -1597,7 +1649,8 @@
       c.addEventListener('click', function () {
         $('#searchInput').value = c.textContent;
         $('#searchPanel').hidden = true;
-        doSearch();
+        // 通过 input 事件触发当前作用域内的搜索逻辑，避免跨作用域引用
+        $('#searchInput').dispatchEvent(new Event('input', { bubbles: true }));
       });
     });
   }
@@ -1630,7 +1683,7 @@
     ]).then(function (rs) {
       var neTracks = rs[0].map(function (s) { return Online.toTrack(s); }).filter(Boolean);
       var kgTracks = rs[1].map(function (s) { return Online.kugouToTrack(s); }).filter(Boolean);
-      var merged = mergeUniqueTracks(neTracks, kgTracks).concat(rs[2]);
+      var merged = rankTracksByKeyword(mergeUniqueTracks(neTracks, kgTracks), kw).concat(rs[2]);
       merged.forEach(registerTrack);
       state.tracks = merged.map(function (t) { return registry[t.id]; }).filter(Boolean);
       renderTracks();
@@ -1752,6 +1805,7 @@
     var img = document.createElement('img');
     if (cls) img.className = cls;
     img.loading = 'lazy';
+    img.decoding = 'async';
     img.alt = '';
     var fb = coverFor(seed, label);
     img.onerror = function () { this.onerror = null; if (fb) this.src = fb; };
@@ -3690,10 +3744,20 @@
       renderFavorites();
       renderMe();
     });
-    P.on('error', function () {
-      $('#nowTitle').textContent = '音频加载失败';
-      $('#nowArtist').textContent = '请检查网络后重试';
-      toast('音频加载失败，可切歌或稍后重试');
+    P.on('notice', function (msg) {
+      if (msg) toast(msg);
+    });
+    P.on('error', function (err) {
+      var msg = err && err.message ? err.message : '';
+      if (msg.indexOf('完整音源') >= 0) {
+        $('#nowTitle').textContent = '暂无完整音源';
+        $('#nowArtist').textContent = '该版本受版权限制，已为你跳过试听片段';
+        toast('这首歌暂未找到完整音源，已停止播放以免只播 30 秒');
+      } else {
+        $('#nowTitle').textContent = '音频加载失败';
+        $('#nowArtist').textContent = '请检查网络后重试';
+        toast('音频加载失败，可切歌或稍后重试');
+      }
     });
     P.on('preview-end', function () { P.stopPreview(); });
 
@@ -3705,6 +3769,18 @@
     P.ws.setVolume(P.volume);
     $('#volFill').style.width = (P.volume * 100) + '%';
     $('#volKnob').style.left = (P.volume * 100) + '%';
+
+    // 移动端搜索框占位文案自适应，避免被截断
+    var searchInputEl = $('#searchInput');
+    if (searchInputEl) {
+      var syncSearchPlaceholder = function () {
+        var narrow = window.innerWidth <= 480;
+        searchInputEl.setAttribute('placeholder', narrow ? '搜索歌曲/歌手' : '搜索歌曲、歌手、专辑');
+        searchInputEl.setAttribute('aria-label', narrow ? '搜索歌曲或歌手' : '搜索歌曲、歌手、专辑');
+      };
+      syncSearchPlaceholder();
+      window.addEventListener('resize', syncSearchPlaceholder);
+    }
 
     // 控件
     $('#playBtn').addEventListener('click', function () { P.toggle(); });
@@ -3778,13 +3854,18 @@
         renderError($('#trackList'), '搜索失败，请检查网络后重试。');
       });
     }, 350);
-    var doPanelNetease = debounce(function () {
-      searchPanelNetease(input.value.trim());
-    }, 280);
     input.addEventListener('input', function () {
       clearBtn.hidden = !input.value;
+      var hasKw = !!input.value.trim();
+      // 输入关键词后收起搜索建议面板，避免遮挡实时搜索结果
+      if (hasKw) {
+        $('#searchPanel').hidden = true;
+      } else {
+        renderSearchPanel();
+        $('#searchPanel').hidden = false;
+        bindPanelChips();
+      }
       doSearch();
-      doPanelNetease();
     });
     clearBtn.addEventListener('click', function () {
       input.value = ''; state.keyword = ''; state.remoteSearch = false; clearBtn.hidden = true;
@@ -3906,10 +3987,10 @@
 
     // 搜索面板
     input.addEventListener('focus', function () {
+      if (input.value.trim()) { $('#searchPanel').hidden = true; return; }
       renderSearchPanel();
       $('#searchPanel').hidden = false;
       bindPanelChips();
-      searchPanelNetease(input.value.trim());
     });
     document.addEventListener('mousedown', function (e) {
       if (e.target.closest && !e.target.closest('.search')) $('#searchPanel').hidden = true;

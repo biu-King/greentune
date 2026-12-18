@@ -12,9 +12,9 @@
 <link rel="dns-prefetch" href="https://p1.music.126.net">
 <link rel="dns-prefetch" href="https://p2.music.126.net">
 <!-- preload 关键 CSS/JS → LCP 提速 -->
-<link rel="preload" as="style" href="assets/css/style.css?v=20261219j">
-<link rel="preload" as="style" href="assets/css/theme-light.css?v=20261219j">
-<link rel="preload" as="script" href="assets/js/fx.js?v=20261219j">
+<link rel="preload" as="style" href="assets/css/style.css?v=20261218k">
+<link rel="preload" as="style" href="assets/css/theme-light.css?v=20261218k">
+<link rel="preload" as="script" href="assets/js/fx.js?v=20261218k">
 <title>绿音音乐 GreenTune — 发现好音乐，听见每一句歌词</title>
 <meta name="description" content="绿音音乐 GreenTune — 聚合 QQ 音乐、酷狗音乐、网易云音乐完整曲库与沉浸式 3D 粒子歌词的在线音乐网站。所有展示曲目均可完整播放，逐句歌词与播放进度实时对齐。">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
@@ -24,11 +24,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="assets/css/style.css?v=20261219j">
-<link rel="stylesheet" href="assets/css/fx2.css?v=20261219j">
-<link rel="stylesheet" href="assets/css/theme-light.css?v=20261219j">
-<link rel="stylesheet" href="assets/css/stage.css?v=20261219j">
-<link rel="stylesheet" href="assets/css/ins-2026.css?v=20261219j">
+<link rel="stylesheet" href="assets/css/style.css?v=20261218k">
+<link rel="stylesheet" href="assets/css/fx2.css?v=20261218k">
+<link rel="stylesheet" href="assets/css/theme-light.css?v=20261218k">
+<link rel="stylesheet" href="assets/css/stage.css?v=20261218k">
+<link rel="stylesheet" href="assets/css/ins-2026.css?v=20261218k">
 </head>
 <body>
 <canvas id="gtAurora" class="gt-aurora" aria-hidden="true"></canvas>
@@ -147,8 +147,6 @@
 
   <main class="main" id="main">
 
-    <div id="views" hidden></div>
-
     <!-- 歌手列表 -->
     <section class="section sng-view" id="singersView" hidden>
       <div class="sng-hero" id="singersHero"></div>
@@ -188,6 +186,7 @@
       <div class="nws-list" id="newsongsList"></div>
     </section>
 
+    <div id="views">
     <section class="banner" id="discover">
       <button class="banner__arrow banner__arrow--prev" id="bannerPrev" aria-label="上一张">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
@@ -337,6 +336,7 @@
       </div>
       <ol class="rank-list" id="rankList"></ol>
     </section>
+    </div><!-- /#views -->
 
     <section class="section" id="favView" hidden>
       <div class="section__head"><h2 class="section__title">我的收藏</h2></div>
@@ -656,8 +656,8 @@
 <script src="assets/js/sources.js"></script>
 <script src="assets/js/align.js"></script>
 <script src="assets/js/local.js"></script>
-<script src="assets/js/fx.js?v=20261219j"></script>
-<script src="assets/js/player.js?v=20261219j"></script>
+<script src="assets/js/fx.js?v=20261218k"></script>
+<script src="assets/js/player.js?v=20261218k"></script>
 <script>
 /* 公网部署接线：GitHub Pages 与 Sealos 一体域固定连接 24 小时在线的公网后端；
    本地 localhost 开发不设置，仍走 localhost:9090 / 同源自动探测。 */
@@ -668,10 +668,10 @@
   }
 })();
 </script>
-<script src="assets/js/api.js?v=20261219j"></script>
-<script src="assets/js/online.js?v=20261219j"></script>
-<script src="assets/js/stage.js?v=20261219j"></script>
-<script src="assets/js/app.js?v=20261219j"></script>
-<script src="assets/js/aurora-stage.js?v=20261219j"></script>
+<script src="assets/js/api.js?v=20261218k"></script>
+<script src="assets/js/online.js?v=20261218k"></script>
+<script src="assets/js/stage.js?v=20261218k"></script>
+<script src="assets/js/app.js?v=20261218k"></script>
+<script src="assets/js/aurora-stage.js?v=20261218k"></script>
 </body>
 </html>
