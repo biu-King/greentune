@@ -862,6 +862,19 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .search input { font-size: 12.5px !important; min-width: 0; }
   .topbar__right { flex: 0 0 auto; gap: 5px !important; }
   .topbar__right .icon-btn { display: none !important; }
+  /* 氛围场景入口在手机端保留（顶栏星光钮），尺寸收紧避免挤压搜索框 */
+  #sceneBtn {
+    display: inline-flex !important;
+    width: 34px !important; height: 34px !important;
+    flex: 0 0 auto;
+    align-items: center; justify-content: center;
+    padding: 0 !important;
+  }
+  #sceneBtn svg { width: 18px !important; height: 18px !important; }
+  #sceneBtn[aria-expanded="true"] {
+    background: rgba(124, 108, 240, .16) !important;
+    color: #6d5df0 !important;
+  }
   #vipBtn { display: none !important; }
   .topbar__right .btn { height: 28px; padding: 0 10px; font-size: 12px; }
   .user-chip { padding: 2px; max-width: none; }
@@ -943,19 +956,26 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .lyric__line { font-size: clamp(20px, 5.6vw, 30px) !important; padding: 10px 4px !important; }
   .lyric__close { top: 12px !important; right: 12px !important; width: 36px !important; height: 36px !important; }
 
-  /* 沉浸模式：手机单栏居中，控制区不被裁切 */
+  /* 沉浸模式：手机单栏；外层 grid 不滚动，只有歌词区滚动，
+     避免 scrollIntoView 连锁滚动把唱片/顶部按钮卷走（屏录塌陷 bug） */
+  .immersive { height: 100vh; height: 100dvh; }
   .immersive__grid {
-    grid-template-columns: 1fr !important; gap: 10px !important;
-    padding: 54px 16px 22px !important; overflow-y: auto !important;
-    height: auto !important; min-height: 100% !important; align-content: start !important;
-    scrollbar-width: none;
+    display: flex !important; flex-direction: column !important;
+    grid-template-columns: none !important; gap: 8px !important;
+    padding: 52px 16px 14px !important;
+    height: 100% !important; min-height: 0 !important;
+    overflow: hidden !important; align-content: stretch !important;
   }
   .immersive__grid::-webkit-scrollbar { display: none; }
-  .immersive__left { align-items: center !important; }
-  .immersive__lyrics { align-self: start !important; }
+  .immersive__left { align-items: center !important; flex: 0 0 auto !important; min-height: 0; }
   .disc { width: 176px !important; height: 176px !important; }
   .immersive__title { font-size: 24px !important; }
-  .immersive__lyrics { max-height: 34vh !important; padding: 18px 4px 24px !important; }
+  .immersive__lyrics {
+    flex: 1 1 auto !important; min-height: 0 !important;
+    align-self: stretch !important; max-height: none !important; height: auto !important;
+    overflow-y: auto !important; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    padding: 14px 4px 20px !important;
+  }
   .immersive__lyrics .lyric__line { font-size: clamp(18px, 5vw, 26px) !important; padding: 8px 0 !important; }
   .immersive__close { top: 12px !important; left: 12px !important; width: 36px !important; height: 36px !important; }
 
@@ -1167,11 +1187,11 @@ html[data-theme="dark"] .lyric::before {
   .lyric__meta { margin-top: 8px !important; }
   .lyric__lines { margin-top: 6px !important; padding: 22px 0 46px !important; }
   .lyric__line { font-size: clamp(20px, 5.4vw, 26px) !important; padding: 8px 4px !important; line-height: 1.5 !important; }
-  .immersive__grid { padding: 44px 16px 16px !important; gap: 8px !important; }
+  .immersive__grid { padding: 44px 16px 12px !important; gap: 6px !important; }
   .disc { width: 148px !important; height: 148px !important; }
   .immersive__left { gap: 8px !important; }
   .immersive__title { font-size: 22px !important; }
-  .immersive__lyrics { max-height: 30vh !important; padding: 10px 4px 16px !important; }
+  .immersive__lyrics { max-height: none !important; padding: 8px 4px 12px !important; }
   .immersive__lyrics .lyric__line { font-size: 17px !important; padding: 6px 0 !important; margin-bottom: 10px !important; }
   .immersive__lyrics .lyric__line.is-current { font-size: 20px !important; }
 }
@@ -1179,3 +1199,181 @@ html[data-theme="dark"] .lyric::before {
   .view:not([hidden]), .disc::after { animation: none !important; }
   html { scroll-behavior: auto; }
 }
+
+/* ============================================================
+   氛围场景引擎 scene-fx：3D 画布 / 场景菜单 / 沉浸右上角按钮
+   ============================================================ */
+#gtSceneFx.gt-scene-fx {
+  position: fixed; inset: 0;
+  width: 100vw; height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+  display: none;
+}
+#immScene3d.gt-scene-fx--imm {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  z-index: 2;
+  pointer-events: none;
+  display: none;
+}
+
+/* 沉浸模式右上角场景按钮（镜像左上返回钮） */
+.immersive__scene-btn {
+  position: absolute; top: 22px; right: 26px;
+  width: 42px; height: 42px;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0;
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(255, 246, 235, .10) !important;
+  border: 1px solid rgba(255, 246, 235, .18) !important;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  z-index: 8;
+  transition: background .25s ease, transform .25s ease, border-color .25s ease;
+}
+.immersive__scene-btn svg { width: 20px; height: 20px; }
+.immersive__scene-btn:hover { background: rgba(255, 246, 235, .20) !important; transform: translateY(-1px); }
+.immersive__scene-btn[aria-expanded="true"] {
+  background: rgba(255, 246, 235, .24) !important;
+  border-color: rgba(255, 255, 255, .42) !important;
+}
+@media (max-width: 768px) {
+  .immersive__scene-btn { top: 12px !important; right: 12px !important; width: 36px !important; height: 36px !important; }
+  .immersive__scene-btn svg { width: 17px; height: 17px; }
+}
+
+/* 场景切换菜单：Ins 浅色玻璃 */
+.scene-menu {
+  position: fixed;
+  z-index: 1200;
+  padding: 12px;
+  border-radius: 20px;
+  background: rgba(255, 252, 247, .92);
+  border: 1px solid rgba(120, 96, 72, .14);
+  box-shadow: 0 24px 60px -18px rgba(60, 42, 28, .35), 0 4px 16px rgba(60, 42, 28, .08);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
+  backdrop-filter: blur(26px) saturate(160%);
+  opacity: 0;
+  transform: translateY(-6px) scale(.98);
+  transform-origin: top right;
+  transition: opacity .18s ease, transform .22s cubic-bezier(.2, .9, .25, 1);
+}
+.scene-menu[hidden] { display: none; }
+.scene-menu.is-open { opacity: 1; transform: translateY(0) scale(1); }
+.scene-menu__title {
+  margin: 2px 6px 10px;
+  font-size: 10.5px; font-weight: 700;
+  letter-spacing: .22em;
+  color: rgba(120, 96, 72, .62);
+}
+.scene-menu__grid { display: grid; grid-template-columns: 1fr; gap: 4px; }
+.scene-menu__item {
+  position: relative;
+  display: flex; align-items: center; gap: 9px;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  color: #4a3f35;
+  font-size: 13px; font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  text-align: left;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease, color .18s ease;
+}
+.scene-menu__item:hover { background: rgba(180, 150, 110, .12); }
+.scene-menu__item:active { transform: scale(.97); }
+.scene-menu__ico {
+  flex: 0 0 auto;
+  width: 30px; height: 30px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 10px;
+  color: #8a6f52;
+  background: linear-gradient(145deg, rgba(255, 255, 255, .9), rgba(238, 226, 210, .7));
+  box-shadow: inset 0 0 0 1px rgba(140, 110, 80, .12);
+}
+.scene-menu__ico svg { width: 17px; height: 17px; }
+.scene-menu__label { flex: 1 1 auto; }
+.scene-menu__check {
+  flex: 0 0 auto; width: 16px; height: 16px;
+  color: #fff;
+  opacity: 0; transform: scale(.5);
+  transition: opacity .18s ease, transform .2s cubic-bezier(.34, 1.56, .64, 1);
+}
+.scene-menu__check svg { width: 100%; height: 100%; display: block; }
+.scene-menu__item.is-active {
+  border-color: rgba(124, 108, 240, .35);
+  background: linear-gradient(135deg, rgba(139, 124, 255, .14), rgba(94, 196, 255, .12));
+  color: #3f3560;
+}
+.scene-menu__item.is-active .scene-menu__ico {
+  color: #fff;
+  background: linear-gradient(145deg, #8b7cff, #5ec4ff);
+  box-shadow: 0 6px 14px -4px rgba(124, 108, 240, .65);
+}
+.scene-menu__item.is-active .scene-menu__check { opacity: 1; transform: scale(1); }
+
+/* 深色主题：菜单深色玻璃 */
+html[data-theme="dark"] .scene-menu {
+  background: rgba(24, 22, 34, .9);
+  border-color: rgba(255, 255, 255, .1);
+  box-shadow: 0 24px 60px -18px rgba(0, 0, 0, .7), 0 4px 16px rgba(0, 0, 0, .35);
+}
+html[data-theme="dark"] .scene-menu__title { color: rgba(226, 220, 240, .5); }
+html[data-theme="dark"] .scene-menu__item { color: #ece7f5; }
+html[data-theme="dark"] .scene-menu__item:hover { background: rgba(255, 255, 255, .07); }
+html[data-theme="dark"] .scene-menu__ico {
+  color: #cfc6ee;
+  background: linear-gradient(145deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .03));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09);
+}
+html[data-theme="dark"] .scene-menu__item.is-active {
+  border-color: rgba(150, 138, 255, .45);
+  background: linear-gradient(135deg, rgba(139, 124, 255, .24), rgba(94, 196, 255, .16));
+  color: #fff;
+}
+
+/* 沉浸模式打开时：菜单强制深色玻璃（即使站点处于浅色主题） */
+body.imm-open .scene-menu {
+  background: rgba(18, 17, 26, .82);
+  border-color: rgba(255, 255, 255, .12);
+  box-shadow: 0 24px 60px -16px rgba(0, 0, 0, .75);
+}
+body.imm-open .scene-menu__title { color: rgba(235, 230, 248, .55); }
+body.imm-open .scene-menu__item { color: #f2eefb; }
+body.imm-open .scene-menu__item:hover { background: rgba(255, 255, 255, .09); }
+body.imm-open .scene-menu__ico {
+  color: #d6ccf7;
+  background: linear-gradient(145deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .04));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1);
+}
+body.imm-open .scene-menu__item.is-active {
+  border-color: rgba(150, 138, 255, .5);
+  background: linear-gradient(135deg, rgba(139, 124, 255, .32), rgba(94, 196, 255, .2));
+  color: #fff;
+}
+
+/* 歌词质感：逐字过渡 + 沉浸当前行柔和辉光（不改布局） */
+.lyric__line .lww { transition: opacity .35s ease, text-shadow .35s ease, color .35s ease; }
+.immersive__lyrics .lyric__line.is-current { text-shadow: 0 0 28px rgba(196, 214, 255, .35); }
+html[data-theme="dark"] .immersive__lyrics .lyric__line.is-current { text-shadow: 0 0 30px rgba(165, 180, 252, .5); }
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-menu, .scene-menu__item, .scene-menu__check, .immersive__scene-btn, .lyric__line .lww {
+    transition: none !important;
+  }
+}
+
+/* ============================================================
+   屏录塌陷 bug 加固：沉浸打开时锁死文档滚动；
+   overflow:clip 让 #immersive 不成为可编程滚动容器，
+   任何 scrollIntoView 都无法把唱片/顶部按钮卷走。
+   ============================================================ */
+html.imm-open, body.imm-open { overflow: hidden; }
+@supports (overflow: clip) {
+  #immersive.immersive { overflow: clip; }
+}
+/* 歌词容器滚动锚定交给 JS 计算，避免浏览器自动锚定造成抖动 */
+.immersive__lyrics, .lyric__lines { overflow-anchor: none; }

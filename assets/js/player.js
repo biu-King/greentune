@@ -298,6 +298,7 @@
       var tried = 0;
       var didPlay = false;
       var crossTried = false;
+      var yykTried = false;
 
       function onError(err) {
         if (self._switchToken !== expectedToken) return;
@@ -312,11 +313,28 @@
       function tryNext(reason) {
         if (self._switchToken !== expectedToken) return;
         if (tried >= sources.length) {
-          // 所有主源失败/仅为 30s 片段时，尝试用歌名+歌手去酷狗匹配其他完整版本
+          var OnlineMod = window.GT && GT.Online;
+          var kw = ((track.title || '') + ' ' + (track.artist || '')).trim();
+          // 跨源兜底 1：音乐库 JSONP（yinyueku → 网易/QQ 完整 CDN 直链）
+          if (!yykTried && kw && OnlineMod && OnlineMod.yykResolveForTrack) {
+            yykTried = true;
+            self.emit('notice', '正在音乐库匹配完整音源…');
+            OnlineMod.yykResolveForTrack(track.title, track.artist).then(function (directUrl) {
+              if (self._switchToken !== expectedToken) return;
+              sources.push(directUrl);
+              expectedList.push(track.duration || 0);
+              self._sources = sources;
+              tried = sources.length - 1;
+              tryNext('fallback');
+            }).catch(function () {
+              if (self._switchToken !== expectedToken) return;
+              tryNext('yyk-fail');
+            });
+            return;
+          }
+          // 跨源兜底 2：所有主源失败/仅为 30s 片段时，用歌名+歌手去酷狗匹配其他完整版本
           if (!crossTried) {
             crossTried = true;
-            var kw = ((track.title || '') + ' ' + (track.artist || '')).trim();
-            var OnlineMod = window.GT && GT.Online;
             if (kw && OnlineMod && OnlineMod.kugouSearch && OnlineMod.kugouToTrack) {
               self.emit('notice', '正在为你匹配其他完整音源…');
               OnlineMod.kugouSearch(kw, 5).then(function (res) {

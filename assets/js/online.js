@@ -349,6 +349,96 @@
     for: function (seed, label) { return buildCover(seed, label); }
   };
 
+  /* ---------- 音乐库(yinyueku.cn) JSONP 兜底源 ----------
+   * 该站为 MKOnlinePlayer 二开，不返回 CORS 头，跨域只能用 script 标签 JSONP。
+   * 仅作为多源兜底的最后一级：按「歌名 歌手」搜索 → 取 vkey 临时直链（多为完整曲目）。
+   * 注意：第三方未授权聚合源，令牌时效短、改版即断，不承诺稳定性与版权，仅供个人学习。
+   */
+  var YYK_ENDPOINT = 'https://www.yinyueku.cn/api.php';
+  var yykSeq = 0;
+
+  function yykJsonp(params, timeoutMs) {
+    return new Promise(function (resolve, reject) {
+      var cbName = '__gtYykCb_' + (++yykSeq) + '_' + Date.now();
+      var script = document.createElement('script');
+      var finished = false;
+      var timer = setTimeout(function () { finish(new Error('yyk timeout')); }, timeoutMs || 12000);
+
+      function finish(err, data) {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+        if (err) reject(err); else resolve(data);
+      }
+
+      window[cbName] = function (data) { finish(null, data); };
+      var q = Object.keys(params).map(function (k) {
+        return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
+      }).join('&');
+      script.async = true;
+      script.onerror = function () { finish(new Error('yyk network error')); };
+      script.src = YYK_ENDPOINT + '?' + q + '&callback=' + encodeURIComponent(cbName);
+      document.head.appendChild(script);
+    });
+  }
+
+  function yykSearch(kw, limit) {
+    return yykJsonp({ types: 'search', name: kw || '', pages: 1, count: limit || 8 }, 12000)
+      .then(function (list) { return Array.isArray(list) ? list : []; });
+  }
+
+  function yykResolve(song) {
+    if (!song || song.id === undefined || song.id === null || !song.sign) {
+      return Promise.reject(new Error('yyk bad song'));
+    }
+    return yykJsonp({
+      types: 'url',
+      id: song.id,
+      source: song.source || 'netease',
+      sign: song.sign
+    }, 12000).then(function (r) {
+      var u = r && r.url;
+      if (u && /^https?:\/\//i.test(u)) return u;
+      throw new Error('yyk no url');
+    });
+  }
+
+  /* 按曲目名+歌手搜索，评分挑最匹配版本，解析为可直接播放的 CDN 直链 */
+  function yykResolveForTrack(title, artist) {
+    var titleLow = (title || '').toLowerCase().trim();
+    var artistHead = (artist || '').toLowerCase().replace(/\s*[\/、,，&].*$/, '').trim();
+    var kw = ((title || '') + ' ' + (artist || '')).trim();
+    if (!titleLow) return Promise.reject(new Error('yyk empty title'));
+    return yykSearch(kw, 8).then(function (list) {
+      var head = titleLow.slice(0, 4);
+      var scored = list.map(function (s) {
+        var n = (s.name || '').toLowerCase();
+        var a = ((s.artist && s.artist[0]) || '').toLowerCase();
+        var sc = 0;
+        if (n === titleLow) sc += 12;
+        else if (n.indexOf(titleLow) >= 0) sc += 7;
+        else if (titleLow.indexOf(n) >= 0 && n.length >= head.length) sc += 4;
+        else if (n.indexOf(head) >= 0) sc += 2;
+        if (artistHead && a) {
+          var ah = artistHead.slice(0, 2);
+          if (a === artistHead) sc += 6;
+          else if (a.indexOf(ah) >= 0 || artistHead.indexOf(a.slice(0, 2)) >= 0) sc += 3;
+        }
+        if (s.source === 'netease') sc += 1;
+        var isAlt = /live|伴奏|instrumental|remix|dj|cover|翻唱|降调|童声|儿童/.test(n);
+        var wantAlt = /live|伴奏|instrumental|remix|dj|cover|翻唱|降调|童声|儿童/.test(titleLow);
+        if (isAlt && !wantAlt) sc -= 4;
+        return { s: s, sc: sc };
+      }).filter(function (x) { return x.sc > 0; })
+        .sort(function (a, b) { return b.sc - a.sc; });
+      var cand = scored.length ? scored[0].s : (list[0] || null);
+      if (!cand) throw new Error('yyk no match');
+      return yykResolve(cand);
+    });
+  }
+
   var Online = {
     available: available,
     search: search,
@@ -371,6 +461,9 @@
     kugouLyric: kugouLyric,
     kugouStreamUrl: kugouStreamUrl,
     kugouToTrack: kugouToTrack,
+    yykSearch: yykSearch,
+    yykResolve: yykResolve,
+    yykResolveForTrack: yykResolveForTrack,
     toTrack: toTrack,
     parseLRC: parseLRC
   };

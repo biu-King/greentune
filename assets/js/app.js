@@ -1154,6 +1154,26 @@
     }).catch(function () {});
   }
 
+  /* 只在歌词自己的滚动容器内居中当前行。
+     禁止用 scrollIntoView：它会连锁滚动所有可滚动祖先（含 overflow:hidden 的
+     #immersive 与移动端 overflow-y:auto 的 .immersive__grid），把唱片、顶部按钮
+     一起卷走，造成沉浸页周期性塌陷、底部露出首页。 */
+  function scrollLyricLineInRoot(root, lineEl) {
+    try {
+      if (!lineEl || !lineEl.getBoundingClientRect) return;
+      if (root.hidden || (root.closest && root.closest('[hidden]'))) return;
+      var sc = (lineEl.closest && lineEl.closest('.immersive__lyrics,.lyric__lines')) || root;
+      if (!sc || sc.clientHeight === 0 || sc.scrollHeight <= sc.clientHeight + 4) return;
+      var sr = sc.getBoundingClientRect();
+      var lr = lineEl.getBoundingClientRect();
+      var target = sc.scrollTop + (lr.top - sr.top) - (sr.height - lr.height) / 2;
+      target = Math.max(0, Math.min(target, sc.scrollHeight - sc.clientHeight));
+      if (Math.abs(target - sc.scrollTop) < 2) return;
+      if (sc.scrollTo) sc.scrollTo({ top: target, behavior: 'smooth' });
+      else sc.scrollTop = target;
+    } catch (e) { /* 滚动失败不影响歌词高亮与播放 */ }
+  }
+
   /* 依据播放位置同步歌词（面板与沉浸模式双根渲染） */
   function syncLyric(songTime) {
     var tl = lyricState.timeline;
@@ -1173,9 +1193,7 @@
           el.classList.toggle('is-current', +el.getAttribute('data-i') === lineIdx);
         });
         var cur = root.querySelector('.lyric__line.is-current');
-        if (cur && cur.scrollIntoView) {
-          cur.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        }
+        if (cur) scrollLyricLineInRoot(root, cur);
       }
       if (w) {
         var line = root.querySelector('.lyric__line[data-i="' + w.lineIndex + '"]');
@@ -1580,9 +1598,14 @@
     // 清掉旧动画类，强制 reflow
     el.classList.remove('imm-leave');
     void el.offsetWidth;
+    // 复位可能被旧版 scrollIntoView 带偏的外层滚动，保证唱片/按钮在首屏
+    el.scrollTop = 0;
+    var grid = el.querySelector('.immersive__grid');
+    if (grid) grid.scrollTop = 0;
     el.hidden = false;
     el.classList.add('imm-enter');
     document.body.classList.add('imm-open');
+    document.documentElement.classList.add('imm-open');
     renderImmersive(P.currentTrack());
     if (window.GT && GT.Stage) { GT.Stage.setPlaying(P.ws.isPlaying()); GT.Stage.sync(); }
     if (P.ws.isPlaying()) { initViz(); startVizLoop(); }
@@ -1595,6 +1618,7 @@
       el.hidden = true;
       el.classList.remove('imm-leave');
       document.body.classList.remove('imm-open');
+      document.documentElement.classList.remove('imm-open');
       if (window.GT && GT.Stage) GT.Stage.sync();
     }, 380);
   }
