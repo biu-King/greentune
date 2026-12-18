@@ -12,18 +12,21 @@
   var PROBE_TIMEOUT = 4000;
 
   // 候选后端 (用户可通过 GT_API_BASE 或 localStorage gt_api_base 覆盖)
+  // 候选顺序: 覆盖值 → 同域/api → Java localhost:9090 → Go localhost:9091 → cpolar 穿透
   function candidates() {
     var o = global.GT_API_BASE || lsGet('gt_api_base');
     if (o) return [String(o).replace(/\/+$/, '')];
     var list = [];
-    // 同域 /api (Go Fiber embed 静态资源 + 后端合一)
+    // 同域 /api (如果用 Go Fiber embed)
     if (/^https?:$/.test(global.location.protocol)) list.push(global.location.origin + '/api');
-    // 本地开发: localhost 只在 localhost 页面上才探测 (公网页面访问 localhost 永远 CORS 阻断)
-    var isLocalHostPage = /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/i.test(global.location.hostname);
-    if (isLocalHostPage) {
-      list.push(DEFAULT_BASE.replace(/\/+$/, ''));
-      list.push('http://localhost:9090/api');
-    }
+    // Java Spring Boot 后端 (CORS 全开, Pages 页面也能探测用户本机)
+    list.push('http://localhost:9090/api');
+    // Go Fiber 后端 (备选)
+    list.push(DEFAULT_BASE.replace(/\/+$/, ''));
+    // cpolar 穿透公网 (需要本地 cpolar 守护进程 + Java 后端)
+    // 以后 cpolar URL 固定后加在这里
+    list.push('https://4e936375.r8.vip.cpolar.cn/api');
+    list.push('https://11a0724c.r8.vip.cpolar.cn/api');
     return list;
   }
 
