@@ -1007,11 +1007,136 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .search-panel { left: 8px !important; right: 8px !important; width: auto !important; max-height: 60vh !important; overflow-y: auto !important; }
 }
 
+/* ============================================================
+ * 480px 移动端专项：QQ 式 4 tab 底部导航、播放器紧凑化、banner 竖屏友好
+ * ============================================================ */
+@media (max-width: 480px) {
+  /* --- 底部导航：4 列 tabbar（推荐/排行/歌单/我的），单行 56px --- */
+  :root { --mobile-nav-h: 56px; }
+  body { padding-bottom: calc(var(--player-h) + var(--mobile-nav-h) + 10px) !important; }
+
+  .sidebar {
+    height: var(--mobile-nav-h) !important;
+    padding: 4px 2px !important;
+    background: rgba(255, 252, 247, .92) !important;
+    backdrop-filter: blur(14px) saturate(140%);
+    box-shadow: 0 -1px 14px rgba(90, 72, 56, .14) !important;
+  }
+  html[data-theme="dark"] .sidebar {
+    background: rgba(22, 19, 17, .94) !important;
+    box-shadow: 0 -1px 14px rgba(0, 0, 0, .55) !important;
+  }
+  .sidebar__scroll {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-auto-rows: 44px !important;
+    gap: 0 !important;
+  }
+  /* 只留 4 个关键入口；隐藏其他 side-item */
+  .sidebar__scroll > .side-item:not([data-view="home"]):not([href="#rank"]):not([href="#playlists"]):not([href="#me"]) {
+    display: none !important;
+  }
+  .side-item {
+    height: 44px !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 1px !important;
+    padding: 2px 0 !important;
+    border-radius: 10px !important;
+  }
+  .side-item svg { width: 20px !important; height: 20px !important; }
+  .side-item span { font-size: 10px !important; letter-spacing: 0 !important; }
+  .side-item.is-active { background: rgba(49, 194, 124, .12); color: var(--brand); }
+
+  /* --- 播放器紧凑化 --- */
+  :root { --player-h: 72px; }
+  .player {
+    padding: 5px 8px 5px !important;
+    gap: 2px 6px !important;
+  }
+  .player .cover--mini { width: 40px !important; height: 40px !important; border-radius: 8px; }
+  .player__title { font-size: 12.5px !important; line-height: 1.2; }
+  .player__artist { font-size: 10.5px !important; }
+  .player__now { gap: 6px !important; min-width: 0; flex: 1 1 auto; }
+  .player__meta { min-width: 0; }
+  .icon-btn--like { width: 24px !important; height: 24px !important; }
+
+  /* 中间控件：隐藏模式/倍速/音质/歌词文字按钮；只留核心播放三键 */
+  .player__center .controls { gap: 3px !important; }
+  .player__center .ctrl#modeBtn,
+  .player__center .ctrl.ctrl--text,
+  .player__center #rateBtn,
+  .player__center #qualityBtn { display: none !important; }
+  .player__center .ctrl { width: 28px !important; height: 28px !important; }
+  .player__center .ctrl--play { width: 32px !important; height: 32px !important; }
+  .progress__time { font-size: 10px !important; min-width: 26px !important; }
+
+  /* 右侧：隐藏音量条 + 评论；只留沉浸 + 播放列表 */
+  .player__right .volume,
+  .player__right #commentBtn { display: none !important; }
+  .player__right #expandBtn,
+  .player__right #drawerBtn { width: 26px !important; height: 26px !important; }
+
+  /* --- Banner 竖屏友好 --- */
+  .banner { height: 150px !important; margin-bottom: 14px !important; border-radius: 14px !important; }
+  .slide__body { padding: 0 16px !important; max-width: 100% !important; }
+  .slide__tag { font-size: 9px !important; padding: 2px 8px !important; letter-spacing: 1.5px !important; margin-bottom: 4px !important; }
+  .slide__title { font-size: clamp(16px, 4.4vw, 22px) !important; margin: 4px 0 4px !important; line-height: 1.2 !important; }
+  .slide__desc { font-size: 11px !important; margin-bottom: 6px !important; line-height: 1.4 !important; }
+  .slide__actions { margin-top: 6px !important; gap: 6px !important; }
+  .slide__actions .btn { height: 26px !important; padding: 0 10px !important; font-size: 11px !important; }
+  .slide__actions .btn--ghost { display: none !important; }
+  .banner__arrow { width: 26px !important; height: 26px !important; }
+  .banner__arrow--prev { right: 42px !important; }
+  .banner__progress { left: 16px !important; right: 16px !important; bottom: 6px !important; }
+
+  /* --- 沉浸页竖屏重排 --- */
+  .immersive__grid { padding: 48px 12px 12px !important; }
+  .disc { width: 150px !important; height: 150px !important; }
+  .immersive__title { font-size: 20px !important; }
+  .immersive__lyrics { padding: 10px 2px 14px !important; }
+  .immersive__lyrics .lyric__line { font-size: clamp(16px, 4.6vw, 22px) !important; padding: 6px 0 !important; }
+  .immersive__controls { gap: 6px !important; }
+  .immersive__controls .ctrl { width: 36px !important; height: 36px !important; }
+  .immersive__controls .ctrl--play { width: 44px !important; height: 44px !important; }
+
+  /* --- 顶栏精简 --- */
+  .topnav { display: none !important; }
+  .brand__tag { display: none !important; }
+  .topbar__right .icon-btn:not(#sceneBtn) { display: none !important; }
+
+  /* --- 主内容区 padding --- */
+  .main { padding: 12px 12px 16px !important; }
+}
+
+/* ============================================================
+ * 390px 超小屏进一步压缩
+ * ============================================================ */
 @media (max-width: 390px) {
-  .side-item { font-size: 9.5px !important; }
-  .side-item span { font-size: 9.5px !important; }
-  .brand__name { font-size: 13px !important; }
-  .search input { font-size: 12px !important; }
+  :root { --mobile-nav-h: 50px; --player-h: 66px; }
+  .sidebar { height: var(--mobile-nav-h) !important; padding: 2px 0 !important; }
+  .sidebar__scroll { grid-auto-rows: 40px !important; }
+  .side-item { height: 40px !important; }
+  .side-item svg { width: 18px !important; height: 18px !important; }
+  .side-item span { font-size: 9px !important; }
+
+  .player { padding: 4px 6px 4px !important; }
+  .player .cover--mini { width: 36px !important; height: 36px !important; }
+  .player__title { font-size: 11.5px !important; }
+  .player__artist { font-size: 10px !important; }
+  .player__center .ctrl { width: 26px !important; height: 26px !important; }
+  .player__center .ctrl--play { width: 30px !important; height: 30px !important; }
+
+  .banner { height: 130px !important; }
+  .slide__title { font-size: clamp(14px, 4vw, 18px) !important; }
+  .slide__desc { font-size: 10px !important; }
+
+  .brand__name { font-size: 12px !important; }
+  .search { padding: 0 8px !important; }
+  .search input { font-size: 11.5px !important; }
+
+  .disc { width: 130px !important; height: 130px !important; }
+  .immersive__title { font-size: 18px !important; }
 }
 
 /* ============================================================
