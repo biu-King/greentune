@@ -60,6 +60,12 @@ func main() {
 	app.Get("/api/kugou/stream/:hash", kg.HandlerStream)
 	app.Get("/api/kugou/lyric", kg.HandlerLyric)
 
+	// ===== 前端静态资源（打包进单容器）=====
+	app.Static("/assets", "./public/assets")
+	app.Get("/*", func(c *fiber.Ctx) error {
+		return c.SendFile("./public/index.html")
+	})
+
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "9091"
