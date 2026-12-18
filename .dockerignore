@@ -1,0 +1,44 @@
+# Git
+.git
+.gitignore
+.github
+
+# Go build artifacts
+greentune-go/greentune.exe
+greentune-go/public/
+greentune-go/run.log
+greentune-go/service*.log
+
+# Node / vendor (no npm in this project)
+node_modules
+npm-debug.log
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Temp / research
+research/
+*.tmp
+*.log
+*.mp4
+*.html
+
+# Sealos state
+.sealos/state.json
+.sealos/build/
+
+# Docker context noise
+Dockerfile*
+docker-compose*.yml
+*.md
+!README.md
+nginx.conf
+start.ps1
