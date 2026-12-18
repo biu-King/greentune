@@ -20,9 +20,10 @@
     var o = global.GT_API_BASE || lsGet('gt_api_base');
     if (o) return [String(o).replace(/\/+$/, '')];
     var list = [];
-    // 一体镜像部署: 页面同源即后端, 优先 /api
     if (/^https?:$/.test(global.location.protocol)) list.push(global.location.origin + '/api');
-    if (list[0] !== DEFAULT_BASE.replace(/\/+$/, '')) list.push(DEFAULT_BASE.replace(/\/+$/, ''));
+    list.push(DEFAULT_BASE.replace(/\/+$/, ''));
+    // fallback: 旧 Java 后端
+    list.push('http://localhost:9090/api');
     return list;
   }
   var resolvedBase = null;
