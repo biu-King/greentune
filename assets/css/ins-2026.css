@@ -594,13 +594,14 @@ html[data-theme="dark"] .gt-particle-on .lyric__line.is-current * {
 .lyric__pending { color: var(--text-3) !important; }
 .lyric__spectrum, .immersive__spectrum { display: none !important; }
 
-/* ---------- 沉浸模式 ---------- */
+/* ---------- 沉浸模式 (2026-12-19 概念版: 深空蓝紫 + 轻奢金光, 让粒子发光凸显) ---------- */
 .immersive {
   background:
-    radial-gradient(1100px 760px at 18% 32%, rgba(116, 138, 182, .30), transparent 62%),
-    radial-gradient(1000px 760px at 82% 72%, rgba(190, 136, 116, .24), transparent 64%),
-    linear-gradient(135deg, #131110 0%, #1b1715 54%, #121010 100%) !important;
-  background-color: #131110 !important;
+    radial-gradient(1100px 760px at 18% 26%, rgba(96, 130, 255, .22), transparent 62%),
+    radial-gradient(1000px 760px at 82% 70%, rgba(176, 112, 255, .18), transparent 64%),
+    radial-gradient(760px 520px at 50% 104%, rgba(255, 190, 130, .10), transparent 70%),
+    linear-gradient(135deg, #080b16 0%, #100e1a 54%, #090810 100%) !important;
+  background-color: #080b16 !important;
 }
 .immersive::before {
   content: "";
@@ -609,9 +610,10 @@ html[data-theme="dark"] .gt-particle-on .lyric__line.is-current * {
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(1100px 760px at 18% 32%, rgba(116, 138, 182, .28), transparent 62%),
-    radial-gradient(1000px 760px at 82% 72%, rgba(190, 136, 116, .22), transparent 64%),
-    linear-gradient(135deg, #131110 0%, #1b1715 54%, #121010 100%);
+    radial-gradient(1100px 760px at 18% 26%, rgba(96, 130, 255, .20), transparent 62%),
+    radial-gradient(1000px 760px at 82% 70%, rgba(176, 112, 255, .16), transparent 64%),
+    radial-gradient(760px 520px at 50% 104%, rgba(255, 190, 130, .09), transparent 70%),
+    linear-gradient(135deg, #080b16 0%, #100e1a 54%, #090810 100%);
 }
 .immersive__bg {
   position: absolute;
@@ -703,11 +705,13 @@ html[data-theme="dark"] .gt-particle-on .lyric__line.is-current * {
 .immersive__lyrics .lyric__line {
   font-family: var(--gt-serif) !important;
   font-size: clamp(22px, 2.3vw, 34px) !important;
-  color: rgba(244, 236, 226, .4) !important;
-  opacity: .5;
+  /* 2026-12-19 对比度修复: 原 rgba(244,236,226,.4)+opacity .5 → 有效仅 0.2 在深底上几乎看不见 */
+  color: rgba(255, 250, 244, .82) !important;
+  opacity: .92;
   text-align: center;
   padding: 14px 0 !important;
   scroll-snap-align: center;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, .72), 0 1px 3px rgba(0, 0, 0, .6);
   transition: color .5s cubic-bezier(.22,.61,.36,1),
               opacity .5s cubic-bezier(.22,.61,.36,1),
               transform .5s cubic-bezier(.22,.61,.36,1),
@@ -720,27 +724,27 @@ html[data-theme="dark"] .gt-particle-on .lyric__line.is-current * {
   opacity: 1;
   transform: scale(1.08);
   font-weight: 700;
-  background: linear-gradient(135deg, #fffaf2 0%, #fce3c0 40%, #d9c4e8 75%, #b7c9e2 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #ffedc9 38%, #e8d6ff 72%, #cfe4ff 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   text-shadow:
-    0 0 40px rgba(255, 246, 235, .55),
-    0 0 80px rgba(217, 196, 232, .35),
-    0 4px 24px rgba(0, 0, 0, .25);
-  filter: drop-shadow(0 4px 20px rgba(230, 200, 220, .35));
+    0 0 40px rgba(255, 246, 235, .6),
+    0 0 80px rgba(217, 196, 232, .4),
+    0 4px 24px rgba(0, 0, 0, .3);
+  filter: drop-shadow(0 4px 22px rgba(235, 210, 255, .45)) drop-shadow(0 2px 6px rgba(0, 0, 0, .6));
 }
 /* 上方临近行 */
 .immersive__lyrics .lyric__line.is-above {
-  opacity: .35;
+  opacity: .62;
   transform: translateY(14px) scale(.96);
-  filter: blur(.4px);
+  filter: blur(.25px);
 }
 /* 下方临近行 */
 .immersive__lyrics .lyric__line.is-below {
-  opacity: .35;
+  opacity: .62;
   transform: translateY(-14px) scale(.96);
-  filter: blur(.4px);
+  filter: blur(.25px);
 }
 /* 打字机逐字高亮: 用 span.chars 逐字包裹时 */
 .immersive__lyrics .lyric__line .char {
@@ -809,19 +813,19 @@ html[data-theme="dark"] .sng-hero, html[data-theme="dark"] .artists-hero, html[d
 /* 照片 + 底部暗色渐变保证白字可读 */
 .promo-card--blue {
   background: linear-gradient(180deg, rgba(16, 20, 34, .10) 0%, rgba(16, 20, 34, .68) 100%),
-    url('https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=900&q=80&auto=format&fit=crop') center/cover no-repeat !important;
+    url('https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=1200&q=85&fm=jpg&fit=crop') center/cover no-repeat !important;
 }
 .promo-card--pink {
   background: linear-gradient(180deg, rgba(30, 16, 26, .10) 0%, rgba(30, 16, 26, .68) 100%),
-    url('https://images.unsplash.com/photo-1506157786151-b8491531f063?w=900&q=80&auto=format&fit=crop') center/cover no-repeat !important;
+    url('https://images.unsplash.com/photo-1506157786151-b8491531f063?w=1200&q=85&fm=jpg&fit=crop') center/cover no-repeat !important;
 }
 .promo-card--violet {
   background: linear-gradient(180deg, rgba(20, 16, 40, .10) 0%, rgba(20, 16, 40, .68) 100%),
-    url('https://images.unsplash.com/photo-1519681393784-d120267933ba?w=900&q=80&auto=format&fit=crop') center/cover no-repeat !important;
+    url('https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1200&q=85&fm=jpg&fit=crop') center/cover no-repeat !important;
 }
 .promo-card--amber {
   background: linear-gradient(180deg, rgba(36, 24, 12, .10) 0%, rgba(36, 24, 12, .68) 100%),
-    url('https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=900&q=80&auto=format&fit=crop') center/cover no-repeat !important;
+    url('https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1200&q=85&fm=jpg&fit=crop') center/cover no-repeat !important;
 }
 .promo-card__inner { color: #fff !important; text-shadow: 0 2px 10px rgba(0, 0, 0, .45) !important; }
 .promo-card__tag {
@@ -834,19 +838,19 @@ html[data-theme="dark"] .sng-hero, html[data-theme="dark"] .artists-hero, html[d
 .promo-card:hover h3 { text-shadow: 0 0 24px rgba(255, 255, 255, .55) !important; }
 html[data-theme="dark"] .promo-card--blue {
   background: linear-gradient(180deg, rgba(8, 10, 18, .18) 0%, rgba(8, 10, 18, .76) 100%),
-    url('https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=900&q=80&auto=format&fit=crop') center/cover no-repeat !important;
+    url('https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=1200&q=85&fm=jpg&fit=crop') center/cover no-repeat !important;
 }
 html[data-theme="dark"] .promo-card--pink {
   background: linear-gradient(180deg, rgba(18, 8, 14, .18) 0%, rgba(18, 8, 14, .76) 100%),
-    url('https://images.unsplash.com/photo-1506157786151-b8491531f063?w=900&q=80&auto=format&fit=crop') center/cover no-repeat !important;
+    url('https://images.unsplash.com/photo-1506157786151-b8491531f063?w=1200&q=85&fm=jpg&fit=crop') center/cover no-repeat !important;
 }
 html[data-theme="dark"] .promo-card--violet {
   background: linear-gradient(180deg, rgba(10, 8, 22, .18) 0%, rgba(10, 8, 22, .76) 100%),
-    url('https://images.unsplash.com/photo-1519681393784-d120267933ba?w=900&q=80&auto=format&fit=crop') center/cover no-repeat !important;
+    url('https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1200&q=85&fm=jpg&fit=crop') center/cover no-repeat !important;
 }
 html[data-theme="dark"] .promo-card--amber {
   background: linear-gradient(180deg, rgba(18, 12, 6, .18) 0%, rgba(18, 12, 6, .76) 100%),
-    url('https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=900&q=80&auto=format&fit=crop') center/cover no-repeat !important;
+    url('https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1200&q=85&fm=jpg&fit=crop') center/cover no-repeat !important;
 }
 html[data-theme="dark"] .promo-card__inner { color: #f6efe6 !important; }
 html[data-theme="dark"] .promo-card__tag { background: rgba(255, 246, 235, .14) !important; color: #f1e5d7 !important; border-color: rgba(255, 246, 235, .18); }
@@ -1424,7 +1428,7 @@ html[data-theme="dark"] .lyric::before {
   50% { transform: scale(1.035); opacity: 1; }
 }
 .immersive__lyrics { scroll-behavior: smooth; }
-.immersive__lyrics .lyric__line { opacity: .58; transition: color .45s, opacity .45s, transform .45s; }
+.immersive__lyrics .lyric__line { opacity: .92; transition: color .45s, opacity .45s, transform .45s; }
 .immersive__lyrics .lyric__line.is-current { opacity: 1; }
 
 /* 搜索面板与弹窗更清晰 */

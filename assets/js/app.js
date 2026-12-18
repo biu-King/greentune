@@ -498,14 +498,14 @@
   function homeFallbackCollections() {
     // 2026-12-19: 歌单封面改为 ins 氛围感 Unsplash 图（用户要求"ins 氛围感设计化"）
     var ins = [
-      'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=600&q=80&auto=format&fit=crop',
-      'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=600&q=80&auto=format&fit=crop',
-      'https://images.unsplash.com/photo-1506157786151-b8491531f063?w=600&q=80&auto=format&fit=crop',
-      'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=600&q=80&auto=format&fit=crop',
-      'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&q=80&auto=format&fit=crop',
-      'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=600&q=80&auto=format&fit=crop',
-      'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&q=80&auto=format&fit=crop',
-      'https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=600&q=80&auto=format&fit=crop'
+      'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=800&q=85&fm=jpg&fit=crop',
+      'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=800&q=85&fm=jpg&fit=crop',
+      'https://images.unsplash.com/photo-1506157786151-b8491531f063?w=800&q=85&fm=jpg&fit=crop',
+      'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=800&q=85&fm=jpg&fit=crop',
+      'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&q=85&fm=jpg&fit=crop',
+      'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=800&q=85&fm=jpg&fit=crop',
+      'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=800&q=85&fm=jpg&fit=crop',
+      'https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=800&q=85&fm=jpg&fit=crop'
     ];
     return [
       { id: 'pl_electronic',  name: '电子氛围',     artist: '电子精选',   art: ins[0], genre: 'electronic' },
@@ -1625,12 +1625,12 @@
     if (P.ws.isPlaying()) { initViz(); startVizLoop(); }
     // 强制切粒子预设到 galaxy (MutationObserver 可能漏触发)
     var ps = window.__gtParticleSys;
-    var gp = (window.GT && GT.Particles) ? GT.Particles.getPreset('galaxy') : null;
-    console.log('[openImmersive] __gtParticleSys=', !!ps, 'galaxy preset=', gp && gp.shape);
+    var gp = (window.GT && GT.Particles) ? GT.Particles.getPreset('wave') : null;
+    console.log('[openImmersive] __gtParticleSys=', !!ps, 'wave preset=', gp && gp.shape);
     if (ps && gp) {
       try {
         ps.setParams(gp);
-        console.log('[openImmersive] after setParams, params.shape=', ps.params.shape);
+        console.log('[openImmersive] after setParams, params.wave=', ps.params.wave);
       } catch (e) { console.error('[openImmersive] setParams err:', e); }
     }
   }

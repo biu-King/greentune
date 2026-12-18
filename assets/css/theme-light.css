@@ -1052,9 +1052,9 @@ html:not([data-theme="dark"]) .immersive__lyrics .lyric__line.is-current {
 body.imm-open .main, body.imm-open header, body.imm-open footer { transition: opacity .4s ease, filter .4s ease; }
 body.imm-open .main { opacity: .05; filter: blur(2px); pointer-events: none; }
 
-/* --- 沉浸模式标题 INS 风渐变 --- */
+/* --- 沉浸模式标题 INS 风渐变 (2026-12-19: 深色沉浸底上原深蓝渐变不可见 → 提亮) --- */
 html:not([data-theme="dark"]) .immersive__title {
-  background: linear-gradient(120deg, #1e3a8a 0%, #7c3aed 45%, #db2777 100%);
+  background: linear-gradient(120deg, #a5c8ff 0%, #d8b4fe 50%, #f9a8d4 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

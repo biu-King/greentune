@@ -25,6 +25,7 @@
     '      <div class="gt-panel__row">',
     '        <select class="gt-panel__select" id="gtPresetSelect">',
     '          <option value="aurora">极光 Aurora</option>',
+    '          <option value="wave">波浪 Wave</option>',
     '          <option value="galaxy">银河 Galaxy</option>',
     '          <option value="heart-rain">心雨 Heart-Rain</option>',
     '          <option value="fireworks">烟花 Fireworks</option>',

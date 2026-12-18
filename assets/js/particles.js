@@ -37,12 +37,23 @@
       scale: 10, opacity: 1.0, blendMode: 'normal'
     },
     galaxy: {
-      particleCount: 8000, particleSize: 0.13, emissionForce: 1.2,
+      // 2026-12-19: scale 18 太大 → 螺旋粒子多落在屏外，沉浸页只剩零星点；改 9 让粒子铺满屏
+      particleCount: 6000, particleSize: 0.16, emissionForce: 1.2,
       shape: 'ring', edgeSoftness: 0.6,
       color: '#ffffff', color2: '#ffd700', colorBlend: 0.45,
       gravity: { x: 0, y: 0, z: 0 }, wind: { x: 0, z: 0 },
-      scale: 18, opacity: 0.9, blendMode: 'additive',
+      scale: 9, opacity: 0.95, blendMode: 'additive',
       spiral: true
+    },
+    wave: {
+      // 2026-12-19 SR-particle 风格 3D 波浪点阵（沉浸/歌词页默认最佳预设）
+      // 网格点阵铺在面向相机的平面 + shader 驱动 y 波浪起伏 + 蓝→青渐变 + additive 发光
+      particleCount: 9000, particleSize: 0.10, emissionForce: 0.8,
+      shape: 'soft-circle', edgeSoftness: 0.5,
+      color: '#2f6bff', color2: '#19e3ff', colorBlend: 0.5,
+      gravity: { x: 0, y: 0, z: 0 }, wind: { x: 0, z: 0 },
+      scale: 10, opacity: 0.95, blendMode: 'additive',
+      wave: true
     },
     'heart-rain': {
       particleCount: 4000, particleSize: 0.15, emissionForce: 2.5,
@@ -83,6 +94,7 @@
       'uniform float uEnergy;',
       'uniform float uScale;',
       'uniform float uPixelRatio;',
+      'uniform float uWave;',
       'varying vec3 vColor;',
       'varying float vAlpha;',
       'varying float vSeed;',
@@ -100,10 +112,14 @@
       '  p.y -= uGravity.y * t * t * 0.02 + uGravity.x * t * 0.1;',
       '  p.x += uGravity.z * t * 0.05;',
       '',
-      '  // 噪声漂浮',
-      '  p.x += sin(t * 0.4 + s * 2.1) * 0.25;',
-      '  p.y += cos(t * 0.35 + s * 1.7) * 0.2;',
-      '  p.z += sin(t * 0.3 + s * 2.8) * 0.22;',
+      '  // 3D 波浪起伏 (SR-particle wave preset): 网格点阵随时间波浪流动',
+      '  p.y += uWave * (sin(p.x * 0.9 + t * 1.6) * 0.8 + sin(p.z * 1.1 + t * 1.1) * 0.35);',
+      '',
+      '  // 噪声漂浮 (wave 时关闭, 保持网格整齐)',
+      '  float nz = 1.0 - uWave;',
+      '  p.x += nz * sin(t * 0.4 + s * 2.1) * 0.25;',
+      '  p.y += nz * cos(t * 0.35 + s * 1.7) * 0.2;',
+      '  p.z += nz * sin(t * 0.3 + s * 2.8) * 0.22;',
       '',
       '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
       '  float dist = -mv.z;',
@@ -335,6 +351,14 @@
         x = Math.cos(sang) * sr * rand(0.85, 1.15);
         z = Math.sin(sang) * sr * rand(0.85, 1.15);
         y = (r3 - 0.5) * 0.8 * (1 - sr / 4);
+      } else if (this.params.wave) {
+        // 3D 波浪网格 (SR-particle 风格): XY 平面点阵 + 浅景深, shader 驱动波浪起伏
+        var wsq = Math.ceil(Math.sqrt(n));
+        var wgx = (i % wsq) / Math.max(1, wsq - 1) - 0.5;
+        var wgy = Math.floor(i / wsq) / Math.max(1, wsq - 1) - 0.5;
+        x = wgx * 4.2;
+        y = wgy * 2.6;
+        z = rand(-1.2, 1.2);
       } else if (this.params.grid) {
         // 网格分布
         var gs = Math.sqrt(n);
@@ -357,6 +381,7 @@
       this._positions[i * 3 + 2] = z * scale * 0.3;
 
       var cb = r1 * blend + (1 - r1) * (1 - blend);
+      if (this.params.wave && typeof wgx === 'number') cb = wgx + 0.5; // wave: 左蓝右青渐变
       this._colors[i * 3] = lerp(c1.r, c2.r, cb) * rand(0.7, 1.0);
       this._colors[i * 3 + 1] = lerp(c1.g, c2.g, cb) * rand(0.7, 1.0);
       this._colors[i * 3 + 2] = lerp(c1.b, c2.b, cb) * rand(0.7, 1.0);
@@ -384,6 +409,7 @@
         uEnergy: { value: this.params.emissionForce },
         uScale: { value: this.params.scale * 0.3 },
         uPixelRatio: { value: this.renderer ? this.renderer.getPixelRatio() : 1 },
+        uWave: { value: this.params.wave ? 1 : 0 },
         uOpacity: { value: this.params.opacity },
         uEdgeSoftness: { value: this.params.edgeSoftness }
       },
@@ -409,6 +435,7 @@
       self.material.uniforms.uScale.value = self.params.scale * 0.3;
       self.material.uniforms.uOpacity.value = self.params.opacity;
       self.material.uniforms.uEdgeSoftness.value = self.params.edgeSoftness;
+      if (self.material.uniforms.uWave) self.material.uniforms.uWave.value = self.params.wave ? 1 : 0;
       self.points.rotation.y += 0.0004 + self.params.wind.x * 0.002;
       self.renderer.render(self.scene, self.camera);
     }
@@ -436,7 +463,8 @@
       this.params[k] = newV;
 
       if (k === 'particleCount') needsRebuildGeo = true;
-      else if (k === 'shape') needsRebuildMat = true;
+      else if (k === 'shape' || k === 'blendMode') needsRebuildMat = true;
+      else if (k === 'wave' || k === 'spiral' || k === 'burst' || k === 'grid') needsRebuildGeo = true;
       else if (k === 'particleSize' || k === 'color' || k === 'color2' || k === 'colorBlend') needsRebuildGeo = true;
     }
 
@@ -559,7 +587,13 @@
     getPreset: function (name) {
       var p = PRESETS[name];
       if (!p) return null;
-      return JSON.parse(JSON.stringify(p));
+      var out = JSON.parse(JSON.stringify(p));
+      // 补全分布标记字段: 否则从 galaxy/wave 切回 aurora 时旧的 spiral/wave 残留
+      out.wave = !!out.wave;
+      out.spiral = !!out.spiral;
+      out.burst = !!out.burst;
+      out.grid = !!out.grid;
+      return out;
     },
     randomize: function (opts) {
       var shapes = ['soft-circle', 'hard-circle', 'square', 'diamond', 'heart', 'ring'];
