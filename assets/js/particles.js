@@ -106,10 +106,11 @@
       '  vec3 p = position * uScale;',
       '  float t = uTime;',
       '  float s = aSeed * 6.28318;',
+      '  float nz = 1.0 - uWave; // wave 预设关闭所有随机抖动, 保持点阵整齐',
       '',
-      '  // 风力 & 重力偏移',
-      '  p.x += uWind.x * t * 0.3 + sin(t * 0.6 + s) * 0.08;',
-      '  p.z += uWind.y * t * 0.3 + cos(t * 0.5 + s * 1.3) * 0.08;',
+      '  // 风力 & 重力偏移 (wave 时随机抖动项关闭 — 否则每点 x 随机抖 ±4px 把网格抖成散点)',
+      '  p.x += uWind.x * t * 0.3 + nz * sin(t * 0.6 + s) * 0.08;',
+      '  p.z += uWind.y * t * 0.3 + nz * cos(t * 0.5 + s * 1.3) * 0.08;',
       '  p.y -= uGravity.y * t * t * 0.02 + uGravity.x * t * 0.1;',
       '  p.x += uGravity.z * t * 0.05;',
       '',
@@ -117,7 +118,6 @@
       '  p.y += uWave * (sin(p.x * 0.9 + t * 1.6) * 1.0 + sin(p.x * 1.7 - t * 1.2) * 0.3);',
       '',
       '  // 噪声漂浮 (wave 时关闭, 保持网格整齐)',
-      '  float nz = 1.0 - uWave;',
       '  p.x += nz * sin(t * 0.4 + s * 2.1) * 0.25;',
       '  p.y += nz * cos(t * 0.35 + s * 1.7) * 0.2;',
       '  p.z += nz * sin(t * 0.3 + s * 2.8) * 0.22;',
@@ -126,7 +126,8 @@
       '  float dist = -mv.z;',
       '  gl_PointSize = aSize * (1.0 + uEnergy * 0.4) * (300.0 / max(10.0, dist)) * uPixelRatio;',
       '  gl_Position = projectionMatrix * mv;',
-      '  vAlpha = 0.75 + 0.25 * sin(t * 1.2 + s);',
+      '  // wave 时亮度稳定不闪烁 (闪烁会破坏点阵规则感)',
+      '  vAlpha = mix(0.75 + 0.25 * sin(t * 1.2 + s), 0.95, uWave);',
       '}'
     ].join('\n');
   }
