@@ -1,33 +1,23 @@
-# syntax=docker/dockerfile:1.6
+# GreenTune 前后端一体镜像：Spring Boot 托管 API + 静态前端
+# 构建上下文 = 仓库根目录
 
-# ===== Stage 1: Go Build =====
-FROM golang:1.23-alpine AS build
-WORKDIR /src
+# ---- 构建阶段 ----
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /build
+COPY server/pom.xml .
+RUN mvn -q -B -DskipTests dependency:go-offline || true
+COPY server/src ./src
+RUN mvn -q -B -DskipTests package
 
-COPY greentune-go/go.mod greentune-go/go.sum* ./
-RUN go mod download 2>/dev/null || true
-
-COPY greentune-go/ .
-
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
-    go build -trimpath -ldflags="-s -w" \
-    -o /out/greentune .
-
-# ===== Stage 2: Runtime (alpine for CA certs + tzdata) =====
-FROM alpine:3.20 AS runtime
-
-# CA 证书 (HTTPS 拉流必需) + 时区
-RUN apk --no-cache add ca-certificates tzdata
-
+# ---- 运行阶段 ----
+FROM eclipse-temurin:21-jre
 WORKDIR /app
-
-# Go binary
-COPY --from=build /out/greentune /app/greentune
-
-# 前端静态资源 — 打包进单容器, Fiber 直接 serve
-COPY index.html /app/public/
-COPY assets    /app/public/assets/
-
-EXPOSE 9091
-
-CMD ["/app/greentune"]
+ENV GT_STATIC_DIR=/app/static/ \
+    GT_UPLOAD_DIR=/app/uploads \
+    SPRING_DATASOURCE_URL=jdbc:h2:file:/app/data/greentune;MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1
+COPY --from=build /build/target/greentune-server-1.0.0.jar app.jar
+COPY index.html /app/static/index.html
+COPY assets /app/static/assets
+EXPOSE 9090
+VOLUME /app/data
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
