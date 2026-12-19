@@ -320,7 +320,9 @@
 
   function updateAudio(dt, ts) {
     var t = ts / 1000;
-    var shared = (GT.FX && GT.FX.ensureAudio) ? GT.FX.ensureAudio() : null;
+    var shared = (window.__gtAudioEngine && window.__gtAudioEngine.analyser)
+      ? window.__gtAudioEngine
+      : ((GT.FX && GT.FX.ensureAudio) ? GT.FX.ensureAudio() : null);
     var an = shared && shared.analyser;
     var data = shared && shared.data;
     var bassRaw = 0, midRaw = 0, highRaw = 0, energyRaw = 0, real = false;

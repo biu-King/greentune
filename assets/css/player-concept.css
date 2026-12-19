@@ -1,0 +1,615 @@
+/* ============================================================
+ * GreenTune · Player Concept 2026 (APlayer 概念版适配层)
+ * 最后加载: 在 APlayer.min.css (MIT) 的类名/布局体系之上做概念皮肤改造
+ *  1) 底部播放器 → 「极光液态玻璃悬浮舱」: 黑胶旋转封面 / 播放律动条 /
+ *     发光渐变播放键 / 波形玻璃轨道 + 发光进度头 / 迷你悬浮唱片 (APlayer mini 概念)
+ *  2) 沉浸式播放器 → 「黑胶唱机」概念布局: 磨砂唱机底座 + 黑胶唱片 + 自动落针唱臂
+ * 只改样式与布局, 不改任何 JS 逻辑与元素 ID。
+ * ============================================================ */
+
+:root {
+  --pc-a: #4f8cff;
+  --pc-b: #4df2ff;
+  --pc-c: #a78bfa;
+  --pc-glow: rgba(79, 140, 255, .55);
+  --pc-cyan: rgba(77, 242, 255, .55);
+}
+html:not([data-theme="dark"]) {
+  --pc-a: #3b82f6;
+  --pc-b: #38bdf8;
+  --pc-c: #a78bfa;
+  --pc-glow: rgba(59, 130, 246, .38);
+  --pc-cyan: rgba(56, 189, 248, .38);
+}
+
+/* ============================================================
+ * 1. 中和 APlayer 基础样式 (白底 / content-box / svg 100%)
+ * ============================================================ */
+#player.aplayer-concept,
+#player.aplayer-concept * {
+  box-sizing: border-box !important;
+}
+#player.aplayer-concept svg {
+  fill: none;
+}
+#player.aplayer-concept svg circle,
+#player.aplayer-concept svg path,
+#player.aplayer-concept svg rect,
+#player.aplayer-concept svg polygon {
+  fill: none;
+}
+/* 恢复图标尺寸 (APlayer 的 .aplayer svg{width:100%;height:100%} 会放大图标) */
+#player.aplayer-concept .ctrl svg { width: 19px; height: 19px; }
+#player.aplayer-concept .ctrl--play svg { width: 20px; height: 20px; }
+#player.aplayer-concept .player__right .icon-btn svg,
+#player.aplayer-concept .player__now .icon-btn svg { width: 18px; height: 18px; }
+#player.aplayer-concept .player__mini-btn svg { width: 16px; height: 16px; }
+
+/* ============================================================
+ * 2. 底部播放器 · 极光液态玻璃悬浮舱
+ * ============================================================ */
+#player.aplayer-concept {
+  /* APlayer .aplayer 默认 position:relative 会覆盖 .player 的 fixed → 这里强制固定悬浮 */
+  position: fixed !important;
+  z-index: 70 !important;
+  margin: 0 !important;
+  background:
+    linear-gradient(180deg, rgba(22, 30, 52, .82) 0%, rgba(8, 11, 20, .92) 100%) !important;
+  border: 1px solid rgba(150, 180, 255, .22) !important;
+  border-radius: 26px !important;
+  box-shadow:
+    0 26px 80px rgba(0, 0, 0, .68),
+    inset 0 1px 0 rgba(255, 255, 255, .10),
+    inset 0 -1px 0 rgba(79, 140, 255, .18),
+    0 0 70px -24px var(--pc-glow) !important;
+  backdrop-filter: blur(28px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+  transition: transform .42s cubic-bezier(.5, 0, .2, 1), opacity .32s ease, box-shadow .4s !important;
+  font-family: var(--gt-sans, inherit) !important;
+}
+html:not([data-theme="dark"]) #player.aplayer-concept {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .86), rgba(240, 246, 255, .82)) !important;
+  border-color: rgba(255, 255, 255, .9) !important;
+  box-shadow:
+    0 22px 60px rgba(60, 90, 150, .20),
+    inset 0 1px 0 rgba(255, 255, 255, .95),
+    0 0 60px -26px var(--pc-glow) !important;
+}
+
+/* 顶部极光流光带 (覆盖旧 ::before) */
+#player.aplayer-concept::before {
+  content: "" !important;
+  position: absolute !important;
+  top: -1px !important;
+  left: 8% !important;
+  right: 8% !important;
+  height: 2px !important;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--pc-a) 22%, var(--pc-b) 50%, var(--pc-c) 78%, transparent) !important;
+  background-size: 220% 100% !important;
+  opacity: .9;
+  animation: pcBeam 6s linear infinite !important;
+  pointer-events: none;
+}
+@keyframes pcBeam {
+  0% { background-position: 120% 0; }
+  100% { background-position: -120% 0; }
+}
+
+/* —— 左侧: 黑胶旋转封面 + 信息 + 律动条 —— */
+#player.aplayer-concept .player__now {
+  gap: 13px;
+}
+#player.aplayer-concept .cover--mini.aplayer-pic {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: 50% !important;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 50%, #1d2740 0 30%, #0a0e18 31% 100%);
+  box-shadow:
+    0 0 0 1px rgba(160, 190, 255, .28),
+    0 0 0 4px rgba(79, 140, 255, .12),
+    0 10px 26px rgba(0, 0, 0, .55),
+    0 0 28px -6px var(--pc-glow) !important;
+}
+/* 黑胶纹路层 */
+#player.aplayer-concept .cover--mini.aplayer-pic::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  z-index: 2;
+  pointer-events: none;
+  background: repeating-radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .09) 0 1px, transparent 1px 5px);
+  mix-blend-mode: screen;
+}
+/* 中心唱片孔 */
+#player.aplayer-concept .cover--mini.aplayer-pic::after {
+  content: "";
+  position: absolute;
+  inset: 40%;
+  border-radius: 50%;
+  z-index: 3;
+  background: radial-gradient(circle, #0a0e18 0 42%, rgba(255, 255, 255, .35) 42% 56%, transparent 58%);
+}
+#player.aplayer-concept .cover__img {
+  z-index: 1;
+}
+body.is-playing #player.aplayer-concept .cover--mini.aplayer-pic {
+  animation: coverSpin 16s linear infinite;
+  box-shadow:
+    0 0 0 1px rgba(160, 190, 255, .38),
+    0 0 0 4px rgba(79, 140, 255, .18),
+    0 10px 26px rgba(0, 0, 0, .55),
+    0 0 34px -4px var(--pc-glow),
+    0 0 46px -12px var(--pc-cyan) !important;
+}
+/* 播放时封面内部旋转: 外层已转, 内部 img 不重复转 */
+body.is-playing #player.aplayer-concept #nowCover img {
+  animation: none !important;
+}
+#player.aplayer-concept .player__meta {
+  min-width: 0;
+}
+#player.aplayer-concept .player__title.aplayer-title {
+  font-family: var(--gt-serif, inherit) !important;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--text);
+  letter-spacing: .02em;
+}
+#player.aplayer-concept .player__artist.aplayer-author {
+  color: var(--text-2) !important;
+  font-size: 11.5px;
+  letter-spacing: .03em;
+}
+
+/* 播放律动条 (纯 CSS 均衡器) */
+.player__eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 15px;
+  margin-left: 2px;
+  flex-shrink: 0;
+  opacity: .35;
+  transition: opacity .3s;
+}
+.player__eq i {
+  display: block;
+  width: 3px;
+  height: 30%;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--pc-b), var(--pc-a));
+  box-shadow: 0 0 8px var(--pc-glow);
+}
+body.is-playing .player__eq { opacity: 1; }
+body.is-playing .player__eq i { animation: pcEq .85s ease-in-out infinite; }
+body.is-playing .player__eq i:nth-child(2) { animation-delay: .14s; }
+body.is-playing .player__eq i:nth-child(3) { animation-delay: .28s; }
+body.is-playing .player__eq i:nth-child(4) { animation-delay: .42s; }
+@keyframes pcEq {
+  0%, 100% { height: 25%; }
+  50% { height: 100%; }
+}
+
+/* —— 中间: 控件 + 波形玻璃轨道 —— */
+#player.aplayer-concept .player__center {
+  gap: 5px;
+}
+#player.aplayer-concept .ctrl {
+  color: var(--text-2);
+  transition: color .18s, background .18s, transform .22s cubic-bezier(.3, .8, .3, 1), box-shadow .22s;
+}
+#player.aplayer-concept .ctrl:hover {
+  color: #dbe8ff;
+  background: rgba(120, 150, 255, .14) !important;
+  box-shadow: 0 0 18px -6px var(--pc-glow);
+}
+html:not([data-theme="dark"]) #player.aplayer-concept .ctrl:hover {
+  color: #1e3a8a;
+  background: rgba(59, 130, 246, .12) !important;
+}
+#player.aplayer-concept .ctrl--play,
+html[data-theme="dark"] #player.aplayer-concept .ctrl--play {
+  width: 44px;
+  height: 44px;
+  color: #fff !important;
+  background: linear-gradient(135deg, var(--pc-a) 0%, #5b7cff 45%, var(--pc-c) 100%) !important;
+  box-shadow:
+    0 8px 24px rgba(79, 140, 255, .55),
+    0 0 0 4px rgba(79, 140, 255, .16),
+    inset 0 1px 0 rgba(255, 255, 255, .45),
+    0 0 34px -6px var(--pc-cyan) !important;
+}
+#player.aplayer-concept .ctrl--play:hover {
+  transform: scale(1.08);
+  box-shadow:
+    0 10px 30px rgba(79, 140, 255, .68),
+    0 0 0 5px rgba(79, 140, 255, .22),
+    inset 0 1px 0 rgba(255, 255, 255, .55),
+    0 0 44px -4px var(--pc-cyan) !important;
+}
+#player.aplayer-concept .ctrl--play:active { transform: scale(.94); }
+/* 播放时播放键呼吸光环 */
+body.is-playing #player.aplayer-concept .ctrl--play::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 1px solid rgba(120, 190, 255, .55);
+  animation: pcPlayRing 2.2s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes pcPlayRing {
+  0% { transform: scale(.92); opacity: .85; }
+  70% { transform: scale(1.35); opacity: 0; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+#player.aplayer-concept .ctrl--text.is-on {
+  color: var(--pc-b) !important;
+  background: rgba(79, 140, 255, .16) !important;
+  box-shadow: 0 0 0 1px rgba(120, 190, 255, .38), 0 0 16px -6px var(--pc-glow) !important;
+}
+
+/* 波形轨道: 玻璃胶囊 + 内发光 */
+#player.aplayer-concept .wave-wrap {
+  height: 42px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(79, 140, 255, .10), rgba(77, 242, 255, .04)) !important;
+  border: 1px solid rgba(140, 170, 255, .16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 0 26px -14px var(--pc-glow);
+  overflow: hidden;
+  transition: border-color .25s, box-shadow .25s;
+}
+#player.aplayer-concept .wave-wrap:hover {
+  border-color: rgba(140, 190, 255, .34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 0 30px -10px var(--pc-cyan);
+}
+html:not([data-theme="dark"]) #player.aplayer-concept .wave-wrap {
+  background: linear-gradient(180deg, rgba(59, 130, 246, .08), rgba(56, 189, 248, .03)) !important;
+  border-color: rgba(120, 150, 220, .22);
+}
+#player.aplayer-concept .wave-wrap .wave {
+  border-radius: 13px;
+  overflow: hidden;
+}
+#player.aplayer-concept .wave-wrap wave {
+  height: 40px;
+}
+/* 进度发光头 (跟随 --p 变量) */
+#player.aplayer-concept #seekTrack::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: var(--p, 0%);
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(79, 140, 255, .35), 0 0 14px rgba(77, 242, 255, .95), 0 0 26px rgba(79, 140, 255, .8);
+  opacity: 0;
+  transition: opacity .2s;
+  pointer-events: none;
+}
+#player.aplayer-concept .wave-wrap:hover #seekTrack::after { opacity: 1; }
+
+/* 时间胶囊 */
+#player.aplayer-concept .progress__time {
+  min-width: 46px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: rgba(198, 214, 255, .82) !important;
+  background: rgba(120, 150, 255, .08);
+  border: 1px solid rgba(140, 170, 255, .14);
+  border-radius: 999px;
+  text-align: center;
+}
+html:not([data-theme="dark"]) #player.aplayer-concept .progress__time {
+  color: #3a4f75 !important;
+  background: rgba(59, 130, 246, .08);
+  border-color: rgba(59, 130, 246, .16);
+}
+
+/* —— 右侧: 音量 + 玻璃图标按钮 —— */
+#player.aplayer-concept .player__right {
+  gap: 10px;
+}
+#player.aplayer-concept .volume__track {
+  width: 84px;
+  height: 5px;
+  background: rgba(140, 170, 255, .16) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .4);
+}
+#player.aplayer-concept .volume__fill {
+  background: linear-gradient(90deg, var(--pc-a), var(--pc-b)) !important;
+  box-shadow: 0 0 10px var(--pc-cyan) !important;
+}
+#player.aplayer-concept .volume__knob {
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(79, 140, 255, .35), 0 0 12px var(--pc-cyan);
+}
+#player.aplayer-concept .player__right .icon-btn,
+#player.aplayer-concept .player__right .icon-btn.aplayer-icon {
+  border-radius: 12px;
+  transition: background .2s, color .2s, box-shadow .2s, transform .2s;
+}
+#player.aplayer-concept .player__right .icon-btn:hover {
+  background: rgba(120, 150, 255, .14);
+  color: #dbe8ff;
+  box-shadow: 0 0 18px -6px var(--pc-glow);
+  transform: translateY(-1px);
+}
+html:not([data-theme="dark"]) #player.aplayer-concept .player__right .icon-btn:hover {
+  color: #1e3a8a;
+  background: rgba(59, 130, 246, .12);
+}
+#player.aplayer-concept .icon-btn--like.is-liked {
+  color: #ff5b7a;
+  filter: drop-shadow(0 0 8px rgba(255, 91, 122, .7));
+}
+
+/* ============================================================
+ * 3. APlayer mini 模式概念: 收起后的悬浮黑胶唱片
+ * ============================================================ */
+.player-orb {
+  position: fixed;
+  right: 22px;
+  bottom: 26px;
+  z-index: 76;
+  width: 68px;
+  height: 68px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(170, 200, 255, .38);
+  background: #0a0e18;
+  box-shadow:
+    0 16px 44px rgba(0, 0, 0, .6),
+    0 0 0 4px rgba(79, 140, 255, .14),
+    0 0 38px -6px var(--pc-glow),
+    0 0 52px -16px var(--pc-cyan);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(26px) scale(.72);
+  pointer-events: none;
+  transition: opacity .32s ease, transform .42s cubic-bezier(.22, .8, .26, 1), box-shadow .3s;
+  overflow: visible;
+}
+body.player-mini .player-orb {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.player-orb:hover {
+  transform: translateY(-2px) scale(1.05);
+  box-shadow:
+    0 20px 52px rgba(0, 0, 0, .66),
+    0 0 0 5px rgba(79, 140, 255, .2),
+    0 0 46px -4px var(--pc-glow),
+    0 0 64px -12px var(--pc-cyan);
+}
+.player-orb:active { transform: scale(.95); }
+.player-orb img {
+  position: absolute;
+  inset: 7px;
+  width: calc(100% - 14px);
+  height: calc(100% - 14px);
+  border-radius: 50%;
+  object-fit: cover;
+  z-index: 1;
+}
+body.is-playing .player-orb img {
+  animation: coverSpin 14s linear infinite;
+}
+.player-orb__hole {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #0a0e18 0 42%, rgba(255, 255, 255, .4) 42% 58%, transparent 60%);
+  z-index: 3;
+  pointer-events: none;
+}
+/* 进度环: conic-gradient 跟随 --p */
+.player-orb__ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  z-index: 2;
+  pointer-events: none;
+  background: conic-gradient(var(--pc-b) var(--p, 0%), rgba(120, 150, 255, .18) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  filter: drop-shadow(0 0 6px var(--pc-cyan));
+}
+
+/* 收起态: 底部悬浮舱滑出隐藏 */
+body.player-mini #player.aplayer-concept {
+  transform: translateY(calc(100% + 40px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ============================================================
+ * 4. 沉浸式播放器 · 黑胶唱机概念布局
+ * ============================================================ */
+.immersive .turntable {
+  --tt: 256px;
+  position: relative;
+  width: calc(var(--tt) + 78px);
+  height: calc(var(--tt) + 46px);
+  display: grid;
+  place-items: center;
+  margin: 4px auto 0;
+  flex-shrink: 0;
+}
+/* 磨砂唱机底座 */
+.immersive .turntable__plinth {
+  position: absolute;
+  inset: 18px 4px 4px 4px;
+  border-radius: 36px;
+  background: linear-gradient(160deg, rgba(44, 60, 104, .58), rgba(10, 14, 26, .78));
+  border: 1px solid rgba(150, 180, 255, .20);
+  box-shadow:
+    0 30px 70px rgba(0, 0, 0, .58),
+    inset 0 1px 0 rgba(255, 255, 255, .10),
+    inset 0 -1px 0 rgba(79, 140, 255, .20),
+    0 0 70px -26px var(--pc-glow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  z-index: 1;
+}
+/* 黑胶唱片: 覆盖旧 .disc 的浮动/倾斜, 由唱机底座稳定承托 */
+.immersive .turntable .disc {
+  width: var(--tt) !important;
+  height: var(--tt) !important;
+  margin: 0 !important;
+  animation: none !important;
+  transform: none !important;
+  border-radius: 50% !important;
+  background:
+    repeating-radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .065) 0 1px, rgba(0, 0, 0, 0) 1px 6px),
+    radial-gradient(circle at 50% 50%, #1b2236 0 29%, #0a0d16 30% 100%) !important;
+  border: 1px solid rgba(160, 190, 255, .20);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, .62),
+    0 0 0 6px rgba(120, 150, 255, .06),
+    0 0 74px -12px var(--pc-glow) !important;
+  overflow: hidden !important;
+  z-index: 2;
+}
+.immersive .turntable .disc img {
+  width: 62% !important;
+  height: 62% !important;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .10), 0 0 24px rgba(0, 0, 0, .55);
+}
+.immersive .turntable .disc__hole {
+  inset: 47.2% !important;
+  background: radial-gradient(circle at 35% 30%, #f7f1e8, #cbbfb0) !important;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, .35), 0 0 0 6px rgba(16, 20, 30, .6) !important;
+  z-index: 3;
+}
+/* 播放时黑胶唱片整体缓慢自转 (图 + 纹路一起转) */
+body.is-playing .immersive .turntable .disc {
+  animation: pcVinylSpin 18s linear infinite !important;
+}
+body.is-playing .immersive .turntable .disc img {
+  animation: none !important;
+}
+@keyframes pcVinylSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* 唱臂: 暂停时抬起停在外侧, 播放时落针到唱片上 */
+.immersive .tonearm {
+  position: absolute;
+  top: 2px;
+  right: 16px;
+  width: 28px;
+  height: 176px;
+  z-index: 5;
+  pointer-events: none;
+  transform-origin: 50% 18px;
+  transform: rotate(-40deg);
+  transition: transform .8s cubic-bezier(.22, .8, .26, 1);
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .45));
+}
+body.is-playing .immersive .tonearm {
+  transform: rotate(-6deg);
+}
+.immersive .tonearm__pivot {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 36px;
+  height: 36px;
+  margin-left: -18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #e8f0ff, #93a8d8 45%, #2b3654 72%, #0d1222 100%);
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, .6),
+    0 0 0 4px rgba(120, 150, 255, .12),
+    inset 0 1px 2px rgba(255, 255, 255, .6);
+}
+.immersive .tonearm__arm {
+  position: absolute;
+  top: 28px;
+  left: 50%;
+  width: 5px;
+  height: 112px;
+  margin-left: -2.5px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #edf3ff 0%, #a9bce8 45%, #5c6d96 100%);
+  box-shadow: 0 0 10px rgba(0, 0, 0, .5);
+}
+.immersive .tonearm__head {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 20px;
+  height: 34px;
+  margin-left: -10px;
+  border-radius: 5px 5px 9px 9px;
+  background: linear-gradient(160deg, #f2f7ff, #9fb2dc 55%, #44506e);
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, .55),
+    0 0 14px rgba(79, 140, 255, .4);
+}
+
+/* ============================================================
+ * 5. 响应式: 移动端 / 窄屏 / 矮屏 / 减少动效
+ * ============================================================ */
+@media (max-width: 900px) {
+  .immersive .turntable { --tt: 196px; width: calc(var(--tt) + 62px); height: calc(var(--tt) + 38px); }
+  .immersive .tonearm { height: 140px; right: 12px; }
+  .immersive .tonearm__arm { height: 86px; }
+  .immersive .tonearm__head { width: 17px; height: 28px; margin-left: -8.5px; }
+}
+@media (max-width: 768px) {
+  #player.aplayer-concept .player__eq { display: none; }
+  #player.aplayer-concept .player__mini-btn { display: none; }
+  /* 移动端压缩悬浮舱高度, 避免与底部导航重叠 (总高 ≤ --player-h 122px) */
+  #player.aplayer-concept { padding: 2px 10px 3px !important; gap: 0 8px !important; }
+  #player.aplayer-concept .progress__time { padding: 0 6px; height: 16px; line-height: 15px; font-size: 10px; min-width: 38px; }
+  #player.aplayer-concept .player__meta { line-height: 1.25; }
+  .immersive .turntable { --tt: 168px; width: calc(var(--tt) + 56px); height: calc(var(--tt) + 34px); }
+  .immersive .turntable__plinth { border-radius: 28px; inset: 14px 2px 2px 2px; }
+  .immersive .tonearm { height: 120px; right: 10px; top: 0; }
+  .immersive .tonearm__pivot { width: 28px; height: 28px; margin-left: -14px; }
+  .immersive .tonearm__arm { top: 22px; height: 72px; width: 4px; margin-left: -2px; }
+  .immersive .tonearm__head { width: 15px; height: 24px; margin-left: -7.5px; }
+  /* 移动端迷你唱片放左下, 避开右侧「粒子」悬浮钮 */
+  .player-orb {
+    right: auto;
+    left: 14px;
+    bottom: calc(var(--mobile-nav-h, 0px) + 18px);
+    width: 58px;
+    height: 58px;
+  }
+}
+@media (max-width: 768px) and (max-height: 700px) {
+  .immersive .turntable { --tt: 132px; width: calc(var(--tt) + 46px); height: calc(var(--tt) + 26px); }
+  .immersive .tonearm { height: 96px; }
+  .immersive .tonearm__arm { height: 56px; }
+  .immersive .tonearm__head { width: 13px; height: 20px; margin-left: -6.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #player.aplayer-concept::before,
+  body.is-playing #player.aplayer-concept .ctrl--play::after,
+  body.is-playing .player__eq i,
+  body.is-playing #player.aplayer-concept .cover--mini.aplayer-pic,
+  body.is-playing .immersive .turntable .disc,
+  body.is-playing .player-orb img {
+    animation: none !important;
+  }
+  .immersive .tonearm { transition: none !important; }
+}

@@ -24,12 +24,21 @@
     '      <div class="gt-panel__section-title">预设</div>',
     '      <div class="gt-panel__row">',
     '        <select class="gt-panel__select" id="gtPresetSelect">',
+    '          <option value="wave" selected>波浪 Wave（默认）</option>',
     '          <option value="aurora">极光 Aurora</option>',
-    '          <option value="wave">波浪 Wave</option>',
     '          <option value="galaxy">银河 Galaxy</option>',
     '          <option value="heart-rain">心雨 Heart-Rain</option>',
     '          <option value="fireworks">烟花 Fireworks</option>',
     '          <option value="tech-grid">科技网格 Tech-Grid</option>',
+    '          <optgroup label="音乐可视化 · Vissonance 开源">',
+    '            <option value="vv:iris">Iris 环形脉冲</option>',
+    '            <option value="vv:barred">Barred 律动频谱</option>',
+    '            <option value="vv:tricentric">Tricentric 三色律动</option>',
+    '            <option value="vv:fracture">Fracture 碎片光场</option>',
+    '            <option value="vv:silk">Silk 丝滑流光</option>',
+    '            <option value="vv:siphon">Siphon 流光漩涡</option>',
+    '            <option value="vv:hillfog">HillFog 雾丘波形</option>',
+    '          </optgroup>',
     '        </select>',
     '        <button class="gt-panel__btn gt-panel__btn--random" id="gtRandomBtn" type="button" title="随机生成">🎲</button>',
     '      </div>',
@@ -185,14 +194,126 @@
     return { open: open, close: close, toggle: toggleFn };
   }
 
+  /* ============================================================
+   * 开源音乐可视化整合: Vissonance (MIT, Three.js WebGL)
+   * 仅在选择面板「音乐可视化」预设时启动, 复用 GT.Audio 共享分析器;
+   * 切回普通粒子预设时销毁, 不影响默认 wave 粒子与性能。
+   * ============================================================ */
+  var mv = { vis: null, canvas: null, tap: null, active: false };
+
+  function vvCtor() {
+    var V = window.Vissonance;
+    if (!V) return null;
+    return V.default || V;
+  }
+  function vvPresets() {
+    var root = window.Vissonance;
+    if (!root) return {};
+    var src = root.presets || (root.default && root.default.presets) || null;
+    if (!src) return {};
+    if (typeof src.getPresets === 'function') return src.getPresets();
+    return src;
+  }
+  function pickPreset(presets, name) {
+    if (!presets) return null;
+    if (presets[name]) return presets[name];
+    var map = { iris: 'Iris', barred: 'Barred', tricentric: 'Tricentric', fracture: 'Fracture', silk: 'Silk', siphon: 'Siphon', hillfog: 'Hill Fog' };
+    if (map[name] && presets[map[name]]) return presets[map[name]];
+    var keys = Object.keys(presets);
+    for (var i = 0; i < keys.length; i++) {
+      if (keys[i].toLowerCase().replace(/\s+/g, '') === name) return presets[keys[i]];
+    }
+    return null;
+  }
+
+  function stopMusicViz(system) {
+    var tap = mv.tap;
+    if (mv.vis) { try { mv.vis.destroy(); } catch (e) {} mv.vis = null; }
+    if (tap) {
+      // 注意: Vissonance.destroy() 会 disconnect 传入节点 → 我们传独立 tap, 绝不碰共享 analyser 的主输出
+      try {
+        var eng = window.__gtAudioEngine;
+        if (eng && eng.analyser) eng.analyser.disconnect(tap);
+      } catch (e) {}
+      try { tap.disconnect(); } catch (e) {}
+      mv.tap = null;
+    }
+    if (mv.canvas && mv.canvas.parentNode) mv.canvas.parentNode.removeChild(mv.canvas);
+    mv.canvas = null;
+    mv.active = false;
+    if (system) {
+      if (system.canvas) system.canvas.style.display = '';
+      if (!system._rafId && system._resume) { try { system._resume(); } catch (e) {} }
+    }
+  }
+
+  function startMusicViz(key, system) {
+    var V = vvCtor();
+    var layer = document.getElementById('gtParticlesLayer');
+    if (!V || !layer || typeof V.createVisualizer !== 'function') {
+      console.warn('[MusicViz] Vissonance 未就绪');
+      return false;
+    }
+    stopMusicViz(system);
+    var audio = (window.GT && GT.Audio) ? GT.Audio.ensure() : null;
+    var actx = audio && (audio.ac || audio.ctx);
+    if (!actx) {
+      console.warn('[MusicViz] 音频引擎未就绪');
+      return false;
+    }
+    if (window.GT.Audio.resume) GT.Audio.resume();
+    var presets = vvPresets();
+    var presetName = key.slice(3);
+    var preset = pickPreset(presets, presetName) || presets[Object.keys(presets)[0]];
+    if (!preset) {
+      console.warn('[MusicViz] 未找到预设', presetName);
+      return false;
+    }
+    var canvas = document.createElement('canvas');
+    canvas.className = 'gt-musicviz-canvas';
+    layer.appendChild(canvas);
+    if (system && system._pause) { try { system._pause(); } catch (e) {} }
+    if (system && system.canvas) system.canvas.style.display = 'none';
+    try {
+      var vis = V.createVisualizer(actx, canvas, { width: window.innerWidth, height: window.innerHeight });
+      // 独立 tap 节点接入共享 analyser: 销毁时只断 tap, 不影响主音频输出
+      var tap = actx.createGain();
+      if (audio.analyser) audio.analyser.connect(tap);
+      vis.connectAudio(tap);
+      // 静音 Vissonance 内部 gain (避免与主链路叠加出声)
+      if (vis.audioAnalyser && vis.audioAnalyser.setGain) vis.audioAnalyser.setGain(0);
+      vis.loadPreset(preset);
+      mv.vis = vis;
+      mv.tap = tap;
+      mv.canvas = canvas;
+      mv.active = true;
+      return true;
+    } catch (e) {
+      console.warn('[MusicViz] 启动失败:', e && e.message ? e.message : e);
+      if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+      if (system && system.canvas) system.canvas.style.display = '';
+      if (system && !system._rafId && system._resume) { try { system._resume(); } catch (e2) {} }
+      return false;
+    }
+  }
+
   function bindControls(panel, system) {
     if (!system) return;
     var params = system.params;
 
     // 预设切换
     var presetSel = document.getElementById('gtPresetSelect');
+    if (presetSel) presetSel.value = 'wave';
     presetSel.addEventListener('change', function () {
-      var p = GT.Particles.getPreset(presetSel.value);
+      var val = presetSel.value;
+      if (val.indexOf('vv:') === 0) {
+        if (startMusicViz(val, system)) return;
+        toast('音乐可视化暂不可用');
+        presetSel.value = 'wave';
+        return;
+      }
+      stopMusicViz(system);
+      var p = GT.Particles.getPreset(val);
       if (!p) return;
       applyParamsToUI(panel, p);
       system.setParams(p);
@@ -200,6 +321,8 @@
 
     // 随机
     document.getElementById('gtRandomBtn').addEventListener('click', function () {
+      stopMusicViz(system);
+      presetSel.value = '';
       var p = GT.Particles.randomize();
       applyParamsToUI(panel, p);
       system.setParams(p);
@@ -261,11 +384,14 @@
     // 爆发按钮
     var burstBtn = document.getElementById('gtBurstBtn');
     burstBtn.addEventListener('click', function () {
+      stopMusicViz(system);
+      presetSel.value = 'fireworks';
       var burst = GT.Particles.getPreset('fireworks');
       burst.burst = true;
       system.setParams(burst);
       setTimeout(function () {
-        var p = GT.Particles.getPreset(presetSel.value || 'aurora');
+        var back = presetSel.value === 'fireworks' ? 'wave' : (presetSel.value || 'wave');
+        var p = GT.Particles.getPreset(back);
         system.setParams(p);
         applyParamsToUI(panel, p);
       }, 1200);
@@ -380,6 +506,11 @@
   global.GT = global.GT || {};
   GT.ParticlePanel = {
     init: initPanel
+  };
+  GT.MusicViz = {
+    isActive: function () { return mv.active; },
+    start: function (key) { return startMusicViz(key, window.__gtParticleSys); },
+    stop: function () { stopMusicViz(window.__gtParticleSys); }
   };
 
 })(window);

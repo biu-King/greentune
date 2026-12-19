@@ -10,6 +10,21 @@
 
   var hasThree = typeof THREE !== 'undefined';
 
+  /* ---- 设备能力预判 (低端机: 降 DPR 上限 + 粒子数打 55 折, 首帧即流畅) ---- */
+  var lowEnd = false;
+  try {
+    lowEnd = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) ||
+             (navigator.deviceMemory && navigator.deviceMemory <= 2) || false;
+  } catch (e) {}
+  var MAX_DPR = lowEnd ? 1 : 2;
+  var QUALITY = lowEnd ? 0.55 : 1;
+  var reducedMotion = false;
+  try { reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
+
+  function isDarkTheme() {
+    try { return document.documentElement.getAttribute('data-theme') !== 'light'; } catch (e) { return true; }
+  }
+
   /* ---- 工具函数 ---- */
   function rand(a, b) { return a + Math.random() * (b - a); }
   function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
@@ -81,6 +96,17 @@
     }
   };
 
+  /* 深色(默认)高对比调校: 黑底上用 additive 发光 + 更亮的蓝/青/紫渐变, 配合泛光让特效足够显眼。
+     浅色主题(html[data-theme="light"])自动回退上面的浅底深色参数。 */
+  var DARK_TUNE = {
+    aurora: { blendMode: 'additive', color: '#4d7cff', color2: '#b06bff', opacity: 1.0, particleSize: 0.18, emissionForce: 0.9 },
+    galaxy: { color: '#ffffff', color2: '#ffd76a', opacity: 1.0, particleSize: 0.17 },
+    wave: { color: '#5a9bff', color2: '#4df2ff', opacity: 1.0, particleSize: 0.075 },
+    'heart-rain': { blendMode: 'additive', color: '#ff6b9d', color2: '#c084fc', opacity: 1.0, particleSize: 0.16 },
+    fireworks: { blendMode: 'additive', opacity: 1.0, particleSize: 0.12 },
+    'tech-grid': { blendMode: 'additive', color: '#19e3c8', color2: '#8b7bff', opacity: 0.95, particleSize: 0.13 }
+  };
+
   /* ============================================================
    * Shader 源码
    * ============================================================ */
@@ -96,6 +122,8 @@
       'uniform float uScale;',
       'uniform float uPixelRatio;',
       'uniform float uWave;',
+      'uniform float uAudio;', // 音乐能量 (0..1): 音量越大, 律动越强
+      'uniform float uBass;',  // 低频节拍脉冲 (0..1): 鼓点驱动
       'varying vec3 vColor;',
       'varying float vAlpha;',
       'varying float vSeed;',
@@ -114,8 +142,10 @@
       '  p.y -= uGravity.y * t * t * 0.02 + uGravity.x * t * 0.1;',
       '  p.x += uGravity.z * t * 0.05;',
       '',
-      '  // 3D 波浪起伏 (SR-particle wave preset): 网格点阵随时间波浪流动',
-      '  p.y += uWave * (sin(p.x * 0.9 + t * 1.6) * 1.0 + sin(p.x * 1.7 - t * 1.2) * 0.3);',
+      '  // 3D 波浪起伏 (SR-particle wave preset): 网格点阵随时间波浪流动, 音乐能量放大波幅',
+      '  p.y += uWave * (1.0 + uAudio * 0.9 + uBass * 0.55) * (sin(p.x * 0.9 + t * 1.6) * 1.0 + sin(p.x * 1.7 - t * 1.2) * 0.3);',
+      '  // 非网格预设: 随节拍整体呼吸扩张 (以原点为中心)',
+      '  p *= 1.0 + nz * (uBass * 0.09 + uAudio * 0.04);',
       '',
       '  // 噪声漂浮 (wave 时关闭, 保持网格整齐)',
       '  p.x += nz * sin(t * 0.4 + s * 2.1) * 0.25;',
@@ -124,10 +154,10 @@
       '',
       '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
       '  float dist = -mv.z;',
-      '  gl_PointSize = aSize * (1.0 + uEnergy * 0.4) * (300.0 / max(10.0, dist)) * uPixelRatio;',
+      '  gl_PointSize = aSize * (1.0 + uEnergy * 0.4 + uAudio * 0.35 + uBass * 0.5) * (300.0 / max(10.0, dist)) * uPixelRatio;',
       '  gl_Position = projectionMatrix * mv;',
-      '  // wave 时亮度稳定不闪烁 (闪烁会破坏点阵规则感)',
-      '  vAlpha = mix(0.75 + 0.25 * sin(t * 1.2 + s), 0.95, uWave);',
+      '  // wave 时亮度稳定不闪烁 (闪烁会破坏点阵规则感); 节拍脉冲提亮',
+      '  vAlpha = mix(0.75 + 0.25 * sin(t * 1.2 + s), 0.95, uWave) + uBass * 0.22 + uAudio * 0.08;',
       '}'
     ].join('\n');
   }
@@ -226,6 +256,17 @@
     this._rafId = null;
     this._resizeHandler = null;
     this._visibilityHandler = null;
+    // 音频律动平滑值 (由 app.js 的 __gtAudioEnergy 驱动)
+    this._audio = 0;
+    this._bass = 0;
+    // 自适应性能降级状态
+    this._degraded = false;
+    this._frames = 0;
+    this._fpsT0 = 0;
+    // 开源泛光后处理 (three.js UnrealBloomPass, MIT)
+    this._composer = null;
+    this._bloomPass = null;
+    this._bloomOn = false;
 
     var defaults = PRESETS.aurora;
     this.params = {
@@ -271,7 +312,7 @@
       return;
     }
     this.renderer.setClearColor(0x000000, 0);
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
     this.renderer.setPixelRatio(dpr);
 
     this.scene = new THREE.Scene();
@@ -285,6 +326,7 @@
     this.scene.add(this.points);
 
     this.clock = new THREE.Clock();
+    this._setupPost();
 
     var self = this;
     this._resizeHandler = function () { self._resize(); };
@@ -311,10 +353,63 @@
     if (this.material && this.material.uniforms && this.material.uniforms.uPixelRatio) {
       this.material.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
     }
+    if (this._composer) {
+      if (this._composer.setPixelRatio) this._composer.setPixelRatio(this.renderer.getPixelRatio());
+      this._composer.setSize(w, h);
+    }
+  };
+
+  /* ---- 开源泛光后处理: three.js UnrealBloomPass (MIT) ----
+   * 黑底 + additive 粒子上叠加 HDR 泛光, 让特效在黑底更亮更显眼;
+   * 渲染为不透明黑底 + canvas CSS mix-blend-mode:screen → 黑色视觉透明, 泛光叠在页面之上。
+   * 低端机 / prefers-reduced-motion / 浅色主题 / 低帧率降级时自动关闭, 回退直接渲染。 */
+  ParticleSystem.prototype._setupPost = function () {
+    if (!THREE.EffectComposer || !THREE.RenderPass || !THREE.UnrealBloomPass) return;
+    if (lowEnd || reducedMotion || !isDarkTheme()) return;
+    try {
+      var w = this.canvas.parentElement ? (this.canvas.parentElement.clientWidth || window.innerWidth) : window.innerWidth;
+      var h = this.canvas.parentElement ? (this.canvas.parentElement.clientHeight || window.innerHeight) : window.innerHeight;
+      var composer = new THREE.EffectComposer(this.renderer);
+      composer.addPass(new THREE.RenderPass(this.scene, this.camera));
+      var bloom = new THREE.UnrealBloomPass(new THREE.Vector2(w, h), 0.85, 0.55, 0.06);
+      composer.addPass(bloom);
+      this._composer = composer;
+      this._bloomPass = bloom;
+      this._bloomOn = true;
+      this._applyPostStyle();
+    } catch (e) {
+      this._composer = null;
+      this._bloomPass = null;
+      this._bloomOn = false;
+    }
+  };
+
+  ParticleSystem.prototype._applyPostStyle = function () {
+    if (!this.canvas || !this.renderer) return;
+    if (this._bloomOn) {
+      this.renderer.setClearColor(0x000000, 1);
+      this.canvas.style.mixBlendMode = 'screen';
+    } else {
+      this.renderer.setClearColor(0x000000, 0);
+      this.canvas.style.mixBlendMode = '';
+    }
+  };
+
+  ParticleSystem.prototype.setBloom = function (on) {
+    if (!this._composer) return;
+    this._bloomOn = !!on;
+    this._applyPostStyle();
+  };
+
+  /* 主题切换时由 app.js 调用: 深色开泛光, 浅色回退 alpha 透明渲染 */
+  ParticleSystem.prototype.setTheme = function (theme) {
+    var dark = theme !== 'light';
+    if (dark && !this._composer && !this._degraded) this._setupPost();
+    if (this._composer) this.setBloom(dark && !this._degraded && !lowEnd && !reducedMotion);
   };
 
   ParticleSystem.prototype._buildGeometry = function () {
-    var n = this.params.particleCount;
+    var n = Math.max(200, Math.round(this.params.particleCount * QUALITY));
     this._positions = new Float32Array(n * 3);
     this._colors = new Float32Array(n * 3);
     this._sizes = new Float32Array(n);
@@ -414,6 +509,8 @@
         uScale: { value: this.params.scale * 0.3 },
         uPixelRatio: { value: this.renderer ? this.renderer.getPixelRatio() : 1 },
         uWave: { value: this.params.wave ? 1 : 0 },
+        uAudio: { value: 0 },
+        uBass: { value: 0 },
         uOpacity: { value: this.params.opacity },
         uEdgeSoftness: { value: this.params.edgeSoftness }
       },
@@ -432,18 +529,56 @@
       if (!self.renderer || !self.material) return;
       if (document.hidden) return;
       var t = self.clock.getElapsedTime();
-      self.material.uniforms.uTime.value = t;
-      self.material.uniforms.uGravity.value.set(self.params.gravity.x, self.params.gravity.y, self.params.gravity.z);
-      self.material.uniforms.uWind.value.set(self.params.wind.x, self.params.wind.z);
-      self.material.uniforms.uEnergy.value = self.params.emissionForce;
-      self.material.uniforms.uScale.value = self.params.scale * 0.3;
-      self.material.uniforms.uOpacity.value = self.params.opacity;
-      self.material.uniforms.uEdgeSoftness.value = self.params.edgeSoftness;
-      if (self.material.uniforms.uWave) self.material.uniforms.uWave.value = self.params.wave ? 1 : 0;
+      var u = self.material.uniforms;
+      var p = self.params;
+
+      // 音频律动: 读取 app.js 音频引擎写入的全局能量, 指数平滑 → 无突变抖动
+      var ae = window.__gtAudioEnergy;
+      var tgtE = ae ? Math.min(1, (ae.energy || 0) * 1.7) : 0;
+      var tgtB = ae ? Math.min(1, (ae.bass || 0) * 1.4 + (ae.beat || 0) * 0.6) : 0;
+      self._audio += (tgtE - self._audio) * 0.16;
+      self._bass += (tgtB - self._bass) * 0.3;
+
+      u.uTime.value = t;
+      u.uGravity.value.set(p.gravity.x, p.gravity.y, p.gravity.z);
+      u.uWind.value.set(p.wind.x, p.wind.z);
+      u.uEnergy.value = p.emissionForce;
+      u.uScale.value = p.scale * 0.3;
+      u.uOpacity.value = p.opacity;
+      u.uEdgeSoftness.value = p.edgeSoftness;
+      if (u.uWave) u.uWave.value = p.wave ? 1 : 0;
+      if (u.uAudio) u.uAudio.value = self._audio;
+      if (u.uBass) u.uBass.value = self._bass;
       // wave 网格保持正对相机不旋转: 重置之前累积的 rotation (否则网格斜 20° 像散点)
-      if (!self.params.wave) self.points.rotation.y += 0.0004 + self.params.wind.x * 0.002;
+      if (!p.wave) self.points.rotation.y += 0.0004 + p.wind.x * 0.002;
       else self.points.rotation.y = 0;
-      self.renderer.render(self.scene, self.camera);
+
+      // 自适应降级: 2s 窗口均帧 < 30fps → DPR 降到 1 (一次性, 避免来回抖动)
+      if (!self._degraded) {
+        var nowMs = performance.now();
+        if (!self._fpsT0) self._fpsT0 = nowMs;
+        self._frames++;
+        if (nowMs - self._fpsT0 >= 2000) {
+          var fps = self._frames * 1000 / (nowMs - self._fpsT0);
+          if (fps < 30) {
+            self._degraded = true;
+            if (self._bloomOn) self.setBloom(false); // 先关泛光后处理省 GPU
+            if (self.renderer.getPixelRatio() > 1) {
+              self.renderer.setPixelRatio(1);
+              self._resize();
+            }
+          }
+          self._frames = 0;
+          self._fpsT0 = nowMs;
+        }
+      }
+      // 泛光强度随音乐能量/节拍呼吸 (音乐联动发光)
+      if (self._bloomOn && self._composer) {
+        if (self._bloomPass) self._bloomPass.strength = 0.9 + self._audio * 0.5 + self._bass * 0.65;
+        self._composer.render();
+      } else {
+        self.renderer.render(self.scene, self.camera);
+      }
     }
     tick();
   };
@@ -494,6 +629,15 @@
     if (this._visibilityHandler) document.removeEventListener('visibilitychange', this._visibilityHandler);
     if (this.geometry) this.geometry.dispose();
     if (this.material) this.material.dispose();
+    if (this._composer) {
+      try {
+        if (this._composer.renderTarget1) this._composer.renderTarget1.dispose();
+        if (this._composer.renderTarget2) this._composer.renderTarget2.dispose();
+      } catch (e) {}
+      this._composer = null;
+      this._bloomPass = null;
+      this._bloomOn = false;
+    }
     if (this.renderer) {
       this.renderer.dispose();
       if (this.canvas && this.canvasCreated && this.canvas.parentNode) {
@@ -534,7 +678,7 @@
 
   ParticleSystem.prototype._seedFallback = function () {
     this._fallbackParts = [];
-    var n = Math.min(this.params.particleCount, 3000); // 2D canvas 限 3k
+    var n = Math.min(Math.round(this.params.particleCount * QUALITY), 3000); // 2D canvas 限 3k
     var c1 = hexToRgb(this.params.color);
     var c2 = hexToRgb(this.params.color2);
     for (var i = 0; i < n; i++) {
@@ -563,6 +707,8 @@
       ctx.clearRect(0, 0, w, h);
       ctx.globalCompositeOperation = 'lighter';
       var t = performance.now() / 1000;
+      var ae = window.__gtAudioEnergy;
+      var boost = ae ? Math.min(1, (ae.bass || 0) * 1.4 + (ae.beat || 0) * 0.6) : 0;
       for (var i = 0; i < self._fallbackParts.length; i++) {
         var p = self._fallbackParts[i];
         p.x += p.vx + self.params.wind.x;
@@ -574,7 +720,7 @@
         var tw = 0.5 + 0.5 * Math.sin(t * 1.5 + p.ph);
         ctx.beginPath();
         ctx.fillStyle = 'rgba(' + (p.ci.r * 255 | 0) + ',' + (p.ci.g * 255 | 0) + ',' + (p.ci.b * 255 | 0) + ',' + (tw * self.params.opacity).toFixed(3) + ')';
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, p.r * (1 + boost * 0.7), 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.globalCompositeOperation = 'source-over';
@@ -590,10 +736,15 @@
     create: function (container, opts) {
       return new ParticleSystem(container, opts);
     },
-    getPreset: function (name) {
+    getPreset: function (name, theme) {
       var p = PRESETS[name];
       if (!p) return null;
       var out = JSON.parse(JSON.stringify(p));
+      var dark = theme ? theme === 'dark' : isDarkTheme();
+      if (dark && DARK_TUNE[name]) {
+        var tune = DARK_TUNE[name];
+        for (var tk in tune) if (tune.hasOwnProperty(tk)) out[tk] = tune[tk];
+      }
       // 补全分布标记字段: 否则从 galaxy/wave 切回 aurora 时旧的 spiral/wave 残留
       out.wave = !!out.wave;
       out.spiral = !!out.spiral;

@@ -64,11 +64,11 @@
     var t = null;
     try { t = localStorage.getItem('gt_theme'); } catch (e) {}
     if (t) t = String(t).replace(/^"|"$/g, '');
-    return t === 'dark' ? 'dark' : 'light';
+    return t === 'light' ? 'light' : 'dark'; // 默认深空黑主题 (黑底 + 发光粒子对比度最高)
   }
 
   function applyTheme(theme) {
-    theme = theme === 'dark' ? 'dark' : 'light';
+    theme = theme === 'light' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', theme);
     var btn = document.getElementById('themeBtn');
     if (btn) {
@@ -77,6 +77,12 @@
       btn.setAttribute('aria-label', label);
     }
     try { localStorage.setItem('gt_theme', theme); } catch (e) {}
+    // 粒子层: 深色开泛光, 浅色回退透明渲染
+    if (window.__gtParticleSys && typeof window.__gtParticleSys.setTheme === 'function') {
+      try { window.__gtParticleSys.setTheme(theme); } catch (e) {}
+    }
+    // 通知视图脚本按新主题重取预设 (getPreset 会按主题返回黑底/浅底调校)
+    try { window.dispatchEvent(new CustomEvent('gt-theme-change', { detail: theme })); } catch (e) {}
     if (window.GT && GT.Stage && GT.Stage.sync) GT.Stage.sync();
     return theme;
   }
@@ -1266,6 +1272,9 @@
       cover.appendChild(img);
     }
     img.src = track.art || '';
+    // 迷你悬浮唱片封面同步 (APlayer mini 概念)
+    var orbCover = $('#playerMiniCover');
+    if (orbCover) orbCover.src = track.art || '';
     title.textContent = track.title;
     artist.textContent = track.artist + (track.album ? ' · ' + track.album : '');
     $('#likeBtn').classList.toggle('is-liked', P.isLiked(track.id));
@@ -1521,19 +1530,115 @@
     img.src = track.art;
   }
 
-  /* ============ WebAudio 实时频谱（共享分析器: GT.FX.ensureAudio） ============ */
+  /* ============ 音频引擎（全站唯一 AnalyserNode：频谱条 + 粒子律动 + 舞台） ============ */
+  // 旧模式下复用 GT.FX.ensureAudio() 的共享分析器；DIY 粒子模式下 fx.js early exit，
+  // 这里自行 createMediaElementSource → analyser → destination（全站唯一，避免重复 source 抛错）。
+  // 播放时 rAF 采样：低频(bass) + 节拍脉冲(beat) + 全频(energy) → window.__gtAudioEnergy；
+  // 暂停 / 页面隐藏立即停循环，零开销。无分析器（跨域音频）时降级为合成心跳节拍。
 
   var viz = { ac: null, analyser: null, data: null, raf: 0, failed: false };
+  var audioFx = { raf: 0, energy: 0, bass: 0, beat: 0, bassAvg: 0, playing: false, lastBeat: 0 };
+
+  function ensureAudioEngine() {
+    if (viz.analyser) return viz;
+    if (viz.failed) return null;
+    var shared = (window.GT && GT.FX && typeof GT.FX.ensureAudio === 'function') ? GT.FX.ensureAudio() : null;
+    if (shared && shared.analyser) {
+      viz.ac = shared.ctx;
+      viz.analyser = shared.analyser;
+      viz.data = shared.data;
+      window.__gtAudioEngine = viz;
+      return viz;
+    }
+    var P = window.GT && window.GT.Player;
+    var me = null;
+    try { me = P && P.ws && typeof P.ws.getMediaElement === 'function' ? P.ws.getMediaElement() : null; } catch (e) { me = null; }
+    if (!me) return null; // 播放器未就绪：下次再试
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { viz.failed = true; return null; }
+    try {
+      var ctx = new AC();
+      if (ctx.state === 'suspended') ctx.resume().catch(function () {});
+      var src = ctx.createMediaElementSource(me);
+      var an = ctx.createAnalyser();
+      an.fftSize = 256;
+      an.smoothingTimeConstant = 0.8;
+      src.connect(an);
+      an.connect(ctx.destination);
+      viz.ac = ctx;
+      viz.analyser = an;
+      viz.data = new Uint8Array(an.frequencyBinCount);
+      window.__gtAudioEngine = viz;
+      return viz;
+    } catch (e) { viz.failed = true; return null; }
+  }
+
+  function sampleEnergy() {
+    var an = viz.analyser, d = viz.data;
+    if (an && d) {
+      an.getByteFrequencyData(d);
+      var n = d.length, bn = Math.max(4, Math.floor(n * 0.16)), sum = 0, bsum = 0, i;
+      for (i = 0; i < bn; i++) bsum += d[i];
+      for (i = 0; i < n; i++) sum += d[i];
+      var e = sum / (n * 255), b = bsum / (bn * 255);
+      audioFx.energy += (e - audioFx.energy) * 0.22;
+      audioFx.bass += (b - audioFx.bass) * 0.35;
+      audioFx.bassAvg += (b - audioFx.bassAvg) * 0.03;
+      // 节拍检测：低频突增超过滑动均值 → beat 脉冲（指数衰减）
+      var now = performance.now();
+      if (b > audioFx.bassAvg + 0.08 && b > 0.22 && now - audioFx.lastBeat > 140) {
+        audioFx.lastBeat = now;
+        audioFx.beat = 1;
+      }
+    } else if (audioFx.playing) {
+      // 降级：合成 1.9Hz 心跳节拍，粒子仍有律动
+      var t = performance.now() / 1000;
+      var hb = Math.pow(Math.max(0, Math.sin(t * Math.PI * 1.9)), 6);
+      audioFx.energy += (0.22 + hb * 0.5 - audioFx.energy) * 0.2;
+      audioFx.bass += (hb - audioFx.bass) * 0.3;
+      if (hb > audioFx.beat) audioFx.beat = hb;
+    }
+    audioFx.beat *= 0.9;
+    window.__gtAudioEnergy = audioFx;
+  }
+
+  function startEnergyLoop() {
+    if (audioFx.raf) return;
+    audioFx.playing = true;
+    var step = function () {
+      if (!audioFx.playing || document.hidden) { audioFx.raf = 0; return; }
+      sampleEnergy();
+      audioFx.raf = requestAnimationFrame(step);
+    };
+    audioFx.raf = requestAnimationFrame(step);
+  }
+
+  function stopEnergyLoop() {
+    audioFx.playing = false;
+    if (audioFx.raf) cancelAnimationFrame(audioFx.raf);
+    audioFx.raf = 0;
+    audioFx.energy = 0; audioFx.bass = 0; audioFx.beat = 0; audioFx.bassAvg = 0;
+    window.__gtAudioEnergy = audioFx;
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && audioFx.playing && !audioFx.raf) startEnergyLoop();
+  });
 
   function initViz() {
     if (viz.analyser) return;
-    var shared = (window.GT && GT.FX && GT.FX.ensureAudio) ? GT.FX.ensureAudio() : null;
-    if (!shared || !shared.analyser) return;
-    viz.ac = shared.ctx;
-    viz.analyser = shared.analyser;
-    viz.data = shared.data;
-    viz.failed = false;
+    ensureAudioEngine();
   }
+
+  // 供外部模块 (粒子面板的 Vissonance 可视化 / 歌词增强) 复用同一音频引擎
+  window.GT = window.GT || {};
+  window.GT.Audio = {
+    ensure: ensureAudioEngine,
+    energy: function () { return audioFx; },
+    resume: function () {
+      if (viz.ac && viz.ac.state === 'suspended') viz.ac.resume().catch(function () {});
+    }
+  };
 
   var vizColorCache = { t: 0, v: '#4f9dff' };
   function vizColor() {
@@ -1640,7 +1745,7 @@
     el.classList.add('imm-leave');
     // 先切 aurora (在 DOM hidden 变化前, 避免 MO 误切到 heart-rain)
     var ps2 = window.__gtParticleSys;
-    var ap = (window.GT && GT.Particles) ? GT.Particles.getPreset('aurora') : null;
+    var ap = (window.GT && GT.Particles) ? GT.Particles.getPreset('wave') : null;
     if (ps2 && ap) {
       try { ps2.setParams(ap); console.log('[closeImmersive] set aurora immediately'); } catch (e) {}
       // 兜底: 动画结束后再切一次 (MO 可能误触发)
@@ -3750,17 +3855,23 @@
       try {
         var layer = document.getElementById('gtParticlesLayer');
         if (layer && window.GT && GT.Particles) {
-          window.__gtParticleSys = GT.Particles.create(layer, GT.Particles.getPreset('aurora'));
+          window.__gtParticleSys = GT.Particles.create(layer, GT.Particles.getPreset('wave'));
         }
       } catch (e) {}
     }
 
     P.init({
       container: '#waveform',
-      waveColor: 'rgba(255,255,255,.22)',
-      progressColor: '#31c27c',
+      waveColor: 'rgba(140,170,255,.28)',
+      progressColor: '#5aa2ff',
       height: 42
     });
+
+    // 迷你悬浮唱片 (APlayer mini 概念): 收起 / 展开播放器
+    var miniBtn = $('#playerMiniBtn');
+    var miniOrb = $('#playerMiniOrb');
+    if (miniBtn) miniBtn.addEventListener('click', function () { document.body.classList.add('player-mini'); });
+    if (miniOrb) miniOrb.addEventListener('click', function () { document.body.classList.remove('player-mini'); });
 
     P.on('track', renderNowPlaying);
     P.on('queue', function () { renderQueue(); savePlayback(); });
@@ -3775,14 +3886,17 @@
       document.body.classList.toggle('is-paused', !playing);
       // 封面圆盘旋转 (暂停时停转)
       var cov = $('#nowCover'); if (cov) cov.classList.toggle('cover--playing', playing);
+      if (miniOrb) miniOrb.classList.toggle('is-playing', playing);
       if (playing) {
         initViz();
         if (viz.ac && viz.ac.state === 'suspended') viz.ac.resume().catch(function () {});
         startVizLoop();
+        startEnergyLoop();
         if (GT && GT.FX && typeof GT.FX.startNotes === 'function') {
           try { GT.FX.startNotes([$('#noteLayer'), $('#immNotes')]); } catch (e) {}
         }
       } else {
+        stopEnergyLoop();
         if (GT && GT.FX && typeof GT.FX.stopNotes === 'function') {
           try { GT.FX.stopNotes(); } catch (e) {}
         }
@@ -3795,6 +3909,7 @@
       $('#durTime').textContent = fmtTime(dur);
       $('#seekTrack').setAttribute('aria-valuenow', pct);
       $('#seekTrack').style.setProperty('--p', pct + '%');
+      if (miniOrb) miniOrb.style.setProperty('--p', pct + '%');
       $('#immCur').textContent = fmtTime(cur);
       $('#immDur').textContent = fmtTime(dur);
       $('#immSeek').setAttribute('aria-valuenow', pct);

@@ -27,22 +27,23 @@
 
 /* ---------- 2. 深色主题：恢复原 :root 深色变量 ---------- */
 html[data-theme="dark"] {
-  --bg: #0f1214;
-  --bg-soft: #15191c;
-  --panel: #191e22;
-  --panel-2: #1f252a;
-  --line: rgba(255, 255, 255, .07);
-  --text: #eef2f4;
-  --text-2: #a7b1b8;
-  --text-3: #6f7a82;
-  --green: #31c27c;
-  --green-2: #23a566;
-  --green-soft: rgba(49, 194, 124, .14);
-  --shadow: 0 12px 32px rgba(0, 0, 0, .45);
-  --accent: #31c27c;
+  /* 深空黑 + 蓝紫冷调: 黑底让发光粒子/泛光对比度最高 */
+  --bg: #05060a;
+  --bg-soft: #0a0d15;
+  --panel: #0d1119;
+  --panel-2: #121826;
+  --line: rgba(160, 190, 255, .10);
+  --text: #f2f6ff;
+  --text-2: #b8c4da;
+  --text-3: #8090a8;
+  --green: #4f8cff;
+  --green-2: #3b74e8;
+  --green-soft: rgba(79, 140, 255, .16);
+  --shadow: 0 12px 32px rgba(0, 0, 0, .55);
+  --accent: #4f8cff;
   --accent-2: #38e1ff;
-  --glass: rgba(22, 27, 31, .78);
-  --glass-border: rgba(255, 255, 255, .08);
+  --glass: rgba(8, 11, 18, .78);
+  --glass-border: rgba(150, 180, 255, .14);
 }
 
 /* 浅色下锁定主题蓝：JS 会把主题色内联写到 <html> 上（--green:#31c27c），

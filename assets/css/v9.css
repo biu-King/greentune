@@ -28,8 +28,8 @@ body::before {
   box-shadow: 0 1px 0 rgba(255, 255, 255, .65) inset, 0 12px 32px -16px rgba(90, 72, 56, .22) !important;
 }
 html[data-theme="dark"] .topbar {
-  background: linear-gradient(180deg, rgba(24, 21, 19, .88), rgba(20, 18, 16, .7)) !important;
-  box-shadow: 0 1px 0 rgba(255, 246, 235, .06) inset, 0 12px 32px -16px rgba(0, 0, 0, .55) !important;
+  background: linear-gradient(180deg, rgba(9, 12, 20, .90), rgba(6, 9, 15, .72)) !important;
+  box-shadow: 0 1px 0 rgba(150, 180, 255, .08) inset, 0 12px 32px -16px rgba(0, 0, 0, .65) !important;
 }
 
 /* ---------- 3. Hero Banner 编辑感排版 ---------- */
@@ -184,4 +184,68 @@ body.is-playing .ctrl--play {
   body.is-playing .ctrl--play { animation: none !important; }
   .section { animation: none !important; }
   .pcard:hover, .plq-card:hover, .sng-card:hover, .acard:hover { transform: none !important; }
+}
+
+/* ============================================================
+ * 10. 黑底高对比 + 高端歌词视觉 (2026-12-20)
+ * - 深空黑默认主题: 粒子层满亮度, 发光/泛光不被压暗
+ * - 歌词: 当前行放大发光, 相邻行轻度虚化 (Apple Music 风格层次)
+ * - 逐字高亮: 蓝青渐变发光
+ * ============================================================ */
+html[data-theme="dark"] .gt-particles-layer {
+  opacity: 1;
+  filter: none;
+}
+.gt-musicviz-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+/* 歌词行层次 */
+.lyric__line {
+  transition: transform .5s var(--v9-ease), opacity .45s ease, filter .45s ease, color .45s ease;
+  transform-origin: left center;
+}
+.lyric__line.is-current {
+  transform: scale(1.035);
+}
+.immersive__lyrics .lyric__line {
+  transform-origin: center left;
+}
+.immersive__lyrics .lyric__line.is-current {
+  transform: scale(1.045);
+  text-shadow: 0 0 24px rgba(92, 152, 255, .5), 0 0 52px rgba(56, 220, 255, .24);
+}
+.immersive__lyrics .lyric__line:not(.is-current) {
+  filter: blur(.35px);
+  opacity: .62;
+}
+.immersive__lyrics .lyric__line.is-above,
+.immersive__lyrics .lyric__line.is-below {
+  filter: blur(.2px);
+  opacity: .78;
+}
+
+/* 逐字高亮: 蓝青发光 */
+.lww.is-on {
+  color: #8fdcff !important;
+  text-shadow: 0 0 14px rgba(96, 190, 255, .9), 0 0 26px rgba(56, 220, 255, .45);
+}
+.lww.is-done {
+  color: rgba(190, 220, 255, .95) !important;
+}
+html:not([data-theme="dark"]) .lww.is-on {
+  color: #1d4ed8 !important;
+  text-shadow: 0 0 12px rgba(59, 130, 246, .45);
+}
+html:not([data-theme="dark"]) .lww.is-done {
+  color: rgba(37, 99, 235, .85) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lyric__line, .lyric__line.is-current { transition: none !important; transform: none !important; filter: none !important; }
 }

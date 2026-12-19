@@ -158,14 +158,80 @@
     }).join('\n');
   };
 
+  /* 增强型 LRC (A2 逐字标签 <mm:ss.xx>) 解析:
+   * 优先调用开源 Lyrica.js (MIT) advanced 解析; 不可用时回退内置正则。
+   * 输出本项目行结构 { time, endTime, text, words:[{text,start,end}] } */
+  function parseEnhancedLRC(raw) {
+    if (!raw || String(raw).indexOf('<') === -1) return null;
+    var lines = [];
+    var LyricaCtor = (typeof window !== 'undefined' && window.Lyrica) ? window.Lyrica : null;
+    if (LyricaCtor) {
+      try {
+        var inst = new LyricaCtor(raw, { type: 'parse', isAdvanced: true });
+        var d = inst && inst.getData ? inst.getData() : null;
+        if (d && d.lines && d.times && d.linesCounts) {
+          for (var i = 0; i < d.lines.length; i++) {
+            var segs = d.lines[i] || [];
+            var base = d.linesCounts[i];
+            var nextBase = (i + 1 < d.linesCounts.length) ? d.linesCounts[i + 1] : d.times.length;
+            var lineTime = d.times[base] / 1000;
+            if (isNaN(lineTime)) continue;
+            var words = [];
+            var advSlots = nextBase - base - 1;
+            if (advSlots >= segs.length && segs.length >= 1) {
+              for (var j = 0; j < segs.length; j++) {
+                var st = d.times[base + 1 + j] / 1000;
+                var en = (j + 1 < segs.length) ? d.times[base + 2 + j] / 1000 : null;
+                words.push({ text: segs[j], start: st, end: en });
+              }
+            }
+            lines.push({ time: lineTime, endTime: null, text: segs.join(''), words: words });
+          }
+          if (lines.length) {
+            lines.sort(function (a, b) { return a.time - b.time; });
+            return lines;
+          }
+        }
+      } catch (e) { /* 回退内置解析 */ }
+    }
+    raw.split(/\r?\n/).forEach(function (line) {
+      var s = line.trim();
+      var lineM = /^\[(\d+:\d+(?:[.:]\d+)?)\]/.exec(s);
+      if (!lineM) return;
+      var lt = parseTime(lineM[1]);
+      var rest = s.slice(lineM[0].length);
+      if (lt === null || rest.indexOf('<') === -1) return;
+      var words = [], text = '';
+      var re = /<(\d+:\d+(?:[.:]\d+)?)>([^<]*)/g, m;
+      while ((m = re.exec(rest)) !== null) {
+        var wt = parseTime(m[1]);
+        if (wt === null || !m[2]) continue;
+        words.push({ text: m[2], start: wt, end: null });
+        text += m[2];
+      }
+      if (!words.length) return;
+      for (var k = 0; k < words.length; k++) {
+        words[k].end = (k + 1 < words.length) ? words[k + 1].start : null;
+      }
+      lines.push({ time: lt, endTime: null, text: text, words: words });
+    });
+    return lines.length ? lines : null;
+  }
+
   /* 从 LRCLIB 记录构建时间轴，优先逐字 */
   function fromLRCLIB(rec) {
     if (!rec) return null;
     var lines = parseLyricsFile(rec.lyricsfile);
     if (!lines.length && rec.syncedLyrics) {
-      lines = parseLRC(rec.syncedLyrics).map(function (l) {
-        return { time: l.time, endTime: null, text: l.text, words: [] };
-      });
+      // 增强型 LRC (含 <mm:ss.xx> 逐字标签) → Lyrica 解析逐字时间轴
+      var enh = parseEnhancedLRC(rec.syncedLyrics);
+      if (enh && enh.length) {
+        lines = enh;
+      } else {
+        lines = parseLRC(rec.syncedLyrics).map(function (l) {
+          return { time: l.time, endTime: null, text: l.text, words: [] };
+        });
+      }
     }
     if (!lines.length) return null;
     return new Timeline(lines, rec.plainLyrics || '');
@@ -175,6 +241,7 @@
   window.GT.Lyrics = {
     parseLRC: parseLRC,
     parseLyricsFile: parseLyricsFile,
+    parseEnhancedLRC: parseEnhancedLRC,
     fromLRCLIB: fromLRCLIB,
     Timeline: Timeline
   };
