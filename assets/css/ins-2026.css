@@ -1109,6 +1109,8 @@ html, body { max-width: 100%; overflow-x: hidden; }
   /* --- 底部导航：QQ 式 4 tab，侧边栏 → fixed bottom --- */
   :root { --mobile-nav-h: 56px; }
   body { padding-left: 0 !important; padding-bottom: calc(var(--player-h) + var(--mobile-nav-h) + 8px) !important; }
+  /* 歌词面板/舞台需整体位于「播放器 + 底部导航」之上 */
+  .lyric { bottom: calc(var(--player-h) + var(--mobile-nav-h) + 12px) !important; }
   /* 隐藏 sidebar 顶部 logo 和 brand 文字（tabbar 不需要） */
   .sidebar__brand, .sidebar__logo { display: none !important; }
   /* sidebar 从左侧固定到底部 */
@@ -1253,7 +1255,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
  * 390px 超小屏进一步压缩
  * ============================================================ */
 @media (max-width: 390px) {
-  :root { --mobile-nav-h: 50px; --player-h: 66px; }
+  :root { --mobile-nav-h: 50px; --player-h: 122px; }
   .sidebar { height: var(--mobile-nav-h) !important; padding: 2px 0 !important; }
   .sidebar__scroll { grid-auto-rows: 40px !important; }
   .side-item { height: 40px !important; }

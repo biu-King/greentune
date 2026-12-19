@@ -596,6 +596,10 @@ body.is-playing .immersive .tonearm {
     height: 58px;
   }
 }
+@media (max-width: 480px) {
+  /* 手机端底部导航贴底 (ins-2026.css ≤480 规则)，播放器悬浮舱上移避免被导航遮挡 */
+  #player.aplayer-concept { bottom: calc(var(--mobile-nav-h, 56px) + 8px) !important; }
+}
 @media (max-width: 768px) and (max-height: 700px) {
   .immersive .turntable { --tt: 132px; width: calc(var(--tt) + 46px); height: calc(var(--tt) + 26px); }
   .immersive .tonearm { height: 96px; }
