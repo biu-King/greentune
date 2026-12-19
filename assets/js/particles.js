@@ -16,10 +16,17 @@
     lowEnd = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) ||
              (navigator.deviceMemory && navigator.deviceMemory <= 2) || false;
   } catch (e) {}
-  var MAX_DPR = lowEnd ? 1 : 2;
+  var MAX_DPR = lowEnd ? 1 : 1.5;
   var QUALITY = lowEnd ? 0.55 : 1;
   var reducedMotion = false;
   try { reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
+  function isSmallScreen() { return (window.innerWidth || 1280) < 768; }
+  function isTouch() { try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } }
+  // 按视口面积自适应粒子密度: 手机降密保帧率, 大屏适度加密保持观感
+  function densityFactor() {
+    var area = (window.innerWidth || 1280) * (window.innerHeight || 800);
+    return clamp(area / (1440 * 900), 0.5, 1.25);
+  }
 
   function isDarkTheme() {
     try { return document.documentElement.getAttribute('data-theme') !== 'light'; } catch (e) { return true; }
@@ -220,6 +227,7 @@
       'uniform float uOpacity;',
       'uniform float uEdgeSoftness;',
       'uniform float uTime;',
+      'uniform float uTwinkle;',
       'varying vec3 vColor;',
       'varying float vAlpha;',
       'varying float vSeed;',
@@ -232,7 +240,8 @@
       shapeFunc,
       '',
       '  if (a < 0.02) discard;',
-      '  float tw = 0.75 + 0.25 * sin(uTime * 1.5 + vSeed * 6.28);',
+      '  // wave 点阵关闭逐点闪烁 (mix=1 时恒为 1), 避免整屏细碎抖动显得卡顿',
+      '  float tw = mix(1.0, 0.75 + 0.25 * sin(uTime * 1.5 + vSeed * 6.28), uTwinkle);',
       '  gl_FragColor = vec4(vColor, a * vAlpha * tw * uOpacity);',
       '}'
     ].join('\n');
@@ -263,6 +272,14 @@
     this._degraded = false;
     this._frames = 0;
     this._fpsT0 = 0;
+    this._stage = 0;      // 0 全特效 / 1 关泛光 / 2 DPR=1 / 3 降粒子绘制量
+    this.lastFps = 60;
+    // 3D 指针视差 (相机 + 点阵微倾, 桌面端增强立体感)
+    this._px = 0; this._py = 0; this._tx = 0; this._ty = 0;
+    this._onPointer = null;
+    this._resizeRaf = 0;
+    this._ro = null;
+    this._drawFrac = 1;
     // 开源泛光后处理 (three.js UnrealBloomPass, MIT)
     this._composer = null;
     this._bloomPass = null;
@@ -329,13 +346,36 @@
     this._setupPost();
 
     var self = this;
-    this._resizeHandler = function () { self._resize(); };
+    // resize 合并到每帧一次, 拖拽窗口/旋转屏幕不抖动
+    this._resizeHandler = function () {
+      if (self._resizeRaf) return;
+      self._resizeRaf = requestAnimationFrame(function () {
+        self._resizeRaf = 0;
+        self._resize();
+      });
+    };
     this._visibilityHandler = function () {
       if (document.hidden) self._pause();
       else self._resume();
     };
     window.addEventListener('resize', this._resizeHandler);
+    window.addEventListener('orientationchange', this._resizeHandler);
     document.addEventListener('visibilitychange', this._visibilityHandler);
+    // 3D 视差: 指针位置驱动相机/点阵微动 (仅非触屏, 触屏不打扰)
+    if (!isTouch()) {
+      this._onPointer = function (e) {
+        self._tx = ((e.clientX / Math.max(1, window.innerWidth)) - 0.5) * 2;
+        self._ty = ((e.clientY / Math.max(1, window.innerHeight)) - 0.5) * 2;
+      };
+      window.addEventListener('pointermove', this._onPointer, { passive: true });
+    }
+    // 容器尺寸变化监听 (布局变化/侧栏折叠也能自适应)
+    if (window.ResizeObserver) {
+      try {
+        this._ro = new ResizeObserver(function () { self._resizeHandler(); });
+        this._ro.observe(this.canvas.parentElement || document.body);
+      } catch (e) {}
+    }
 
     this._resize();
     this._start();
@@ -345,8 +385,8 @@
   ParticleSystem.prototype._resize = function () {
     if (!this.renderer) return;
     var parent = this.canvas.parentElement || document.body;
-    var w = parent.clientWidth || window.innerWidth;
-    var h = parent.clientHeight || window.innerHeight;
+    var w = Math.max(2, parent.clientWidth || window.innerWidth);
+    var h = Math.max(2, parent.clientHeight || window.innerHeight);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
@@ -354,8 +394,42 @@
       this.material.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
     }
     if (this._composer) {
-      if (this._composer.setPixelRatio) this._composer.setPixelRatio(this.renderer.getPixelRatio());
+      // 泛光后处理固定 1x 内部分辨率 (DPR2 下像素量减少 4 倍, 视觉几乎无损, FPS 明显提升)
+      if (this._composer.setPixelRatio) this._composer.setPixelRatio(1);
       this._composer.setSize(w, h);
+    }
+    // 宽高比大幅变化 (横竖屏切换/窗口拉伸) 时重建 wave 网格行列, 保持点距均匀
+    if (this.params && this.params.wave && this._waveAspect && this.points) {
+      var curAspect = Math.max(0.35, Math.min(3.2, w / Math.max(1, h)));
+      if (Math.abs(curAspect - this._waveAspect) / this._waveAspect > 0.25) {
+        this._buildGeometry();
+        this.points.geometry = this.geometry;
+      }
+    }
+    this._fitScale(w, h);
+  };
+
+  /* 视口自适应: 任意宽高比下粒子画面都铺满且不被裁切 */
+  ParticleSystem.prototype._fitScale = function (w, h) {
+    if (!this.points) return;
+    w = w || this.canvas.clientWidth || window.innerWidth || 1280;
+    h = h || this.canvas.clientHeight || window.innerHeight || 800;
+    var aspect = w / Math.max(1, h);
+    var camZ = this.camera ? this.camera.position.z : 10;
+    var fov = this.camera ? this.camera.fov : 55;
+    var visH = 2 * Math.tan((fov * Math.PI / 180) / 2) * Math.abs(camZ);
+    var visW = visH * aspect;
+    if (this.params && this.params.wave) {
+      // wave 点阵原始范围 x∈[-5.5,5.5], y∈[-4.7,4.7]; 横纵各自铺满视口 (配合按宽高比生成的网格,
+      // 任意屏幕尺寸/宽高比下点阵密度均匀且不留白、不过度裁切)
+      var sx = (visW / 11.0) * 1.04;
+      var sy = (visH / 9.4) * 1.06;
+      this.points.scale.set(sx, sy, 1);
+    } else {
+      // 立体分布: 竖屏/窄屏时整体收缩, 保证主体完整在视野内
+      var s2 = Math.min(1.0, Math.min(visW / 8.8, visH / 8.0));
+      s2 = Math.max(0.42, s2);
+      this.points.scale.set(s2, s2, s2);
     }
   };
 
@@ -365,13 +439,15 @@
    * 低端机 / prefers-reduced-motion / 浅色主题 / 低帧率降级时自动关闭, 回退直接渲染。 */
   ParticleSystem.prototype._setupPost = function () {
     if (!THREE.EffectComposer || !THREE.RenderPass || !THREE.UnrealBloomPass) return;
-    if (lowEnd || reducedMotion || !isDarkTheme()) return;
+    // 低端机 / 减少动效 / 浅色主题 / 手机窄屏: 默认关闭泛光后处理, 优先保帧率
+    if (lowEnd || reducedMotion || !isDarkTheme() || isSmallScreen()) return;
     try {
       var w = this.canvas.parentElement ? (this.canvas.parentElement.clientWidth || window.innerWidth) : window.innerWidth;
       var h = this.canvas.parentElement ? (this.canvas.parentElement.clientHeight || window.innerHeight) : window.innerHeight;
       var composer = new THREE.EffectComposer(this.renderer);
+      if (composer.setPixelRatio) composer.setPixelRatio(1);
       composer.addPass(new THREE.RenderPass(this.scene, this.camera));
-      var bloom = new THREE.UnrealBloomPass(new THREE.Vector2(w, h), 0.85, 0.55, 0.06);
+      var bloom = new THREE.UnrealBloomPass(new THREE.Vector2(w, h), 0.78, 0.45, 0.08);
       composer.addPass(bloom);
       this._composer = composer;
       this._bloomPass = bloom;
@@ -404,12 +480,23 @@
   /* 主题切换时由 app.js 调用: 深色开泛光, 浅色回退 alpha 透明渲染 */
   ParticleSystem.prototype.setTheme = function (theme) {
     var dark = theme !== 'light';
-    if (dark && !this._composer && !this._degraded) this._setupPost();
-    if (this._composer) this.setBloom(dark && !this._degraded && !lowEnd && !reducedMotion);
+    if (dark && !this._composer && !this._degraded && !isSmallScreen()) this._setupPost();
+    if (this._composer) this.setBloom(dark && !this._degraded && !lowEnd && !reducedMotion && !isSmallScreen());
   };
 
   ParticleSystem.prototype._buildGeometry = function () {
-    var n = Math.max(200, Math.round(this.params.particleCount * QUALITY));
+    var n = Math.max(200, Math.round(this.params.particleCount * QUALITY * densityFactor()));
+    if (this.params.wave) {
+      // 按视口宽高比分配行列: 竖屏多行少列 / 宽屏多列少行 → 屏幕点距横纵一致, 不糊也不空
+      var vpAspect = (window.innerWidth || 1280) / Math.max(1, window.innerHeight || 800);
+      vpAspect = Math.max(0.35, Math.min(3.2, vpAspect));
+      var cols = Math.max(16, Math.round(Math.sqrt(n * vpAspect)));
+      var rows = Math.max(16, Math.round(n / cols));
+      n = cols * rows;
+      this._waveCols = cols;
+      this._waveRows = rows;
+      this._waveAspect = vpAspect;
+    }
     this._positions = new Float32Array(n * 3);
     this._colors = new Float32Array(n * 3);
     this._sizes = new Float32Array(n);
@@ -449,12 +536,12 @@
         z = Math.sin(sang) * sr * rand(0.85, 1.15);
         y = (r3 - 0.5) * 0.8 * (1 - sr / 4);
       } else if (this.params.wave) {
-        // 3D 波浪网格 (SR-particle 风格): XY 平面点阵 + 浅景深, shader 驱动波浪起伏
+        // 3D 波浪网格 (SR-particle 风格): 按宽高比自适应行列的 XY 点阵 + 倾斜透视, shader 驱动波浪起伏
         // 注意 double scale: 下面 pos = x*scale*0.3, shader 里又 ×uScale(=scale*0.3) → 总 ×9
-        // 目标最终世界坐标 x∈[-5.5,5.5] y∈[-3.8,3.8] → 原始 x 用 wgx*1.22, y 用 wgy*0.84
-        var wsq = Math.ceil(Math.sqrt(n));
-        var wgx = (i % wsq) / Math.max(1, wsq - 1) - 0.5;
-        var wgy = Math.floor(i / wsq) / Math.max(1, wsq - 1) - 0.5;
+        var wcols = this._waveCols || Math.ceil(Math.sqrt(n));
+        var wrows = this._waveRows || wcols;
+        var wgx = (i % wcols) / Math.max(1, wcols - 1) - 0.5;
+        var wgy = Math.floor(i / wcols) / Math.max(1, wrows - 1) - 0.5;
         x = wgx * 1.22;
         y = wgy * 1.05;
         z = 0; // 平整网格: 深度随机会让点阵透视糊掉, 看不出规则网格
@@ -495,6 +582,8 @@
     this.geometry.setAttribute('aColor', new THREE.BufferAttribute(this._colors, 3));
     this.geometry.setAttribute('aSize', new THREE.BufferAttribute(this._sizes, 1));
     this.geometry.setAttribute('aSeed', new THREE.BufferAttribute(this._seeds, 1));
+    if (this._drawFrac < 1) this.geometry.setDrawRange(0, Math.max(200, Math.floor(n * this._drawFrac)));
+    this._fitScale();
   };
 
   ParticleSystem.prototype._buildMaterial = function () {
@@ -512,7 +601,8 @@
         uAudio: { value: 0 },
         uBass: { value: 0 },
         uOpacity: { value: this.params.opacity },
-        uEdgeSoftness: { value: this.params.edgeSoftness }
+        uEdgeSoftness: { value: this.params.edgeSoftness },
+        uTwinkle: { value: this.params.wave ? 0 : 1 }
       },
       vertexShader: buildVertexShader(),
       fragmentShader: buildFragmentShader(this.params.shape),
@@ -523,6 +613,7 @@
   };
 
   ParticleSystem.prototype._start = function () {
+    if (this._rafId) return; // 防止重复启动多个 rAF 循环
     var self = this;
     function tick() {
       self._rafId = requestAnimationFrame(tick);
@@ -549,32 +640,68 @@
       if (u.uWave) u.uWave.value = p.wave ? 1 : 0;
       if (u.uAudio) u.uAudio.value = self._audio;
       if (u.uBass) u.uBass.value = self._bass;
-      // wave 网格保持正对相机不旋转: 重置之前累积的 rotation (否则网格斜 20° 像散点)
-      if (!p.wave) self.points.rotation.y += 0.0004 + p.wind.x * 0.002;
-      else self.points.rotation.y = 0;
+      if (u.uTwinkle) u.uTwinkle.value = p.wave ? 0 : 1;
 
-      // 自适应降级: 2s 窗口均帧 < 30fps → DPR 降到 1 (一次性, 避免来回抖动)
-      if (!self._degraded) {
-        var nowMs = performance.now();
-        if (!self._fpsT0) self._fpsT0 = nowMs;
-        self._frames++;
-        if (nowMs - self._fpsT0 >= 2000) {
-          var fps = self._frames * 1000 / (nowMs - self._fpsT0);
-          if (fps < 30) {
-            self._degraded = true;
-            if (self._bloomOn) self.setBloom(false); // 先关泛光后处理省 GPU
-            if (self.renderer.getPixelRatio() > 1) {
-              self.renderer.setPixelRatio(1);
-              self._resize();
-            }
+      // 3D 指针视差: 相机与点阵缓慢跟随 (指数平滑, 无突变)
+      self._px += (self._tx - self._px) * 0.045;
+      self._py += (self._ty - self._py) * 0.045;
+      if (self.camera) {
+        self.camera.position.x = self._px * 0.42;
+        self.camera.position.y = -self._py * 0.28;
+        self.camera.lookAt(0, 0, 0);
+      }
+      if (p.wave) {
+        // 波浪点阵微倾成 3D 透视平面 + 跟随指针轻微摆动 (保持网格清晰, 但不再是纯 2D 平面)
+        self.points.rotation.x = -0.16 + self._py * 0.055;
+        self.points.rotation.y = self._px * 0.11;
+        self.points.rotation.z = 0;
+      } else {
+        self.points.rotation.y += 0.0004 + p.wind.x * 0.002;
+        self.points.rotation.x = self._py * 0.12;
+      }
+
+      // 三段自适应降级 (1.5s 窗口均帧): 1 关泛光 → 2 DPR=1 → 3 降低粒子绘制量
+      var nowMs = performance.now();
+      if (!self._fpsT0) self._fpsT0 = nowMs;
+      self._frames++;
+      if (nowMs - self._fpsT0 >= 1500) {
+        var fps = self._frames * 1000 / (nowMs - self._fpsT0);
+        self.lastFps = fps;
+        if (fps < 55 && self._stage < 1 && self._bloomOn) {
+          self._stage = 1;
+          self._degraded = true;
+          self.setBloom(false);
+        } else if (fps < 42 && self._stage < 2) {
+          self._stage = 2;
+          self._degraded = true;
+          if (self._bloomOn) self.setBloom(false);
+          if (self.renderer.getPixelRatio() > 1) {
+            self.renderer.setPixelRatio(1);
+            self._resize();
           }
-          self._frames = 0;
-          self._fpsT0 = nowMs;
+        } else if (fps < 34 && self._stage < 3) {
+          self._stage = 3;
+          self._degraded = true;
+          self._drawFrac = 0.62;
+          if (self.geometry) {
+            var total = self.geometry.attributes.position ? self.geometry.attributes.position.count : 0;
+            if (total) self.geometry.setDrawRange(0, Math.max(200, Math.floor(total * self._drawFrac)));
+          }
+        } else if (fps < 26 && self._stage < 4) {
+          self._stage = 4;
+          self._degraded = true;
+          self._drawFrac = 0.4;
+          if (self.geometry) {
+            var total2 = self.geometry.attributes.position ? self.geometry.attributes.position.count : 0;
+            if (total2) self.geometry.setDrawRange(0, Math.max(200, Math.floor(total2 * self._drawFrac)));
+          }
         }
+        self._frames = 0;
+        self._fpsT0 = nowMs;
       }
       // 泛光强度随音乐能量/节拍呼吸 (音乐联动发光)
       if (self._bloomOn && self._composer) {
-        if (self._bloomPass) self._bloomPass.strength = 0.9 + self._audio * 0.5 + self._bass * 0.65;
+        if (self._bloomPass) self._bloomPass.strength = 0.82 + self._audio * 0.5 + self._bass * 0.65;
         self._composer.render();
       } else {
         self.renderer.render(self.scene, self.camera);
@@ -605,7 +732,7 @@
 
       if (k === 'particleCount') needsRebuildGeo = true;
       else if (k === 'shape' || k === 'blendMode') needsRebuildMat = true;
-      else if (k === 'wave' || k === 'spiral' || k === 'burst' || k === 'grid') needsRebuildGeo = true;
+      else if (k === 'wave' || k === 'spiral' || k === 'burst' || k === 'grid') { needsRebuildGeo = true; needsRebuildMat = true; }
       else if (k === 'particleSize' || k === 'color' || k === 'color2' || k === 'colorBlend') needsRebuildGeo = true;
     }
 
@@ -621,11 +748,18 @@
       this._buildMaterial();
       if (this.points) this.points.material = this.material;
     }
+    this._fitScale();
   };
 
   ParticleSystem.prototype.dispose = function () {
     this._pause();
-    if (this._resizeHandler) window.removeEventListener('resize', this._resizeHandler);
+    if (this._resizeRaf) { cancelAnimationFrame(this._resizeRaf); this._resizeRaf = 0; }
+    if (this._resizeHandler) {
+      window.removeEventListener('resize', this._resizeHandler);
+      window.removeEventListener('orientationchange', this._resizeHandler);
+    }
+    if (this._onPointer) window.removeEventListener('pointermove', this._onPointer);
+    if (this._ro) { try { this._ro.disconnect(); } catch (e) {} this._ro = null; }
     if (this._visibilityHandler) document.removeEventListener('visibilitychange', this._visibilityHandler);
     if (this.geometry) this.geometry.dispose();
     if (this.material) this.material.dispose();

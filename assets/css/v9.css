@@ -249,3 +249,25 @@ html:not([data-theme="dark"]) .lww.is-done {
 @media (prefers-reduced-motion: reduce) {
   .lyric__line, .lyric__line.is-current { transition: none !important; transform: none !important; filter: none !important; }
 }
+
+/* ============================================================
+ * 首页轮播: ins 氛围感四宫格写真拼图 (4 张一组)
+ * ============================================================ */
+.slide__mosaic {
+  position: absolute; inset: 0;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px;
+  background: #05060a;
+}
+.slide__mosaic i {
+  display: block;
+  background-size: cover; background-position: center; background-repeat: no-repeat;
+  transform: scale(1.02);
+  transition: transform 1.4s cubic-bezier(.22, .8, .26, 1);
+}
+.slide.is-active .slide__mosaic i { transform: scale(1.06); }
+@media (max-width: 768px) {
+  .slide__mosaic { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); }
+  .banner__progress { gap: 5px !important; }
+  .banner__bar { width: 16px !important; }
+  .banner__bar.is-active { width: 24px !important; }
+}

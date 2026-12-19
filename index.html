@@ -1,19 +1,25 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="dark" data-skin="aurora">
 <head>
 <meta charset="UTF-8">
 <script>
-/* 默认深空黑主题(黑底+发光粒子); 用户手动切过浅色则恢复其偏好 — 尽早执行避免首屏闪白 */
+/* 默认深空黑主题(黑底+发光粒子) + 用户皮肤偏好; 尽早执行避免首屏闪白/闪烁 */
 (function () {
   try {
     var t = localStorage.getItem('gt_theme_v2');
     t = t ? String(t).replace(/^"|"$/g, '') : '';
+    var s = localStorage.getItem('gt_skin');
+    s = s ? String(s).replace(/^"|"$/g, '') : 'aurora';
+    if (s === 'light') t = 'light';
+    document.documentElement.setAttribute('data-skin', s || 'aurora');
     document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
   } catch (e) {}
 })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- 加载速度优化：preconnect + preload 关键资源 -->
+<link rel="preconnect" href="https://images.unsplash.com" crossorigin>
+<link rel="dns-prefetch" href="https://images.unsplash.com">
 <link rel="preconnect" href="https://music.163.com" crossorigin>
 <link rel="preconnect" href="https://p1.music.126.net" crossorigin>
 <link rel="preconnect" href="https://p2.music.126.net" crossorigin>
@@ -22,11 +28,11 @@
 <link rel="dns-prefetch" href="https://p1.music.126.net">
 <link rel="dns-prefetch" href="https://p2.music.126.net">
 <!-- preload 关键 CSS/JS → LCP 提速 -->
-<link rel="preload" as="style" href="assets/css/style.css?v=20261220j">
-<link rel="preload" as="style" href="assets/css/theme-light.css?v=20261220j">
-<link rel="preload" as="script" href="assets/js/fx.js?v=20261220j">
+<link rel="preload" as="style" href="assets/css/style.css?v=20261220k">
+<link rel="preload" as="style" href="assets/css/theme-light.css?v=20261220k">
+<link rel="preload" as="script" href="assets/js/fx.js?v=20261220k">
 <title>绿音音乐 GreenTune — 发现好音乐，听见每一句歌词</title>
-<meta name="description" content="绿音音乐 GreenTune — 聚合 QQ 音乐、酷狗音乐、网易云音乐完整曲库与沉浸式 3D 粒子歌词的在线音乐网站。所有展示曲目均可完整播放，逐句歌词与播放进度实时对齐。">
+<meta name="description" content="绿音音乐 GreenTune — 全曲库无损在线音乐与沉浸式 3D 粒子歌词，支持自定义主题皮肤，逐句歌词与播放进度实时对齐。">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,16 +40,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="assets/css/style.css?v=20261220j">
-<link rel="stylesheet" href="assets/css/fx2.css?v=20261220j">
-<link rel="stylesheet" href="assets/css/theme-light.css?v=20261220j">
-<link rel="stylesheet" href="assets/css/stage.css?v=20261220j">
-<link rel="stylesheet" href="assets/css/ins-2026.css?v=20261220j">
-<link rel="stylesheet" href="assets/css/particle-panel.css?v=20261220j">
-<link rel="stylesheet" href="assets/css/v9.css?v=20261220j">
+<link rel="stylesheet" href="assets/css/style.css?v=20261220k">
+<link rel="stylesheet" href="assets/css/fx2.css?v=20261220k">
+<link rel="stylesheet" href="assets/css/theme-light.css?v=20261220k">
+<link rel="stylesheet" href="assets/css/stage.css?v=20261220k">
+<link rel="stylesheet" href="assets/css/ins-2026.css?v=20261220k">
+<link rel="stylesheet" href="assets/css/particle-panel.css?v=20261220k">
+<link rel="stylesheet" href="assets/css/v9.css?v=20261220k">
 <!-- 开源播放器皮肤: APlayer (MIT) 基础样式 + 本项目概念版悬浮舱适配层 -->
-<link rel="stylesheet" href="assets/vendor/aplayer/APlayer.min.css?v=20261220j">
-<link rel="stylesheet" href="assets/css/player-concept.css?v=20261220j">
+<link rel="stylesheet" href="assets/vendor/aplayer/APlayer.min.css?v=20261220k">
+<link rel="stylesheet" href="assets/css/player-concept.css?v=20261220k">
+<!-- 用户自定义主题皮肤层 (最后加载, 覆盖强调色/光晕/播放器配色) -->
+<link rel="stylesheet" href="assets/css/skins.css?v=20261220k">
 </head>
 <body>
 <!-- DIY 粒子层容器（三个页面共用，默认 wave 波浪点阵 + 泛光） -->
@@ -162,7 +170,7 @@
       <a class="side-item" href="#history" data-view="history"><svg aria-hidden="true"><use href="#i-clock"></use></svg><span>最近播放</span></a>
       <a class="side-item" href="#follow" data-view="follow"><svg aria-hidden="true"><use href="#i-mic"></use></svg><span>我的关注</span></a>
       <a class="side-item" href="#me" data-view="me"><svg aria-hidden="true"><use href="#i-user"></use></svg><span>个人中心</span></a>
-      <a class="side-item" href="#kugou" data-view="home" data-tab-jump="kugou"><svg aria-hidden="true"><use href="#i-headphones"></use></svg><span>酷狗音乐</span></a>
+      <a class="side-item" href="#kugou" data-view="home" data-tab-jump="kugou"><svg aria-hidden="true"><use href="#i-headphones"></use></svg><span>无损曲库</span></a>
     </div>
   </aside>
 
@@ -301,6 +309,84 @@
             </div>
           </div>
         </article>
+        <article class="slide" data-slide="5">
+          <div class="slide__mosaic" aria-hidden="true">
+            <i style="background-image:url('https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=900&q=80&fm=jpg&fit=crop')"></i>
+            <i style="background-image:url('https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=900&q=80&fm=jpg&fit=crop')"></i>
+            <i style="background-image:url('https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=900&q=80&fm=jpg&fit=crop')"></i>
+            <i style="background-image:url('https://images.unsplash.com/photo-1517841905240-472988babdf9?w=900&q=80&fm=jpg&fit=crop')"></i>
+          </div>
+          <div class="slide__overlay"></div>
+          <div class="slide__particles"></div>
+          <div class="slide__body">
+            <span class="slide__tag">GIRL CRUSH</span>
+            <h2 class="slide__title">心动瞬间<br/>与你共赏</h2>
+            <p class="slide__desc">ins 氛围感写真 · 四宫格心动合集 · 每一帧都是壁纸</p>
+            <div class="slide__actions">
+              <button class="btn btn--neon" data-play-album="5">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                立即播放
+              </button>
+              <button class="btn btn--ghost">了解更多</button>
+            </div>
+          </div>
+        </article>
+        <article class="slide" data-slide="6">
+          <div class="slide__img" style="background-image:url('https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=2560&q=90&fm=jpg&fit=crop')"></div>
+          <div class="slide__overlay"></div>
+          <div class="slide__particles"></div>
+          <div class="slide__body">
+            <span class="slide__tag">NIGHT VIBE</span>
+            <h2 class="slide__title">夜色温柔<br/>刚好遇见你</h2>
+            <p class="slide__desc">城市霓虹与晚风 · 治愈系夜色歌单 · 单曲循环时刻</p>
+            <div class="slide__actions">
+              <button class="btn btn--neon" data-play-album="6">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                立即播放
+              </button>
+              <button class="btn btn--ghost">了解更多</button>
+            </div>
+          </div>
+        </article>
+        <article class="slide" data-slide="7">
+          <div class="slide__mosaic" aria-hidden="true">
+            <i style="background-image:url('https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=900&q=80&fm=jpg&fit=crop')"></i>
+            <i style="background-image:url('https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?w=900&q=80&fm=jpg&fit=crop')"></i>
+            <i style="background-image:url('https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=900&q=80&fm=jpg&fit=crop')"></i>
+            <i style="background-image:url('https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=900&q=80&fm=jpg&fit=crop')"></i>
+          </div>
+          <div class="slide__overlay"></div>
+          <div class="slide__particles"></div>
+          <div class="slide__body">
+            <span class="slide__tag">MUSE</span>
+            <h2 class="slide__title">灵感缪斯<br/>一帧一世界</h2>
+            <p class="slide__desc">高级感胶片色调 · 灵感不断电 · 把喜欢的瞬间收藏成歌</p>
+            <div class="slide__actions">
+              <button class="btn btn--neon" data-play-album="7">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                立即播放
+              </button>
+              <button class="btn btn--ghost">了解更多</button>
+            </div>
+          </div>
+        </article>
+        <article class="slide" data-slide="8">
+          <div class="slide__img" style="background-image:url('https://images.unsplash.com/photo-1521119989659-a83eee488004?w=2560&q=90&fm=jpg&fit=crop')"></div>
+          <div class="slide__overlay"></div>
+          <div class="slide__particles"></div>
+          <div class="slide__body">
+            <span class="slide__tag">LIFESTYLE</span>
+            <h2 class="slide__title">把生活<br/>调成喜欢的频道</h2>
+            <p class="slide__desc">松弛感日常 · 慢节奏歌单 · 此刻刚刚好</p>
+            <div class="slide__actions">
+              <button class="btn btn--neon" data-play-album="8">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                立即播放
+              </button>
+              <button class="btn btn--ghost">了解更多</button>
+            </div>
+          </div>
+        </article>
       </div>
       <div class="banner__progress" id="bannerProgress">
         <div class="banner__bar is-active" data-bar="0"><span></span></div>
@@ -308,6 +394,10 @@
         <div class="banner__bar" data-bar="2"><span></span></div>
         <div class="banner__bar" data-bar="3"><span></span></div>
         <div class="banner__bar" data-bar="4"><span></span></div>
+        <div class="banner__bar" data-bar="5"><span></span></div>
+        <div class="banner__bar" data-bar="6"><span></span></div>
+        <div class="banner__bar" data-bar="7"><span></span></div>
+        <div class="banner__bar" data-bar="8"><span></span></div>
       </div>
     </section>
 
@@ -362,9 +452,9 @@
     <section class="section section--tabs">
       <div class="tabs">
         <button class="tab is-active" data-tab="online">在线音乐</button>
-        <button class="tab" data-tab="netease">网易云热歌</button>
+        <button class="tab" data-tab="netease">热歌精选</button>
         <button class="tab" data-tab="opensource">开源曲库</button>
-        <button class="tab" data-tab="kugou">酷狗音乐</button>
+        <button class="tab" data-tab="kugou">无损曲库</button>
         <p class="tabs__note" id="sourceNote"></p>
       </div>
     </section>
@@ -388,8 +478,8 @@
     <!-- ================ 排行榜（QQ音乐飙升榜风格 + 封面 + 趋势） ================ -->
     <section class="section section--rank" id="rank">
       <div class="section__head">
-        <h2 class="section__title">QQ 音乐巅峰榜</h2>
-        <span class="section__hint" id="rankHint">QQ 音乐 · 实时榜单</span>
+        <h2 class="section__title">巅峰热歌榜</h2>
+        <span class="section__hint" id="rankHint">实时热歌 · 每日更新</span>
       </div>
       <ol class="rank-list" id="rankList"></ol>
     </section>
@@ -428,14 +518,27 @@
       <div class="me-settings">
         <h3 class="section__title" style="font-size:16px">偏好设置</h3>
         <label class="set-row"><span>自动播放下一首</span><input type="checkbox" id="setAutoNext" checked></label>
-        <div class="set-row"><span>主题色</span>
-          <div class="swatches">
-            <button class="swatch is-active" type="button" data-accent="green" style="--sw:#31c27c" aria-label="春绿"></button>
-            <button class="swatch" type="button" data-accent="cyan" style="--sw:#38e1ff" aria-label="电青"></button>
-            <button class="swatch" type="button" data-accent="violet" style="--sw:#a06bff" aria-label="霓虹紫"></button>
-            <button class="swatch" type="button" data-accent="amber" style="--sw:#ffb347" aria-label="琥珀"></button>
+        <div class="set-row set-row--col"><span>主题皮肤</span>
+          <div class="skin-grid" id="skinGrid" role="radiogroup" aria-label="主题皮肤">
+            <button class="skin-card is-active" type="button" data-skin="aurora" style="--s1:#4f8cff;--s2:#4df2ff"><i class="skin-card__dot"></i>深空极光</button>
+            <button class="skin-card" type="button" data-skin="violet" style="--s1:#a06bff;--s2:#ff7ad9"><i class="skin-card__dot"></i>星云紫</button>
+            <button class="skin-card" type="button" data-skin="sakura" style="--s1:#ff6fa5;--s2:#ffc2dd"><i class="skin-card__dot"></i>樱粉</button>
+            <button class="skin-card" type="button" data-skin="forest" style="--s1:#39d98a;--s2:#4df2ff"><i class="skin-card__dot"></i>森绿</button>
+            <button class="skin-card" type="button" data-skin="amber" style="--s1:#ffb347;--s2:#ffd76a"><i class="skin-card__dot"></i>暗金</button>
+            <button class="skin-card" type="button" data-skin="mono" style="--s1:#cfd8ee;--s2:#ffffff"><i class="skin-card__dot"></i>极简黑</button>
+            <button class="skin-card" type="button" data-skin="light" style="--s1:#3b82f6;--s2:#e2e8f0"><i class="skin-card__dot"></i>极简白</button>
           </div>
         </div>
+        <label class="set-row api-row"><span>背景粒子</span>
+          <select class="api-input pref-select" id="bgPresetSelect" aria-label="背景粒子预设">
+            <option value="wave">波浪点阵（推荐）</option>
+            <option value="aurora">极光流彩</option>
+            <option value="galaxy">螺旋银河</option>
+            <option value="heart-rain">心雨</option>
+            <option value="fireworks">烟花</option>
+            <option value="tech-grid">科技网格</option>
+          </select>
+        </label>
         <div class="set-row api-row"><span>后端连接</span>
           <span class="api-state"><i class="api-dot is-off" id="apiDot"></i><em id="apiStatus">未检测</em></span>
         </div>
@@ -448,8 +551,8 @@
     </section>
 
     <footer class="foot">
-      <p>绿音音乐 GreenTune · 聚合 QQ 音乐 / 酷狗音乐 / 网易云音乐完整曲库 · 3D 粒子歌词 · 逐句同步</p>
-      <p class="foot__tech">Three.js · GSAP · WaveSurfer.js · Howler.js · QQ Music API · Kugou Music API · NetEase API · Audius API</p>
+      <p>绿音音乐 GreenTune · 全曲库无损在线音乐 · 3D 粒子歌词 · 逐句同步 · 自定义主题皮肤</p>
+      <p class="foot__tech">Three.js · GSAP · WaveSurfer.js · Howler.js · 3D 粒子引擎</p>
     </footer>
   </main>
 </div>
@@ -742,14 +845,14 @@
 <script src="assets/vendor/three/UnrealBloomPass.js"></script>
 <script src="assets/vendor/vissonance.umd.js"></script>
 <script src="assets/vendor/Lyrica.umd.js"></script>
-<script src="assets/js/particles.js?v=20261220j"></script>
-<script src="assets/js/particle-panel.js?v=20261220j"></script>
+<script src="assets/js/particles.js?v=20261220k"></script>
+<script src="assets/js/particle-panel.js?v=20261220k"></script>
 <script src="assets/js/lyrics.js"></script>
 <script src="assets/js/sources.js"></script>
 <script src="assets/js/align.js"></script>
 <script src="assets/js/local.js"></script>
-<script src="assets/js/fx.js?v=20261220j"></script>
-<script src="assets/js/player.js?v=20261220j"></script>
+<script src="assets/js/fx.js?v=20261220k"></script>
+<script src="assets/js/player.js?v=20261220k"></script>
 <script>
 /* 公网部署接线：GitHub Pages 与 Sealos 一体域固定连接 24 小时在线的公网后端；
    本地 localhost 开发不设置，仍走 localhost:9090 / 同源自动探测。 */
@@ -760,12 +863,12 @@
   }
 })();
 </script>
-<script src="assets/js/api.js?v=20261220j"></script>
-<script src="assets/js/online.js?v=20261220j"></script>
-<script src="assets/js/stage.js?v=20261220j"></script>
-<script src="assets/js/app.js?v=20261220j"></script>
-<script src="assets/js/aurora-stage.js?v=20261220j"></script>
-<script src="assets/js/scene-fx.js?v=20261220j"></script>
+<script src="assets/js/api.js?v=20261220k"></script>
+<script src="assets/js/online.js?v=20261220k"></script>
+<script src="assets/js/stage.js?v=20261220k"></script>
+<script src="assets/js/app.js?v=20261220k"></script>
+<script src="assets/js/aurora-stage.js?v=20261220k"></script>
+<script src="assets/js/scene-fx.js?v=20261220k"></script>
 <!-- 吞掉无意义的跨域 Script error, 让控制台干净 -->
 <script>
   // Script error 是浏览器对跨域脚本错误的安全匿名化, 无法获取堆栈 → 直接吞
@@ -789,18 +892,30 @@
 (function () {
   'use strict';
   // 全站默认最佳预设: SR-particle 风格 3D 波浪点阵 wave (黑底蓝青发光 + 泛光 + 音乐律动)
+  // 用户在个人中心/DIY面板改过背景预设则优先恢复其偏好
   var layer = document.getElementById('gtParticlesLayer');
   if (layer && window.GT && GT.Particles) {
-    var sys = GT.Particles.create(layer, GT.Particles.getPreset('wave'));
+    var savedPreset = 'wave';
+    try {
+      var sp = localStorage.getItem('gt_bgPreset');
+      sp = sp ? String(sp).replace(/^"|"$/g, '') : '';
+      if (sp && GT.Particles.PRESETS && GT.Particles.PRESETS[sp]) savedPreset = sp;
+    } catch (e) {}
+    var sys = GT.Particles.create(layer, GT.Particles.getPreset(savedPreset));
     // 暴露给全局，方便其他模块切换预设
     window.__gtParticleSys = sys;
     // 隐藏旧版 aurora-stage.js 的 canvas —— 不然两个 Three.js scene 抢 GPU，FPS 爆到 24
     var oldAurora = document.getElementById('gtAurora');
     if (oldAurora) oldAurora.style.display = 'none';
     // 初始化控制面板
-    if (GT.ParticlePanel) GT.ParticlePanel.init(sys);
+    var panelApi = GT.ParticlePanel ? GT.ParticlePanel.init(sys) : null;
+    // 顶栏/沉浸页「氛围场景」按钮改为打开粒子 DIY 面板 (旧 scene-fx 已让位给粒子系统)
+    ['sceneBtn', 'immSceneBtn'].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b && panelApi && panelApi.toggle) b.addEventListener('click', function () { panelApi.toggle(); });
+    });
 
-    // 监听沉浸式页面切换 —— 动态切换粒子预设 (统一最佳预设 wave, 仅跟随主题取黑底/浅底调校)
+    // 监听沉浸式页面切换 —— 沉浸/歌词页固定用最佳预设 wave, 首页用用户选择的背景预设
     var immersive = document.getElementById('immersive');
     var lyricPanel = document.getElementById('lyricPanel');
     var lastState = 'home';
@@ -813,7 +928,7 @@
       lastState = cur;
       if (!sys) return;
       if (window.GT.MusicViz && GT.MusicViz.isActive && GT.MusicViz.isActive()) return; // 用户选了 Vissonance 可视化时不覆盖
-      sys.setParams(GT.Particles.getPreset('wave'));
+      sys.setParams(GT.Particles.getPreset(cur === 'home' ? savedPreset : 'wave'));
     }
 
     // 拦截 DOM 变化（避免直接改 app.js）
@@ -822,6 +937,16 @@
     if (lyricPanel) mo.observe(lyricPanel, { attributes: true, attributeFilter: ['hidden'] });
     // 主题切换: 重取预设 (黑底发光调校 ↔ 浅底深色调校)
     window.addEventListener('gt-theme-change', function () { onViewChange(true); });
+    // DIY 面板切预设后持久化, 并通知个人中心下拉同步
+    var panelSel = document.getElementById('gtPresetSelect');
+    if (panelSel) panelSel.addEventListener('change', function () {
+      var v = panelSel.value;
+      if (v && v.indexOf('vv:') !== 0 && GT.Particles.PRESETS && GT.Particles.PRESETS[v]) {
+        savedPreset = v;
+        try { localStorage.setItem('gt_bgPreset', JSON.stringify(v)); } catch (e) {}
+        try { window.dispatchEvent(new CustomEvent('gt-bg-preset-change', { detail: v })); } catch (e) {}
+      }
+    });
   }
 })();
 </script>

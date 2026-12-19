@@ -1,0 +1,184 @@
+/* ============================================================
+ * GreenTune · 主题皮肤系统 (skins.css, 最后加载)
+ * 用户可在个人中心自由切换皮肤: 深空极光 / 星云紫 / 樱粉 / 森绿 / 暗金 / 极简白
+ * 通过 html[data-skin] 覆盖强调色、播放器配色与背景光晕
+ * ============================================================ */
+
+/* ---------- 深空极光 (默认) ---------- */
+html[data-skin="aurora"] {
+  --green: #4f8cff !important;
+  --green-2: #3b74e8 !important;
+  --green-soft: rgba(79, 140, 255, .16) !important;
+  --accent: #7ea6ff !important;
+  --accent-2: #5ee7ff !important;
+  --pc-a: #4f8cff; --pc-b: #4df2ff; --pc-c: #a78bfa;
+  --pc-glow: rgba(79, 140, 255, .55);
+  --pc-cyan: rgba(77, 242, 255, .55);
+}
+/* ---------- 星云紫 ---------- */
+html[data-skin="violet"] {
+  --green: #a06bff !important;
+  --green-2: #7d3cff !important;
+  --green-soft: rgba(160, 107, 255, .18) !important;
+  --accent: #c4a2ff !important;
+  --accent-2: #ff7ad9 !important;
+  --pc-a: #a06bff; --pc-b: #ff7ad9; --pc-c: #5ee7ff;
+  --pc-glow: rgba(160, 107, 255, .55);
+  --pc-cyan: rgba(255, 122, 217, .5);
+}
+/* ---------- 樱粉 ---------- */
+html[data-skin="sakura"] {
+  --green: #ff6fa5 !important;
+  --green-2: #e84d8a !important;
+  --green-soft: rgba(255, 111, 165, .18) !important;
+  --accent: #ff9ec4 !important;
+  --accent-2: #ffd1e3 !important;
+  --pc-a: #ff6fa5; --pc-b: #ffb3d1; --pc-c: #c084fc;
+  --pc-glow: rgba(255, 111, 165, .5);
+  --pc-cyan: rgba(255, 179, 209, .5);
+}
+/* ---------- 森绿 ---------- */
+html[data-skin="forest"] {
+  --green: #39d98a !important;
+  --green-2: #1fb574 !important;
+  --green-soft: rgba(57, 217, 138, .16) !important;
+  --accent: #7af0b8 !important;
+  --accent-2: #4df2ff !important;
+  --pc-a: #39d98a; --pc-b: #4df2ff; --pc-c: #a3e635;
+  --pc-glow: rgba(57, 217, 138, .5);
+  --pc-cyan: rgba(77, 242, 255, .5);
+}
+/* ---------- 暗金 ---------- */
+html[data-skin="amber"] {
+  --green: #ffb347 !important;
+  --green-2: #e08b1e !important;
+  --green-soft: rgba(255, 179, 71, .18) !important;
+  --accent: #ffd28a !important;
+  --accent-2: #ff8a5b !important;
+  --pc-a: #ffb347; --pc-b: #ffd76a; --pc-c: #ff7a59;
+  --pc-glow: rgba(255, 179, 71, .5);
+  --pc-cyan: rgba(255, 215, 106, .5);
+}
+/* ---------- 极简白 (浅色) ---------- */
+html[data-skin="light"] {
+  --green: #3b82f6 !important;
+  --green-2: #2563eb !important;
+  --green-soft: rgba(59, 130, 246, .12) !important;
+  --accent: #5b8def !important;
+  --accent-2: #7cc7f5 !important;
+  --pc-a: #3b82f6; --pc-b: #38bdf8; --pc-c: #a78bfa;
+  --pc-glow: rgba(59, 130, 246, .38);
+  --pc-cyan: rgba(56, 189, 248, .38);
+}
+
+/* 深色皮肤的背景光晕随之换色, 让皮肤差异不止于按钮 */
+html[data-theme="dark"][data-skin="violet"] body::before {
+  background:
+    radial-gradient(920px 620px at 10% -8%, rgba(140, 80, 255, .28), transparent 64%),
+    radial-gradient(860px 580px at 92% 4%, rgba(255, 90, 190, .18), transparent 64%),
+    radial-gradient(820px 600px at 50% 110%, rgba(80, 120, 255, .20), transparent 66%) !important;
+}
+html[data-theme="dark"][data-skin="sakura"] body::before {
+  background:
+    radial-gradient(920px 620px at 10% -8%, rgba(255, 100, 160, .24), transparent 64%),
+    radial-gradient(860px 580px at 92% 4%, rgba(255, 160, 200, .18), transparent 64%),
+    radial-gradient(820px 600px at 50% 110%, rgba(190, 110, 255, .18), transparent 66%) !important;
+}
+html[data-theme="dark"][data-skin="forest"] body::before {
+  background:
+    radial-gradient(920px 620px at 10% -8%, rgba(40, 200, 130, .22), transparent 64%),
+    radial-gradient(860px 580px at 92% 4%, rgba(30, 160, 210, .20), transparent 64%),
+    radial-gradient(820px 600px at 50% 110%, rgba(90, 220, 180, .16), transparent 66%) !important;
+}
+html[data-theme="dark"][data-skin="amber"] body::before {
+  background:
+    radial-gradient(920px 620px at 10% -8%, rgba(255, 160, 60, .22), transparent 64%),
+    radial-gradient(860px 580px at 92% 4%, rgba(255, 100, 70, .18), transparent 64%),
+    radial-gradient(820px 600px at 50% 110%, rgba(220, 150, 60, .16), transparent 66%) !important;
+}
+html[data-theme="dark"][data-skin="mono"] body::before {
+  background:
+    radial-gradient(920px 620px at 10% -8%, rgba(160, 180, 220, .14), transparent 64%),
+    radial-gradient(860px 580px at 92% 4%, rgba(120, 140, 180, .12), transparent 64%),
+    radial-gradient(820px 600px at 50% 110%, rgba(140, 160, 200, .10), transparent 66%) !important;
+}
+
+/* ============================================================
+ * 个人中心 · 皮肤选择器
+ * ============================================================ */
+.set-row--col {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.skin-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.skin-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--line, rgba(150, 170, 210, .18));
+  background: rgba(255, 255, 255, .04);
+  color: var(--text, #eef3ff);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.skin-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--green, #4f8cff);
+  background: var(--green-soft, rgba(79, 140, 255, .12));
+}
+.skin-card.is-active {
+  border-color: var(--green, #4f8cff);
+  box-shadow: 0 0 0 2px var(--green-soft, rgba(79, 140, 255, .16)), 0 0 20px -8px var(--green, #4f8cff);
+  background: var(--green-soft, rgba(79, 140, 255, .12));
+}
+.skin-card__dot {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--s1, #4f8cff), var(--s2, #4df2ff));
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .18), 0 4px 12px -4px var(--s1, #4f8cff);
+}
+html:not([data-theme="dark"]) .skin-card {
+  background: rgba(255, 255, 255, .62);
+  color: #1a2236;
+}
+html:not([data-theme="dark"]) .skin-card__dot {
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, .08), 0 4px 12px -4px var(--s1, #4f8cff);
+}
+
+/* 背景粒子选择 */
+.pref-select {
+  width: 100%;
+  color-scheme: dark;
+  cursor: pointer;
+}
+.pref-select option,
+.pref-select optgroup {
+  background-color: #101726;
+  color: #e8ecf4;
+}
+html:not([data-theme="dark"]) .pref-select {
+  color-scheme: light;
+}
+html:not([data-theme="dark"]) .pref-select option {
+  background-color: #ffffff;
+  color: #1a2236;
+}
+
+@media (max-width: 520px) {
+  .skin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .skin-card { padding: 9px 8px; font-size: 12px; }
+  .skin-card__dot { width: 18px; height: 18px; }
+}

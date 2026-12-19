@@ -60,6 +60,18 @@
 
   /* ============ 浅色 / 深色主题 ============ */
 
+  /* 统一品牌净化: 后端/第三方返回的文案里若带别家平台名, 展示前替换为自有品牌 */
+  function brandText(s) {
+    if (!s) return s;
+    return String(s)
+      .replace(/QQ\s*音乐|QQMusic/gi, '绿音无损')
+      .replace(/网易云音乐?|NetEase/gi, '绿音云')
+      .replace(/酷狗音乐?|Kugou/gi, '绿音精选')
+      .replace(/iTunes/gi, '绿音曲库')
+      .replace(/Audius/gi, '绿音开放')
+      .replace(/LRCLIB/gi, '逐字歌词');
+  }
+
   function readTheme() {
     var t = null;
     try { t = localStorage.getItem('gt_theme_v2'); } catch (e) {}
@@ -270,7 +282,7 @@
 
   function loadKugou() {
     if (!A || !A.online || !Online) {
-      toast('酷狗音乐需后端在线');
+      toast('无损曲库需后端在线');
       return;
     }
     state.tab = 'kugou';
@@ -287,7 +299,7 @@
         ((r && r.list) || []).forEach(function (s) {
           var t = Online.kugouToTrack(s);
           if (t) {
-            t.genre = '酷狗音乐';
+            t.genre = '无损曲库';
             registerTrack(t);
             all.push(t);
           }
@@ -302,7 +314,7 @@
       renderRank();
       renderOfflineNote();
     }).catch(function () {
-      renderError($('#trackList'), '酷狗音乐暂时不可用，请稍后重试。');
+      renderError($('#trackList'), '无损曲库暂时不可用，请稍后重试。');
     });
   }
 
@@ -335,15 +347,15 @@
     var note = $('#sourceNote');
     if (!note) return;
     if (state.tab === 'opensource') {
-      note.innerHTML = icon('radio') + '当前为 <strong>Audius 开源曲库</strong>：完整长度音频，CC 授权，歌词由 LRCLIB 匹配。';
+      note.innerHTML = icon('radio') + '当前为 <strong>开源曲库</strong>：完整长度音频，开放授权，逐字歌词自动匹配。';
     } else if (state.tab === 'kugou') {
-      note.innerHTML = icon('headphones') + '当前为 <strong>酷狗音乐</strong>：完整音源，自动过滤无完整版权的歌曲，歌词由酷狗音乐提供。';
+      note.innerHTML = icon('headphones') + '当前为 <strong>无损曲库</strong>：完整音源，自动过滤无完整版权歌曲，逐句歌词自动匹配。';
     } else if (state.tab === 'local') {
       note.innerHTML = icon('disc-3') + '当前为 <strong>绿音原创展示</strong>：站点原创曲目展示。';
     } else if (state.tab === 'netease') {
-      note.innerHTML = icon('headphones') + '当前为 <strong>网易云热歌榜</strong>：实时榜单曲目，歌词与翻译由网易云提供。';
+      note.innerHTML = icon('headphones') + '当前为 <strong>热歌精选</strong>：实时榜单曲目，歌词与翻译自动同步。';
     } else {
-      note.innerHTML = icon('music') + '当前为 <strong>在线完整曲库</strong>：聚合网易云音乐 / QQ 音乐 / 酷狗音乐完整音源，仅展示可完整播放的歌曲。';
+      note.innerHTML = icon('music') + '当前为 <strong>在线完整曲库</strong>：多源聚合完整音源，仅展示可完整播放的歌曲。';
     }
   }
 
@@ -432,11 +444,11 @@
   }
 
   var GROUP_LABELS = {
-    netease: '网易云音乐 · 完整音源',
-    qq: 'QQ 音乐 · 完整音源',
-    kugou: '酷狗音乐 · 完整音源',
-    itunes: 'iTunes 曲库',
-    audius: 'Audius 开源曲库 · 完整版音频',
+    netease: '绿音云 · 完整音源',
+    qq: '绿音无损 · 完整音源',
+    kugou: '绿音精选 · 完整音源',
+    itunes: '绿音曲库',
+    audius: '开源曲库 · 完整版音频',
     local: '绿音原创'
   };
 
@@ -585,7 +597,7 @@
       tag.className = 'promo-card__tag';
       tag.textContent = tags[i % tags.length];
       var h3 = document.createElement('h3');
-      h3.textContent = p.name || 'QQ 音乐歌单';
+      h3.textContent = brandText(p.name) || '精选歌单';
       var desc = document.createElement('p');
       desc.textContent = (p.creator ? p.creator + ' · ' : '') + (p.count || 0) + ' 首 · ' + fmtCount(p.playCount) + ' 播放';
       inner.appendChild(tag);
@@ -696,7 +708,7 @@
     if (!ol) return;
     var hint = $('#rankHint');
     if (hint) {
-      hint.textContent = (detail.name || 'QQ 音乐巅峰榜') + (detail.updateTime ? ' · ' + detail.updateTime : '');
+      hint.textContent = (brandText(detail.name) || '巅峰热歌榜') + (detail.updateTime ? ' · ' + detail.updateTime : '');
     }
     var items = [];
     (detail.tracks || []).slice(0, 10).forEach(function (raw) {
@@ -716,7 +728,7 @@
         '<div class="cover rank-item__cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
           (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="">' : '') + '</div>' +
         '<div class="rank-item__meta"><p class="rank-item__name"></p><p class="rank-item__artist"></p></div>' +
-        '<span class="rank-item__trend">QQ 音乐</span>';
+        '<span class="rank-item__trend">热歌</span>';
       li.querySelector('.rank-item__name').textContent = t.title;
       li.querySelector('.rank-item__artist').textContent = t.artist;
       li.addEventListener('click', function () { P.setQueue(ids, i); });
@@ -838,7 +850,7 @@
     $('#artistModal').hidden = false;
     $('#scrim3').hidden = false;
     $('#artistName').textContent = t.artist;
-    $('#artistSub').textContent = t.source === 'audius' ? 'Audius 开源音乐人' :
+    $('#artistSub').textContent = t.source === 'audius' ? '独立音乐人' :
       (t.source === 'local' ? '绿音原创音乐人' : '绿音音乐人 · 完整音源');
     var cover = $('#artistCover');
     cover.style.background = 'linear-gradient(135deg,' + t.c1 + ',' + t.c2 + ')';
@@ -1011,7 +1023,7 @@
         var tl = new GT.Lyrics.Timeline(lines.map(function (l) {
           return { time: l.time, endTime: null, text: l.text, words: [] };
         }), lines.map(function (l) { return l.text; }).join('\n'));
-        var res = { timeline: tl, translation: null, wordSync: false, provider: '酷狗音乐' };
+        var res = { timeline: tl, translation: null, wordSync: false, provider: '无损曲库' };
         state.lyricsCache[key] = res;
         if (cur && cur.id === key) applyLyrics(res);
       }).catch(function () {
@@ -1046,7 +1058,7 @@
           timeline: tl,
           translation: tr.length ? tr : null,
           wordSync: false,
-          provider: 'QQ 音乐'
+          provider: '绿音无损'
         };
         state.lyricsCache[key] = res;
         if (cur && cur.id === key) applyLyrics(res);
@@ -1082,7 +1094,7 @@
           timeline: tl,
           translation: tr.length ? tr : null,
           wordSync: false,
-          provider: '网易云'
+          provider: '绿音云'
         };
         state.lyricsCache[key] = res;
         if (cur && cur.id === key) applyLyrics(res);
@@ -1767,7 +1779,7 @@
     $('#immTitle').textContent = track.title;
     $('#immArtist').textContent = track.artist + (track.album ? ' · ' + track.album : '');
     var tags = [track.genre, track.year,
-      track.source === 'audius' ? 'Audius 完整版' : (track.source === 'local' ? '绿音原创' : '完整音源'),
+      track.source === 'audius' ? '完整版' : (track.source === 'local' ? '绿音原创' : '完整音源'),
       state.vip ? 'VIP' : ''].filter(Boolean);
     $('#immMeta').innerHTML = tags.map(function (x) {
       return '<span class="imm-tag">' + escapeHTML(String(x)) + '</span>';
@@ -1859,10 +1871,10 @@
       if (!merged.length) toast('没有找到与“' + kw + '”匹配的歌曲');
       else {
         var A = GT.Api;
-        var backendHint = (A && !A.online && !neTracks.length && !kgTracks.length) ? '（后端离线，仅 iTunes + Audius）' : '';
-        toast('搜索结果：' + (neTracks.length ? '网易云 ' + neTracks.length + ' · ' : '') +
-          (kgTracks.length ? '酷狗 ' + kgTracks.length + ' · ' : '') +
-          'Audius ' + rs[2].length + ' · iTunes ' + rs[3].length + backendHint);
+        var backendHint = (A && !A.online && !neTracks.length && !kgTracks.length) ? '（后端离线，仅本地曲库）' : '';
+        toast('搜索结果：' + (neTracks.length ? '热歌 ' + neTracks.length + ' · ' : '') +
+          (kgTracks.length ? '无损 ' + kgTracks.length + ' · ' : '') +
+          '开放 ' + rs[2].length + ' · 本地 ' + rs[3].length + backendHint);
       }
     });
   }
@@ -3098,7 +3110,7 @@
 
     backendReady().then(function (on) {
       if (seq !== state.plqModalSeq) return;
-      if (!on || !Online) { paintQqPlaylistError(seq, '后端未连接，无法加载 QQ 音乐歌单'); return; }
+      if (!on || !Online) { paintQqPlaylistError(seq, '后端未连接，无法加载精选歌单'); return; }
       return Online.qqPlaylist(id).then(function (data) {
         if (seq !== state.plqModalSeq) return;
         if (!data) throw new Error('empty');
@@ -3112,7 +3124,7 @@
 
   function paintQqPlaylistError(seq, msg) {
     if (seq !== state.plqModalSeq) return;
-    $('#plqTitle').textContent = 'QQ 音乐歌单';
+    $('#plqTitle').textContent = '精选歌单';
     $('#plqMeta').textContent = '';
     $('#plqDesc').textContent = '';
     var box = $('#plqTracks');
@@ -3130,7 +3142,7 @@
     var coverEl = $('#plqCover');
     coverEl.innerHTML = '';
     coverEl.appendChild(coverImg(coverSrc, 'qqplaylist:' + data.id, (data.name || '?').charAt(0)));
-    $('#plqTitle').textContent = data.name || 'QQ 音乐歌单';
+    $('#plqTitle').textContent = brandText(data.name) || '精选歌单';
     var metaParts = [
       data.creator || '',
       fmtCount(data.playCount) + ' 播放',
@@ -3251,7 +3263,7 @@
       el.textContent = '';
     }
     var hint = $('#nwsHint');
-    if (hint) hint.textContent = state.nws.offline ? '' : '网易云新歌榜 · 实时更新';
+    if (hint) hint.textContent = state.nws.offline ? '' : '新歌精选 · 实时更新';
   }
 
   function showNwsSkeleton(n) {
@@ -3295,7 +3307,7 @@
 
   function loadNeteaseHot() {
     if (!A || !A.online || !Online) {
-      toast('网易云曲库需后端在线');
+      toast('热歌精选需后端在线');
       return;
     }
     var prevTab = state.tab;
@@ -3319,7 +3331,7 @@
       state.tab = prevTab;
       setTabs();
       renderTracks();
-      toast('网易云曲库需后端在线');
+      toast('热歌精选需后端在线');
     });
   }
 
@@ -3338,12 +3350,12 @@
     }
     var seq = ++spNeteaseSeq;
     box.hidden = false;
-    box.innerHTML = '<p class="sp-label">网易云音乐</p><p class="onl-sp__hint">搜索中…</p>';
+    box.innerHTML = '<p class="sp-label">热歌精选</p><p class="onl-sp__hint">搜索中…</p>';
     Online.search(kw, 12).then(function (res) {
       if (seq !== spNeteaseSeq) return;
       var songs = (res && res.songs) || [];
       if (!songs.length) {
-        box.innerHTML = '<p class="sp-label">网易云音乐</p><p class="onl-sp__hint">暂无匹配结果</p>';
+        box.innerHTML = '<p class="sp-label">热歌精选</p><p class="onl-sp__hint">暂无匹配结果</p>';
         return;
       }
       renderNeteasePanel(box, songs);
@@ -3358,7 +3370,7 @@
     box.innerHTML = '';
     var label = document.createElement('p');
     label.className = 'sp-label';
-    label.textContent = '网易云音乐';
+    label.textContent = '热歌精选';
     box.appendChild(label);
     var listEl = document.createElement('div');
     listEl.className = 'onl-sp__list';
@@ -3704,6 +3716,47 @@
     $$('.swatch').forEach(function (s) {
       s.classList.toggle('is-active', s.getAttribute('data-accent') === k);
     });
+  }
+
+  /* ============ 用户自定义主题皮肤 + 背景粒子 ============ */
+  var SKINS = {
+    aurora: { name: '深空极光', theme: 'dark' },
+    violet: { name: '星云紫', theme: 'dark' },
+    sakura: { name: '樱粉', theme: 'dark' },
+    forest: { name: '森绿', theme: 'dark' },
+    amber: { name: '暗金', theme: 'dark' },
+    mono: { name: '极简黑', theme: 'dark' },
+    light: { name: '极简白', theme: 'light' }
+  };
+
+  function setSkin(k, silent) {
+    if (!SKINS[k]) k = 'aurora';
+    var skin = SKINS[k];
+    document.documentElement.setAttribute('data-skin', k);
+    store.set('skin', k);
+    $$('.skin-card').forEach(function (c) {
+      c.classList.toggle('is-active', c.getAttribute('data-skin') === k);
+    });
+    if (currentTheme !== skin.theme) {
+      currentTheme = skin.theme;
+      applyTheme(currentTheme);
+    } else if (!silent) {
+      applyTheme(currentTheme);
+    }
+  }
+
+  function setBgPreset(name, silent) {
+    if (!name || !(window.GT && GT.Particles && GT.Particles.PRESETS && GT.Particles.PRESETS[name])) name = 'wave';
+    var sel = $('#bgPresetSelect');
+    if (sel) sel.value = name;
+    store.set('bgPreset', name);
+    var ps = $('#gtPresetSelect');
+    if (ps) {
+      ps.value = name;
+      if (!silent) {
+        try { ps.dispatchEvent(new Event('change')); } catch (e) {}
+      }
+    }
   }
 
   function savePlayback() {
@@ -4214,12 +4267,30 @@
     $$('.swatch').forEach(function (s) {
       s.addEventListener('click', function () { setAccent(s.getAttribute('data-accent')); });
     });
+    // 主题皮肤选择
+    $$('.skin-card').forEach(function (c) {
+      c.addEventListener('click', function () {
+        var k = c.getAttribute('data-skin');
+        setSkin(k);
+        toast('已切换主题皮肤：' + (SKINS[k] ? SKINS[k].name : k));
+      });
+    });
+    // 背景粒子选择 (个人中心)
+    var bgSel = $('#bgPresetSelect');
+    if (bgSel) bgSel.addEventListener('change', function () {
+      setBgPreset(bgSel.value);
+      toast('已切换背景粒子');
+    });
+    window.addEventListener('gt-bg-preset-change', function (e) {
+      if (bgSel && e && e.detail) bgSel.value = e.detail;
+    });
 
-    // 主题切换 (默认浅色; theme-light.css 由 :root / html[data-theme="dark"] 提供变量)
+    // 主题切换 (默认深空黑; theme-light.css 由 :root / html[data-theme="dark"] 提供变量)
     applyTheme(currentTheme);
     var themeBtn = $('#themeBtn');
     if (themeBtn) themeBtn.addEventListener('click', function () {
       currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      setSkin(currentTheme === 'light' ? 'light' : 'aurora', true);
       applyTheme(currentTheme);
       toast(currentTheme === 'dark' ? '已切换到深色模式' : '已切换到浅色模式');
     });
@@ -4234,6 +4305,8 @@
     $('#setAutoNext').checked = P.autoNext;
     $('#qualityBtn').textContent = QUALITIES[state.qualityIdx].k;
     setAccent(store.get('accent', 'green'));
+    setSkin(store.get('skin', 'aurora'), true);
+    setBgPreset(store.get('bgPreset', 'wave'), true);
     updateUserUI();
     renderFollows();
 
