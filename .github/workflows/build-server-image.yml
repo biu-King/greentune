@@ -6,6 +6,7 @@ on:
     paths:
       - 'server/**'
       - 'Dockerfile'
+      - '.dockerignore'
       - 'assets/**'
       - 'index.html'
 permissions:
