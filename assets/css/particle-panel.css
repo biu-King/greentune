@@ -144,7 +144,26 @@ html[data-theme="light"] .gt-panel__section-title {
   font-size: 13px;
   cursor: pointer;
   outline: none;
+  color-scheme: dark;
   transition: border-color 0.15s, background 0.15s;
+}
+/* 原生下拉列表: 显式深色底+亮字, 避免继承面板亮色文字落在白底上不可读 */
+.gt-panel__select option,
+.gt-panel__select optgroup {
+  background-color: #101726;
+  color: #e8ecf4;
+}
+.gt-panel__select optgroup {
+  color: #8fb4ff;
+  font-weight: 600;
+}
+html[data-theme="light"] .gt-panel__select {
+  color-scheme: light;
+}
+html[data-theme="light"] .gt-panel__select option,
+html[data-theme="light"] .gt-panel__select optgroup {
+  background-color: #ffffff;
+  color: #1a2236;
 }
 .gt-panel__select:hover {
   border-color: rgba(56, 225, 255, 0.4);
