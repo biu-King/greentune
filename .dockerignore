@@ -30,6 +30,7 @@ research/
 *.log
 *.mp4
 *.html
+!index.html
 
 # Sealos state
 .sealos/state.json
