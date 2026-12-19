@@ -30,6 +30,7 @@ research/
 *.log
 *.mp4
 *.html
+# index.html is required by Dockerfile COPY
 !index.html
 
 # Sealos state
