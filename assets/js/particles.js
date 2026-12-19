@@ -23,9 +23,10 @@
   function isSmallScreen() { return (window.innerWidth || 1280) < 768; }
   function isTouch() { try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } }
   // 按视口面积自适应粒子密度: 手机降密保帧率, 大屏适度加密保持观感
+  // 基准从 1440x900 提到 1680x1050 → 默认密度整体降一档, 更丝滑
   function densityFactor() {
     var area = (window.innerWidth || 1280) * (window.innerHeight || 800);
-    return clamp(area / (1440 * 900), 0.5, 1.25);
+    return clamp(area / (1680 * 1050), 0.38, 1.15);
   }
 
   function isDarkTheme() {
@@ -280,6 +281,7 @@
     this._resizeRaf = 0;
     this._ro = null;
     this._drawFrac = 1;
+    this._perf = false;   // 用户「性能模式」: 关泛光/降密/DPR1/停止视差
     // 开源泛光后处理 (three.js UnrealBloomPass, MIT)
     this._composer = null;
     this._bloomPass = null;
@@ -484,8 +486,42 @@
     if (this._composer) this.setBloom(dark && !this._degraded && !lowEnd && !reducedMotion && !isSmallScreen());
   };
 
+  /* 用户「性能模式」开关: 优先帧率 (关泛光 / 粒子数 55% / DPR1 / 关闭指针视差) */
+  ParticleSystem.prototype.setPerfMode = function (on) {
+    on = !!on;
+    if (this._perf === on) return;
+    this._perf = on;
+    if (!this.renderer || !this.points) return;
+    if (on) {
+      this._degraded = true;
+      this._stage = 4;
+      this._drawFrac = 0.5;
+      if (this._bloomOn) this.setBloom(false);
+      if (this.renderer.getPixelRatio() > 1) this.renderer.setPixelRatio(1);
+      this._tx = 0; this._ty = 0; this._px = 0; this._py = 0;
+    } else {
+      this._degraded = false;
+      this._stage = 0;
+      this._drawFrac = 1;
+      var targetDpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+      if (this.renderer.getPixelRatio() < targetDpr) this.renderer.setPixelRatio(targetDpr);
+    }
+    this._buildGeometry();
+    if (this.points) this.points.geometry = this.geometry;
+    if (this.material && this.material.uniforms.uPixelRatio) {
+      this.material.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
+    }
+    this._resize();
+    if (!on) {
+      if (isDarkTheme() && !isSmallScreen() && !lowEnd && !reducedMotion) {
+        if (!this._composer) this._setupPost();
+        if (this._composer) this.setBloom(true);
+      }
+    }
+  };
+
   ParticleSystem.prototype._buildGeometry = function () {
-    var n = Math.max(200, Math.round(this.params.particleCount * QUALITY * densityFactor()));
+    var n = Math.max(200, Math.round(this.params.particleCount * QUALITY * densityFactor() * (this._perf ? 0.55 : 1)));
     if (this.params.wave) {
       // 按视口宽高比分配行列: 竖屏多行少列 / 宽屏多列少行 → 屏幕点距横纵一致, 不糊也不空
       var vpAspect = (window.innerWidth || 1280) / Math.max(1, window.innerHeight || 800);
@@ -642,7 +678,8 @@
       if (u.uBass) u.uBass.value = self._bass;
       if (u.uTwinkle) u.uTwinkle.value = p.wave ? 0 : 1;
 
-      // 3D 指针视差: 相机与点阵缓慢跟随 (指数平滑, 无突变)
+      // 3D 指针视差: 相机与点阵缓慢跟随 (指数平滑, 无突变; 性能模式关闭视差)
+      if (self._perf) { self._tx = 0; self._ty = 0; }
       self._px += (self._tx - self._px) * 0.045;
       self._py += (self._ty - self._py) * 0.045;
       if (self.camera) {
@@ -660,11 +697,11 @@
         self.points.rotation.x = self._py * 0.12;
       }
 
-      // 三段自适应降级 (1.5s 窗口均帧): 1 关泛光 → 2 DPR=1 → 3 降低粒子绘制量
+      // 三段自适应降级 (1.5s 窗口均帧): 1 关泛光 → 2 DPR=1 → 3 降低粒子绘制量 (性能模式跳过)
       var nowMs = performance.now();
       if (!self._fpsT0) self._fpsT0 = nowMs;
       self._frames++;
-      if (nowMs - self._fpsT0 >= 1500) {
+      if (!self._perf && nowMs - self._fpsT0 >= 1500) {
         var fps = self._frames * 1000 / (nowMs - self._fpsT0);
         self.lastFps = fps;
         if (fps < 55 && self._stage < 1 && self._bloomOn) {

@@ -3759,6 +3759,23 @@
     }
   }
 
+  /* 性能模式: 关泛光/降粒子密度/DPR1/停视差 + CSS 关闭重动画 */
+  function setPerfMode(on, silent) {
+    on = !!on;
+    if (on) document.documentElement.setAttribute('data-perf', 'on');
+    else document.documentElement.removeAttribute('data-perf');
+    store.set('perfMode', on);
+    var cb = $('#setPerfMode');
+    if (cb) cb.checked = on;
+    var sys = window.__gtParticleSys;
+    if (sys && typeof sys.setPerfMode === 'function') {
+      try { sys.setPerfMode(on); } catch (e) {}
+    }
+    if (!silent) {
+      try { window.dispatchEvent(new CustomEvent('gt-perf-change', { detail: on })); } catch (e) {}
+    }
+  }
+
   function savePlayback() {
     if (!P.queue.length) return;
     store.set('playback', {
@@ -4264,6 +4281,11 @@
       P.autoNext = this.checked;
       store.set('autoNext', this.checked);
     });
+    var perfCb = $('#setPerfMode');
+    if (perfCb) perfCb.addEventListener('change', function () {
+      setPerfMode(this.checked);
+      toast(this.checked ? '已开启性能模式：优先流畅度' : '已关闭性能模式：恢复完整特效');
+    });
     $$('.swatch').forEach(function (s) {
       s.addEventListener('click', function () { setAccent(s.getAttribute('data-accent')); });
     });
@@ -4307,6 +4329,7 @@
     setAccent(store.get('accent', 'green'));
     setSkin(store.get('skin', 'aurora'), true);
     setBgPreset(store.get('bgPreset', 'wave'), true);
+    setPerfMode(store.get('perfMode', false), true);
     updateUserUI();
     renderFollows();
 

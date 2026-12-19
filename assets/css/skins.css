@@ -182,3 +182,54 @@ html:not([data-theme="dark"]) .pref-select option {
   .skin-card { padding: 9px 8px; font-size: 12px; }
   .skin-card__dot { width: 18px; height: 18px; }
 }
+
+/* ============================================================
+ * 性能模式 (html[data-perf="on"]) — 关闭重动画/重滤镜, 优先帧率
+ * ============================================================ */
+html[data-perf="on"] body::before,
+html[data-perf="on"] .section,
+html[data-perf="on"] .sk,
+html[data-perf="on"] .sk-row .sk,
+html[data-perf="on"] .onl-sk,
+html[data-perf="on"] .pcard--sk .pcard__art {
+  animation: none !important;
+}
+html[data-perf="on"] .pcard,
+html[data-perf="on"] .plq-card,
+html[data-perf="on"] .sng-card,
+html[data-perf="on"] .acard,
+html[data-perf="on"] .pcard__img,
+html[data-perf="on"] .plq-card__img,
+html[data-perf="on"] .sng-card__img,
+html[data-perf="on"] .acard__img {
+  transition: none !important;
+}
+html[data-perf="on"] .pcard:hover,
+html[data-perf="on"] .plq-card:hover,
+html[data-perf="on"] .sng-card:hover,
+html[data-perf="on"] .acard:hover {
+  transform: none !important;
+}
+html[data-perf="on"] .pcard:hover .pcard__img,
+html[data-perf="on"] .plq-card:hover .plq-card__img,
+html[data-perf="on"] .sng-card:hover .sng-card__img,
+html[data-perf="on"] .acard:hover .acard__img {
+  transform: none !important;
+}
+html[data-perf="on"] .slide,
+html[data-perf="on"] .slide__img,
+html[data-perf="on"] .slide__mosaic i {
+  transition-duration: .22s !important;
+}
+html[data-perf="on"] .topbar,
+html[data-perf="on"] .gt-particle-panel,
+html[data-perf="on"] .sidebar {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-perf="on"] .banner::after,
+html[data-perf="on"] .banner__arrow,
+html[data-perf="on"] .slide__tag {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
