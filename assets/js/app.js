@@ -62,7 +62,7 @@
 
   function readTheme() {
     var t = null;
-    try { t = localStorage.getItem('gt_theme'); } catch (e) {}
+    try { t = localStorage.getItem('gt_theme_v2'); } catch (e) {}
     if (t) t = String(t).replace(/^"|"$/g, '');
     return t === 'light' ? 'light' : 'dark'; // 默认深空黑主题 (黑底 + 发光粒子对比度最高)
   }
@@ -76,7 +76,7 @@
       btn.title = label;
       btn.setAttribute('aria-label', label);
     }
-    try { localStorage.setItem('gt_theme', theme); } catch (e) {}
+    try { localStorage.setItem('gt_theme_v2', theme); } catch (e) {}
     // 粒子层: 深色开泛光, 浅色回退透明渲染
     if (window.__gtParticleSys && typeof window.__gtParticleSys.setTheme === 'function') {
       try { window.__gtParticleSys.setTheme(theme); } catch (e) {}
