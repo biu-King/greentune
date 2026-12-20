@@ -16,7 +16,7 @@
     lowEnd = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) ||
              (navigator.deviceMemory && navigator.deviceMemory <= 2) || false;
   } catch (e) {}
-  var MAX_DPR = lowEnd ? 1 : 1.5;
+  var MAX_DPR = lowEnd ? 1 : 1.25;
   var QUALITY = lowEnd ? 0.55 : 1;
   var reducedMotion = false;
   try { reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
@@ -26,7 +26,7 @@
   // 基准从 1440x900 提到 1680x1050 → 默认密度整体降一档, 更丝滑
   function densityFactor() {
     var area = (window.innerWidth || 1280) * (window.innerHeight || 800);
-    return clamp(area / (1680 * 1050), 0.38, 1.15);
+    return clamp(area / (1920 * 1080), 0.35, 1.1);
   }
 
   function isDarkTheme() {
@@ -69,14 +69,13 @@
       spiral: true
     },
     wave: {
-      // 2026-12-19 SR-particle 风格 3D 波浪点阵（沉浸/歌词页默认最佳预设）
-      // 80×80 网格点阵正对相机 + shader 驱动 y 波浪起伏 + 蓝→青渐变 + additive 发光
-      // (点距 ~7.4px, 点大小 ~2.4-4.8px → 清晰点阵有空隙, 不像糊成一片)
-      particleCount: 6400, particleSize: 0.06, emissionForce: 0.8,
+      // SR-particle 风格 3D 波浪点阵（默认最佳预设）
+      // 按宽高比自适应行列 + shader 驱动 y 波浪起伏 + 柔和蓝青渐变 + 温和发光
+      particleCount: 6400, particleSize: 0.055, emissionForce: 0.65,
       shape: 'soft-circle', edgeSoftness: 0.5,
-      color: '#2f6bff', color2: '#19e3ff', colorBlend: 0.5,
+      color: '#4f7cff', color2: '#1fb6c9', colorBlend: 0.5,
       gravity: { x: 0, y: 0, z: 0 }, wind: { x: 0, z: 0 },
-      scale: 10, opacity: 0.95, blendMode: 'additive',
+      scale: 10, opacity: 0.85, blendMode: 'normal',
       wave: true
     },
     'heart-rain': {
@@ -106,13 +105,14 @@
 
   /* 深色(默认)高对比调校: 黑底上用 additive 发光 + 更亮的蓝/青/紫渐变, 配合泛光让特效足够显眼。
      浅色主题(html[data-theme="light"])自动回退上面的浅底深色参数。 */
+  /* 温和配色: 降低饱和度/亮度与整体透明度, 长时间观看不刺眼、不晃眼 */
   var DARK_TUNE = {
-    aurora: { blendMode: 'additive', color: '#4d7cff', color2: '#b06bff', opacity: 1.0, particleSize: 0.18, emissionForce: 0.9 },
-    galaxy: { color: '#ffffff', color2: '#ffd76a', opacity: 1.0, particleSize: 0.17 },
-    wave: { color: '#5a9bff', color2: '#4df2ff', opacity: 1.0, particleSize: 0.075 },
-    'heart-rain': { blendMode: 'additive', color: '#ff6b9d', color2: '#c084fc', opacity: 1.0, particleSize: 0.16 },
-    fireworks: { blendMode: 'additive', opacity: 1.0, particleSize: 0.12 },
-    'tech-grid': { blendMode: 'additive', color: '#19e3c8', color2: '#8b7bff', opacity: 0.95, particleSize: 0.13 }
+    aurora: { blendMode: 'additive', color: '#8aa2ff', color2: '#c4a8ff', opacity: 0.78, particleSize: 0.14, emissionForce: 0.65 },
+    galaxy: { color: '#e4eaff', color2: '#ffe2b0', opacity: 0.82, particleSize: 0.13 },
+    wave: { blendMode: 'additive', color: '#86a9ff', color2: '#93e3e6', opacity: 0.74, particleSize: 0.055, emissionForce: 0.6 },
+    'heart-rain': { blendMode: 'additive', color: '#ffa6c2', color2: '#dcc0ff', opacity: 0.78, particleSize: 0.125 },
+    fireworks: { blendMode: 'additive', color: '#ffd59a', color2: '#ffa8b6', opacity: 0.78, particleSize: 0.09 },
+    'tech-grid': { blendMode: 'additive', color: '#8fdcd2', color2: '#b3bfff', opacity: 0.7, particleSize: 0.095 }
   };
 
   /* ============================================================
@@ -162,10 +162,10 @@
       '',
       '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
       '  float dist = -mv.z;',
-      '  gl_PointSize = aSize * (1.0 + uEnergy * 0.4 + uAudio * 0.35 + uBass * 0.5) * (300.0 / max(10.0, dist)) * uPixelRatio;',
+      '  gl_PointSize = aSize * (1.0 + uEnergy * 0.32 + uAudio * 0.25 + uBass * 0.35) * (300.0 / max(10.0, dist)) * uPixelRatio;',
       '  gl_Position = projectionMatrix * mv;',
-      '  // wave 时亮度稳定不闪烁 (闪烁会破坏点阵规则感); 节拍脉冲提亮',
-      '  vAlpha = mix(0.75 + 0.25 * sin(t * 1.2 + s), 0.95, uWave) + uBass * 0.22 + uAudio * 0.08;',
+      '  // wave 时亮度稳定不闪烁 (闪烁会破坏点阵规则感); 节拍脉冲温和提亮 (避免刺眼)',
+      '  vAlpha = mix(0.68 + 0.22 * sin(t * 1.2 + s), 0.72, uWave) + uBass * 0.12 + uAudio * 0.05;',
       '}'
     ].join('\n');
   }
@@ -449,7 +449,7 @@
       var composer = new THREE.EffectComposer(this.renderer);
       if (composer.setPixelRatio) composer.setPixelRatio(1);
       composer.addPass(new THREE.RenderPass(this.scene, this.camera));
-      var bloom = new THREE.UnrealBloomPass(new THREE.Vector2(w, h), 0.78, 0.45, 0.08);
+      var bloom = new THREE.UnrealBloomPass(new THREE.Vector2(w, h), 0.45, 0.5, 0.12);
       composer.addPass(bloom);
       this._composer = composer;
       this._bloomPass = bloom;
@@ -738,7 +738,7 @@
       }
       // 泛光强度随音乐能量/节拍呼吸 (音乐联动发光)
       if (self._bloomOn && self._composer) {
-        if (self._bloomPass) self._bloomPass.strength = 0.82 + self._audio * 0.5 + self._bass * 0.65;
+        if (self._bloomPass) self._bloomPass.strength = 0.42 + self._audio * 0.22 + self._bass * 0.28;
         self._composer.render();
       } else {
         self.renderer.render(self.scene, self.camera);

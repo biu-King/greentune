@@ -3720,13 +3720,13 @@
 
   /* ============ 用户自定义主题皮肤 + 背景粒子 ============ */
   var SKINS = {
-    aurora: { name: '深空极光', theme: 'dark' },
-    violet: { name: '星云紫', theme: 'dark' },
-    sakura: { name: '樱粉', theme: 'dark' },
-    forest: { name: '森绿', theme: 'dark' },
-    amber: { name: '暗金', theme: 'dark' },
-    mono: { name: '极简黑', theme: 'dark' },
-    light: { name: '极简白', theme: 'light' }
+    aurora: { name: '深空极光', theme: 'dark', pcolors: ['#86a9ff', '#93e3e6'] },
+    violet: { name: '星云紫', theme: 'dark', pcolors: ['#b7a2ff', '#f2a9d6'] },
+    sakura: { name: '樱粉', theme: 'dark', pcolors: ['#ffa9c6', '#ffd3d9'] },
+    forest: { name: '森绿', theme: 'dark', pcolors: ['#94e3c1', '#93e3e6'] },
+    amber: { name: '暗金', theme: 'dark', pcolors: ['#ffd29a', '#ffb7a1'] },
+    mono: { name: '极简黑', theme: 'dark', pcolors: ['#c9d3e8', '#eef2ff'] },
+    light: { name: '极简白', theme: 'light', pcolors: ['#5b8def', '#7cc7f5'] }
   };
 
   function setSkin(k, silent) {
@@ -3734,6 +3734,7 @@
     var skin = SKINS[k];
     document.documentElement.setAttribute('data-skin', k);
     store.set('skin', k);
+    window.__gtSkinParticleColors = skin.pcolors || null;
     $$('.skin-card').forEach(function (c) {
       c.classList.toggle('is-active', c.getAttribute('data-skin') === k);
     });
@@ -3742,6 +3743,11 @@
       applyTheme(currentTheme);
     } else if (!silent) {
       applyTheme(currentTheme);
+    }
+    // 皮肤联动粒子柔光配色 (温和低饱和)
+    var psys = window.__gtParticleSys;
+    if (psys && psys.setParams && skin.pcolors) {
+      try { psys.setParams({ color: skin.pcolors[0], color2: skin.pcolors[1] }); } catch (e) {}
     }
   }
 

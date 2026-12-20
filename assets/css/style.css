@@ -1351,7 +1351,7 @@ body.is-paused #nowCover img { animation-play-state: paused !important; }
 body.is-paused #gtParticlesLayer,
 body.is-paused .gt-particles-canvas,
 body.is-paused .immParticleField,
-body.is-paused .immLyricParticles { opacity: .55; transition: opacity .35s ease; }
+body.is-paused .immLyricParticles { opacity: .74; transition: opacity .35s ease; }
 /* 暂停时沉浸模式加 Paused 徽标 */
 body.is-paused .immersive::before {
   content: '⏸ Paused';

@@ -30,15 +30,6 @@
     '          <option value="heart-rain">心雨 Heart-Rain</option>',
     '          <option value="fireworks">烟花 Fireworks</option>',
     '          <option value="tech-grid">科技网格 Tech-Grid</option>',
-    '          <optgroup label="音乐可视化 · Vissonance 开源">',
-    '            <option value="vv:iris">Iris 环形脉冲</option>',
-    '            <option value="vv:barred">Barred 律动频谱</option>',
-    '            <option value="vv:tricentric">Tricentric 三色律动</option>',
-    '            <option value="vv:fracture">Fracture 碎片光场</option>',
-    '            <option value="vv:silk">Silk 丝滑流光</option>',
-    '            <option value="vv:siphon">Siphon 流光漩涡</option>',
-    '            <option value="vv:hillfog">HillFog 雾丘波形</option>',
-    '          </optgroup>',
     '        </select>',
     '        <button class="gt-panel__btn gt-panel__btn--random" id="gtRandomBtn" type="button" title="随机生成">🎲</button>',
     '      </div>',
@@ -248,6 +239,11 @@
   }
 
   function startMusicViz(key, system) {
+    // 已停用: Vissonance 全屏可视化在沉浸页会遮挡粒子并出现拉伸光束/低帧率
+    return false;
+  }
+
+  function startMusicVizLegacy(key, system) {
     var V = vvCtor();
     var layer = document.getElementById('gtParticlesLayer');
     if (!V || !layer || typeof V.createVisualizer !== 'function') {
@@ -306,9 +302,8 @@
     if (presetSel) presetSel.value = 'wave';
     presetSel.addEventListener('change', function () {
       var val = presetSel.value;
+      // 音乐可视化(vv:) 已下线: 其全屏画布会遮挡粒子并导致掉帧/异常光束, 统一回退到粒子预设
       if (val.indexOf('vv:') === 0) {
-        if (startMusicViz(val, system)) return;
-        toast('音乐可视化暂不可用');
         presetSel.value = 'wave';
         return;
       }
