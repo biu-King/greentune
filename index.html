@@ -36,6 +36,8 @@
 <link rel="dns-prefetch" href="https://images.unsplash.com">
 <link rel="preconnect" href="https://images.pexels.com" crossorigin>
 <link rel="dns-prefetch" href="https://images.pexels.com">
+<!-- 首屏轮播 LCP 图预加载 (与 slide 0 同 URL, 命中缓存) -->
+<link rel="preload" as="image" href="https://images.pexels.com/photos/2681751/pexels-photo-2681751.jpeg?auto=compress&cs=tinysrgb&w=2560">
 <link rel="preconnect" href="https://music.163.com" crossorigin>
 <link rel="preconnect" href="https://p1.music.126.net" crossorigin>
 <link rel="preconnect" href="https://p2.music.126.net" crossorigin>
@@ -44,9 +46,9 @@
 <link rel="dns-prefetch" href="https://p1.music.126.net">
 <link rel="dns-prefetch" href="https://p2.music.126.net">
 <!-- preload 关键 CSS/JS → LCP 提速 -->
-<link rel="preload" as="style" href="assets/css/style.css?v=20261220q">
-<link rel="preload" as="style" href="assets/css/theme-light.css?v=20261220q">
-<link rel="preload" as="script" href="assets/js/fx.js?v=20261220q">
+<link rel="preload" as="style" href="assets/css/style.css?v=20261220u">
+<link rel="preload" as="style" href="assets/css/theme-light.css?v=20261220u">
+<link rel="preload" as="script" href="assets/js/fx.js?v=20261220u">
 <title>绿音音乐 GreenTune — 发现好音乐，听见每一句歌词</title>
 <meta name="description" content="绿音音乐 GreenTune — 全曲库无损在线音乐与沉浸式 3D 粒子歌词，支持自定义主题皮肤，逐句歌词与播放进度实时对齐。">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
@@ -56,19 +58,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="assets/css/style.css?v=20261220q">
-<link rel="stylesheet" href="assets/css/fx2.css?v=20261220q">
-<link rel="stylesheet" href="assets/css/theme-light.css?v=20261220q">
-<link rel="stylesheet" href="assets/css/stage.css?v=20261220q">
-<link rel="stylesheet" href="assets/css/ins-2026.css?v=20261220q">
-<link rel="stylesheet" href="assets/css/particle-panel.css?v=20261220q">
-<link rel="stylesheet" href="assets/css/v9.css?v=20261220q">
+<link rel="stylesheet" href="assets/css/style.css?v=20261220u">
+<link rel="stylesheet" href="assets/css/fx2.css?v=20261220u">
+<link rel="stylesheet" href="assets/css/theme-light.css?v=20261220u">
+<link rel="stylesheet" href="assets/css/stage.css?v=20261220u">
+<link rel="stylesheet" href="assets/css/ins-2026.css?v=20261220u">
+<link rel="stylesheet" href="assets/css/particle-panel.css?v=20261220u">
+<link rel="stylesheet" href="assets/css/v9.css?v=20261220u">
 <!-- 开源播放器皮肤: APlayer (MIT) 基础样式 + 本项目概念版悬浮舱适配层 -->
-<link rel="stylesheet" href="assets/vendor/aplayer/APlayer.min.css?v=20261220q">
-<link rel="stylesheet" href="assets/css/player-concept.css?v=20261220q">
+<link rel="stylesheet" href="assets/vendor/aplayer/APlayer.min.css?v=20261220u">
+<link rel="stylesheet" href="assets/css/player-concept.css?v=20261220u">
 <!-- 用户自定义主题皮肤层 (最后加载, 覆盖强调色/光晕/播放器配色) -->
-<link rel="stylesheet" href="assets/css/skins.css?v=20261220q">
-<link rel="stylesheet" href="assets/css/interactions.css?v=20261220q">
+<link rel="stylesheet" href="assets/css/skins.css?v=20261220u">
+<link rel="stylesheet" href="assets/css/interactions.css?v=20261220u">
 </head>
 <body>
 <!-- DIY 粒子层容器（三个页面共用，默认 wave 波浪点阵 + 泛光） -->
@@ -529,8 +531,17 @@
           <button class="chip" data-filter="R&B">R&B</button>
           <button class="chip" data-filter="Pop">Pop</button>
         </div>
+        <button class="btn btn--ghost btn--sm" id="playAllNew" type="button">▶ 播放全部</button>
       </div>
-      <div class="track-list" id="trackList"></div>
+      <div class="track-list" id="trackList">
+        <!-- 首屏骨架占位: 脚本执行前先显示结构, 减少白屏 -->
+        <div class="sk-row"><span class="sk sk--idx"></span><span class="sk sk--cover"></span><span class="sk sk--text"></span><span class="sk sk--text sm"></span></div>
+        <div class="sk-row"><span class="sk sk--idx"></span><span class="sk sk--cover"></span><span class="sk sk--text"></span><span class="sk sk--text sm"></span></div>
+        <div class="sk-row"><span class="sk sk--idx"></span><span class="sk sk--cover"></span><span class="sk sk--text"></span><span class="sk sk--text sm"></span></div>
+        <div class="sk-row"><span class="sk sk--idx"></span><span class="sk sk--cover"></span><span class="sk sk--text"></span><span class="sk sk--text sm"></span></div>
+        <div class="sk-row"><span class="sk sk--idx"></span><span class="sk sk--cover"></span><span class="sk sk--text"></span><span class="sk sk--text sm"></span></div>
+        <div class="sk-row"><span class="sk sk--idx"></span><span class="sk sk--cover"></span><span class="sk sk--text"></span><span class="sk sk--text sm"></span></div>
+      </div>
     </section>
 
     <!-- ================ 排行榜（QQ音乐飙升榜风格 + 封面 + 趋势） ================ -->
@@ -538,6 +549,7 @@
       <div class="section__head">
         <h2 class="section__title">巅峰热歌榜</h2>
         <span class="section__hint" id="rankHint">实时热歌 · 每日更新</span>
+        <button class="btn btn--ghost btn--sm" id="playAllRank" type="button">▶ 播放全部</button>
       </div>
       <ol class="rank-list" id="rankList"></ol>
     </section>
@@ -577,6 +589,15 @@
         <h3 class="section__title" style="font-size:16px">偏好设置</h3>
         <label class="set-row"><span>自动播放下一首</span><input type="checkbox" id="setAutoNext" checked></label>
         <label class="set-row"><span>性能模式（优先帧率）</span><input type="checkbox" id="setPerfMode"></label>
+        <label class="set-row"><span>显示歌词翻译</span><input type="checkbox" id="setLyricTrans" checked></label>
+        <div class="set-row"><span>歌词字号</span>
+          <div class="seg-group" id="lyricSizeGroup" role="radiogroup" aria-label="歌词字号">
+            <button class="seg is-active" type="button" data-lyric-size="md">标准</button>
+            <button class="seg" type="button" data-lyric-size="large">大</button>
+            <button class="seg" type="button" data-lyric-size="xlarge">特大</button>
+          </div>
+        </div>
+        <p class="set-hint">提示：歌曲列表右键或长按可「下一首播放 / 加入队列 / 收藏」</p>
         <div class="set-row set-row--col"><span>主题皮肤</span>
           <div class="skin-grid" id="skinGrid" role="radiogroup" aria-label="主题皮肤">
             <button class="skin-card is-active" type="button" data-skin="aurora" style="--s1:#4f8cff;--s2:#4df2ff"><i class="skin-card__dot"></i>深空极光</button>
@@ -603,6 +624,7 @@
             <option value="heart-rain">心雨</option>
             <option value="fireworks">烟花</option>
             <option value="tech-grid">科技网格</option>
+            <option value="custom">自定义（DIY 面板）</option>
           </select>
         </label>
         <div class="set-row api-row"><span>后端连接</span>
@@ -750,6 +772,7 @@
 <!-- 底部播放器 · APlayer 概念版悬浮舱 (开源 APlayer 布局/类名体系 + 本项目概念皮肤) -->
 <div class="player__ambient" id="playerAmbient" aria-hidden="true"></div>
 <footer class="player aplayer aplayer-concept" id="player">
+  <div class="player__line" id="playerLine" aria-hidden="true"><i></i></div>
   <div class="player__now aplayer-body">
     <div class="cover cover--mini aplayer-pic cover--clickable" id="nowCover" title="点击打开沉浸式歌词" role="button" aria-label="打开沉浸歌词"></div>
     <div class="player__meta aplayer-info">
@@ -916,14 +939,14 @@
 <script src="assets/vendor/three/UnrealBloomPass.js"></script>
 <script src="assets/vendor/vissonance.umd.js"></script>
 <script src="assets/vendor/Lyrica.umd.js"></script>
-<script src="assets/js/particles.js?v=20261220q"></script>
-<script src="assets/js/particle-panel.js?v=20261220q"></script>
+<script src="assets/js/particles.js?v=20261220u"></script>
+<script src="assets/js/particle-panel.js?v=20261220u"></script>
 <script src="assets/js/lyrics.js"></script>
 <script src="assets/js/sources.js"></script>
 <script src="assets/js/align.js"></script>
 <script src="assets/js/local.js"></script>
-<script src="assets/js/fx.js?v=20261220q"></script>
-<script src="assets/js/player.js?v=20261220q"></script>
+<script src="assets/js/fx.js?v=20261220u"></script>
+<script src="assets/js/player.js?v=20261220u"></script>
 <script>
 /* 公网部署接线：GitHub Pages 与 Sealos 一体域固定连接 24 小时在线的公网后端；
    本地 localhost 开发不设置，仍走 localhost:9090 / 同源自动探测。 */
@@ -934,13 +957,13 @@
   }
 })();
 </script>
-<script src="assets/js/api.js?v=20261220q"></script>
-<script src="assets/js/online.js?v=20261220q"></script>
-<script src="assets/js/stage.js?v=20261220q"></script>
-<script src="assets/js/app.js?v=20261220q"></script>
-<script src="assets/js/aurora-stage.js?v=20261220q"></script>
-<script src="assets/js/scene-fx.js?v=20261220q"></script>
-<script src="assets/js/interactions.js?v=20261220q"></script>
+<script src="assets/js/api.js?v=20261220u"></script>
+<script src="assets/js/online.js?v=20261220u"></script>
+<script src="assets/js/stage.js?v=20261220u"></script>
+<script src="assets/js/app.js?v=20261220u"></script>
+<script src="assets/js/aurora-stage.js?v=20261220u"></script>
+<script src="assets/js/scene-fx.js?v=20261220u"></script>
+<script src="assets/js/interactions.js?v=20261220u"></script>
 <!-- 吞掉无意义的跨域 Script error, 让控制台干净 -->
 <script>
   // Script error 是浏览器对跨域脚本错误的安全匿名化, 无法获取堆栈 → 直接吞
@@ -988,8 +1011,21 @@
       if (/^#[0-9a-f]{6}$/i.test(ca0)) sc0 = [ca0, '#e6eeff'];
     }
     window.__gtSkinParticleColors = sc0;
-    var initPreset = GT.Particles.getPreset(savedPreset);
-    if (sc0 && initPreset) { initPreset.color = sc0[0]; initPreset.color2 = sc0[1]; }
+    // 用户自定义粒子配置 (DIY 面板修改后自动保存) 优先级最高: 首屏/切页/刷新都保持
+    var customCfg = null;
+    try {
+      var cRaw = localStorage.getItem('gt_particles_custom');
+      if (cRaw) customCfg = JSON.parse(cRaw);
+    } catch (e) { customCfg = null; }
+    window.__gtCustomParticles = customCfg || null;
+    var basePreset = GT.Particles.getPreset(savedPreset);
+    if (sc0 && basePreset) { basePreset.color = sc0[0]; basePreset.color2 = sc0[1]; }
+    var initPreset = basePreset;
+    if (customCfg) {
+      initPreset = {};
+      for (var ik in basePreset) if (Object.prototype.hasOwnProperty.call(basePreset, ik)) initPreset[ik] = basePreset[ik];
+      for (var ck in customCfg) if (Object.prototype.hasOwnProperty.call(customCfg, ck)) initPreset[ck] = customCfg[ck];
+    }
     var sys = GT.Particles.create(layer, initPreset);
     // 性能模式偏好: 首帧即降载, 不等 app.js 初始化
     try {
@@ -1022,6 +1058,14 @@
       lastState = cur;
       if (!sys) return;
       if (window.GT.MusicViz && GT.MusicViz.isActive && GT.MusicViz.isActive()) return; // 用户选了 Vissonance 可视化时不覆盖
+      // 自定义配置优先: 任意页面都自动切到用户保存的样式
+      var customNow = window.__gtCustomParticles;
+      if (customNow) {
+        var out = {};
+        for (var ck2 in customNow) if (Object.prototype.hasOwnProperty.call(customNow, ck2)) out[ck2] = customNow[ck2];
+        sys.setParams(out);
+        return;
+      }
       var pr = GT.Particles.getPreset(cur === 'home' ? savedPreset : 'wave');
       var sc = window.__gtSkinParticleColors;
       if (pr && sc) { pr.color = sc[0]; pr.color2 = sc[1]; }
@@ -1034,6 +1078,16 @@
     if (lyricPanel) mo.observe(lyricPanel, { attributes: true, attributeFilter: ['hidden'] });
     // 主题切换: 重取预设 (黑底发光调校 ↔ 浅底深色调校)
     window.addEventListener('gt-theme-change', function () { onViewChange(true); });
+    // DIY 面板修改/保存/恢复默认时同步自定义配置缓存, 并立即应用到当前页面
+    window.addEventListener('gt-particles-custom', function (e) {
+      var d = e && e.detail ? e.detail : null;
+      window.__gtCustomParticles = d;
+      if (d && sys) {
+        try { sys.setParams(d); } catch (err) {}
+      } else if (!d) {
+        onViewChange(true);
+      }
+    });
     // DIY 面板切预设后持久化, 并通知个人中心下拉同步
     var panelSel = document.getElementById('gtPresetSelect');
     if (panelSel) panelSel.addEventListener('change', function () {

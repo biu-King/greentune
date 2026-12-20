@@ -586,7 +586,7 @@
     var row = document.querySelector('.promo-row');
     if (!row || !cards || !cards.length) return;
     var skins = ['promo-card--blue', 'promo-card--pink', 'promo-card--violet', 'promo-card--amber'];
-    var tags = ['QQ MUSIC', 'PLAYLIST', 'DAILY MIX', 'HOT LIST'];
+    var tags = ['GREEN TUNE', 'PLAYLIST', 'DAILY MIX', 'HOT LIST'];
     row.innerHTML = '';
     cards.slice(0, 4).forEach(function (p, i) {
       var card = document.createElement('div');
@@ -670,6 +670,7 @@
       top.forEach(function (t, i) {
         var li = document.createElement('li');
         li.className = 'rank-item';
+        li.setAttribute('data-id', t.id);
         li.innerHTML =
           '<span class="rank-item__no">' + (i + 1) + '</span>' +
           '<div class="cover rank-item__cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
@@ -723,6 +724,7 @@
     items.forEach(function (t, i) {
       var li = document.createElement('li');
       li.className = 'rank-item';
+        li.setAttribute('data-id', t.id);
       li.innerHTML =
         '<span class="rank-item__no">' + (i + 1) + '</span>' +
         '<div class="cover rank-item__cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
@@ -754,6 +756,7 @@
         : '<i class="trend is-flat">—</i>';
       var li = document.createElement('li');
       li.className = 'rank-item';
+        li.setAttribute('data-id', t.id);
       li.innerHTML =
         '<span class="rank-item__no">' + it.rank + '</span>' +
         '<div class="cover rank-item__cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
@@ -3871,7 +3874,8 @@
     var pc = [_mixHex(hex, '#ffffff', 0.2), _mixHex(hex, '#ffffff', 0.38)];
     window.__gtSkinParticleColors = pc;
     var sys = window.__gtParticleSys;
-    if (sys && sys.setParams) { try { sys.setParams({ color: pc[0], color2: pc[1] }); } catch (e) {} }
+    // 用户自定义粒子配置优先, 不被皮肤配色覆盖
+    if (sys && sys.setParams && !window.__gtCustomParticles) { try { sys.setParams({ color: pc[0], color2: pc[1] }); } catch (e) {} }
     if (!silent) toast('已应用自定义主题色');
   }
 
@@ -3891,23 +3895,29 @@
     } else if (!silent) {
       applyTheme(currentTheme);
     }
-    // 皮肤联动粒子柔光配色 (温和低饱和)
+    // 皮肤联动粒子柔光配色 (温和低饱和); 用户自定义粒子配置优先, 不覆盖
     var psys = window.__gtParticleSys;
-    if (psys && psys.setParams && skin.pcolors) {
+    if (psys && psys.setParams && skin.pcolors && !window.__gtCustomParticles) {
       try { psys.setParams({ color: skin.pcolors[0], color2: skin.pcolors[1] }); } catch (e) {}
     }
   }
 
   function setBgPreset(name, silent) {
+    var hasCustom = !!window.__gtCustomParticles;
     if (!name || !(window.GT && GT.Particles && GT.Particles.PRESETS && GT.Particles.PRESETS[name])) name = 'wave';
     var sel = $('#bgPresetSelect');
-    if (sel) sel.value = name;
+    // 初始化时若存在用户自定义粒子配置, 两个下拉框都显示「自定义」, 不覆盖参数
+    if (sel) sel.value = (silent && hasCustom) ? 'custom' : name;
     store.set('bgPreset', name);
     var ps = $('#gtPresetSelect');
     if (ps) {
-      ps.value = name;
-      if (!silent) {
-        try { ps.dispatchEvent(new Event('change')); } catch (e) {}
+      if (silent && hasCustom) {
+        ps.value = 'custom';
+      } else {
+        ps.value = name;
+        if (!silent) {
+          try { ps.dispatchEvent(new Event('change')); } catch (e) {}
+        }
       }
     }
   }
@@ -4141,6 +4151,8 @@
       $('#durTime').textContent = fmtTime(dur);
       $('#seekTrack').setAttribute('aria-valuenow', pct);
       $('#seekTrack').style.setProperty('--p', pct + '%');
+      var pline = $('#playerLine');
+      if (pline) pline.style.setProperty('--p', pct + '%');
       if (miniOrb) miniOrb.style.setProperty('--p', pct + '%');
       $('#immCur').textContent = fmtTime(cur);
       $('#immDur').textContent = fmtTime(dur);
@@ -4582,6 +4594,91 @@
       setPerfMode(this.checked);
       toast(this.checked ? '已开启性能模式：优先流畅度' : '已关闭性能模式：恢复完整特效');
     });
+
+    // 歌词字号 / 翻译显示开关 (持久化)
+    function applyLyricPrefs(size, trans, silent) {
+      if (size !== 'large' && size !== 'xlarge') size = 'md';
+      document.documentElement.setAttribute('data-lyric-size', size);
+      document.documentElement.setAttribute('data-lyric-trans', trans ? 'on' : 'off');
+      store.set('lyricSize', size);
+      store.set('lyricTrans', !!trans);
+      $$('#lyricSizeGroup .seg').forEach(function (b) {
+        b.classList.toggle('is-active', b.getAttribute('data-lyric-size') === size);
+      });
+      var cb = $('#setLyricTrans');
+      if (cb) cb.checked = !!trans;
+      if (!silent) toast('歌词显示设置已更新');
+    }
+    $$('#lyricSizeGroup .seg').forEach(function (b) {
+      b.addEventListener('click', function () {
+        applyLyricPrefs(b.getAttribute('data-lyric-size'), store.get('lyricTrans', true));
+      });
+    });
+    var lyrTransCb = $('#setLyricTrans');
+    if (lyrTransCb) lyrTransCb.addEventListener('change', function () {
+      applyLyricPrefs(store.get('lyricSize', 'md'), this.checked);
+    });
+    applyLyricPrefs(store.get('lyricSize', 'md'), store.get('lyricTrans', true), true);
+
+    // 歌曲行「更多操作」菜单: 右键 / 长按 → 立即播放 / 下一首播放 / 加入队列 / 收藏
+    var ctxMenu = document.createElement('div');
+    ctxMenu.className = 'gt-ctx';
+    ctxMenu.hidden = true;
+    document.body.appendChild(ctxMenu);
+    function closeCtx() { ctxMenu.hidden = true; }
+    function openCtx(id, x, y) {
+      var t = GT.getTrack(id);
+      if (!t) return;
+      var liked = P.isLiked(id);
+      ctxMenu.innerHTML =
+        '<button type="button" data-act="play">▶ 立即播放</button>' +
+        '<button type="button" data-act="next">⏭ 下一首播放</button>' +
+        '<button type="button" data-act="queue">＋ 加入播放队列</button>' +
+        '<button type="button" data-act="like">' + (liked ? '♥ 取消收藏' : '♡ 收藏歌曲') + '</button>';
+      ctxMenu.style.left = Math.max(8, Math.min(window.innerWidth - 180, x)) + 'px';
+      ctxMenu.style.top = Math.max(8, Math.min(window.innerHeight - 176, y)) + 'px';
+      ctxMenu.hidden = false;
+      ctxMenu.querySelectorAll('button').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var act = btn.getAttribute('data-act');
+          if (act === 'play') { P.addToQueue(id, true); }
+          else if (act === 'next') { if (P.playNext && P.playNext(id)) toast('已设为下一首播放'); else toast('当前已在播放'); }
+          else if (act === 'queue') { P.addToQueue(id, false); toast('已加入播放队列'); }
+          else if (act === 'like') { P.toggleLike(id); toast(P.isLiked(id) ? '已收藏' : '已取消收藏'); }
+          closeCtx();
+        });
+      });
+    }
+    document.addEventListener('contextmenu', function (e) {
+      var row = e.target && e.target.closest ? e.target.closest('.trow, .drow, .onl-row, .onl-sp-row, .rank-item') : null;
+      if (!row) return;
+      var id = row.getAttribute('data-id');
+      if (!id) return;
+      e.preventDefault();
+      openCtx(id, e.clientX, e.clientY);
+    });
+    var lpTimer = 0, lpStart = null;
+    document.addEventListener('touchstart', function (e) {
+      var row = e.target && e.target.closest ? e.target.closest('.trow, .drow, .onl-row, .onl-sp-row, .rank-item') : null;
+      if (!row || !row.getAttribute('data-id') || !e.touches || !e.touches[0]) return;
+      lpStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, id: row.getAttribute('data-id') };
+      lpTimer = setTimeout(function () {
+        if (lpStart) { openCtx(lpStart.id, lpStart.x, lpStart.y - 40); lpStart = null; }
+      }, 520);
+    }, { passive: true });
+    document.addEventListener('touchmove', function (e) {
+      if (!lpStart || !e.touches || !e.touches[0]) return;
+      if (Math.abs(e.touches[0].clientX - lpStart.x) > 12 || Math.abs(e.touches[0].clientY - lpStart.y) > 12) {
+        clearTimeout(lpTimer); lpStart = null;
+      }
+    }, { passive: true });
+    document.addEventListener('touchend', function () { clearTimeout(lpTimer); lpStart = null; }, { passive: true });
+    document.addEventListener('click', function (e) {
+      if (!ctxMenu.hidden && (!e.target || !e.target.closest || !e.target.closest('.gt-ctx'))) closeCtx();
+    });
+    document.addEventListener('scroll', closeCtx, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeCtx(); });
     $$('.swatch').forEach(function (s) {
       s.addEventListener('click', function () { setAccent(s.getAttribute('data-accent')); });
     });
@@ -4603,6 +4700,7 @@
     // 背景粒子选择 (个人中心)
     var bgSel = $('#bgPresetSelect');
     if (bgSel) bgSel.addEventListener('change', function () {
+      if (bgSel.value === 'custom') return;
       setBgPreset(bgSel.value);
       toast('已切换背景粒子');
     });
@@ -4712,6 +4810,28 @@
     var paused = false;
     var banner = $('#discover');
 
+    // 轮播图懒加载: 首屏只加载当前 + 下一张, 其余切换时再加载 (初始图片请求大幅减少)
+    var allSlideEls = $$('.slide');
+    allSlideEls.forEach(function (sl) {
+      sl.querySelectorAll('.slide__img, .slide__mosaic i').forEach(function (el) {
+        var bg = el.style.backgroundImage;
+        if (bg && bg !== 'none') { el.setAttribute('data-bg', bg); el.style.backgroundImage = 'none'; }
+      });
+    });
+    function loadSlide(i) {
+      var n = allSlideEls.length;
+      if (n <= 0) return;
+      var sl = allSlideEls[((i % n) + n) % n];
+      if (!sl) return;
+      sl.querySelectorAll('[data-bg]').forEach(function (el) {
+        if (!el.style.backgroundImage || el.style.backgroundImage === 'none') {
+          el.style.backgroundImage = el.getAttribute('data-bg');
+        }
+      });
+    }
+    loadSlide(0);
+    loadSlide(1);
+
     function go(i, dir) {
       var n = slides.length;
       var prevIdx = idx;
@@ -4729,6 +4849,9 @@
       var oldBody = slides[prevIdx].querySelector('.slide__body');
       if (oldBody) oldBody.querySelectorAll('[style*="animation"]').forEach(function(el) { el.style.animation = 'none'; });
 
+      // 懒加载当前 slide 与下一张背景图
+      loadSlide(idx);
+      loadSlide(idx + 1);
       // 新 slide
       var activeSlide = slides[idx];
       activeSlide.classList.remove('is-leaving');
@@ -4824,6 +4947,18 @@
         play();
       }, { passive: true });
     }
+
+    // 区块「播放全部」按钮 (新歌速递 / 排行榜)
+    var playAllNew = $('#playAllNew');
+    if (playAllNew) playAllNew.addEventListener('click', function () {
+      var ids = visibleTracks().map(function (t) { return t.id; }).slice(0, 50);
+      if (ids.length) { P.setQueue(ids, 0); toast('已开始播放全部新歌'); }
+    });
+    var playAllRank = $('#playAllRank');
+    if (playAllRank) playAllRank.addEventListener('click', function () {
+      var ids = $$('#rankList .rank-item').map(function (el) { return el.getAttribute('data-id'); }).filter(Boolean);
+      if (ids.length) { P.setQueue(ids, 0); toast('已开始播放榜单'); }
+    });
 
     // 播放按钮
     $$('[data-play-album]').forEach(function (btn) {

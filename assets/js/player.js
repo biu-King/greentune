@@ -115,6 +115,28 @@
       }
     },
 
+    /** 下一首播放: 插入到当前歌曲之后 (已在队列中则移动过来) */
+    playNext: function (id) {
+      if (!id) return false;
+      var curId = this.currentTrack ? (this.currentTrack() || {}).id : null;
+      if (!this.queue.length || curId === id) {
+        if (this.queue.length === 1 && curId === id) return false;
+      }
+      var i = this.queue.indexOf(id);
+      if (i !== -1) {
+        // 正在播放的就是它: 无需移动
+        if (i === this.index) return false;
+        this.queue.splice(i, 1);
+        if (i < this.index) this.index--;
+      }
+      var insertAt = this.index >= 0 ? this.index + 1 : 0;
+      if (insertAt > this.queue.length) insertAt = this.queue.length;
+      this.queue.splice(insertAt, 0, id);
+      if (this.index < 0) this.index = 0;
+      this.emit('queue', this.queue);
+      return true;
+    },
+
     removeFromQueue: function (id) {
       var i = this.queue.indexOf(id);
       if (i === -1) return;

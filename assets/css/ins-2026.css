@@ -1133,10 +1133,13 @@ html, body { max-width: 100%; overflow-x: hidden; }
     grid-auto-rows: 44px !important;
     gap: 0 !important;
   }
-  /* 只留 4 个关键入口；隐藏其他 side-item */
-  .sidebar__scroll > .side-item:not([data-view="home"]):not([href="#rank"]):not([href="#playlists"]):not([href="#me"]) {
-    display: none !important;
-  }
+  /* 手机端单行 5 tab: 推荐/歌手/排行榜/歌单广场/个人中心 (其余入口隐藏, 避免第二行溢出) */
+  .sidebar__scroll > .side-item { display: none !important; }
+  .sidebar__scroll > .side-item[href="#discover"],
+  .sidebar__scroll > .side-item[href="#singers"],
+  .sidebar__scroll > .side-item[href="#rank"],
+  .sidebar__scroll > .side-item[href="#playlists"],
+  .sidebar__scroll > .side-item[href="#me"] { display: flex !important; }
   .side-item {
     height: 44px !important;
     flex-direction: column !important;

@@ -30,6 +30,7 @@
     '          <option value="heart-rain">心雨 Heart-Rain</option>',
     '          <option value="fireworks">烟花 Fireworks</option>',
     '          <option value="tech-grid">科技网格 Tech-Grid</option>',
+    '          <option value="custom">自定义（我的配置）</option>',
     '        </select>',
     '        <button class="gt-panel__btn gt-panel__btn--random" id="gtRandomBtn" type="button" title="随机生成">🎲</button>',
     '      </div>',
@@ -145,6 +146,7 @@
     '      <div class="gt-panel__spawn">',
     '        <button class="gt-panel__btn gt-panel__btn--burst" id="gtBurstBtn" type="button">💥 单发爆发</button>',
     '        <button class="gt-panel__btn gt-panel__btn--save" id="gtSaveBtn" type="button">💾 保存配置</button>',
+    '        <button class="gt-panel__btn" id="gtResetBtn" type="button">↺ 恢复默认</button>',
     '      </div>',
     '      <p class="gt-panel__hint">按 <kbd>F</kbd> 或点击右下角 <span>🔬</span> 唤起/收起面板</p>',
     '    </section>',
@@ -299,9 +301,60 @@
 
     // 预设切换
     var presetSel = document.getElementById('gtPresetSelect');
-    if (presetSel) presetSel.value = 'wave';
+    var CUSTOM_KEY = 'gt_particles_custom';
+    function readCustom() {
+      try {
+        var s = localStorage.getItem(CUSTOM_KEY);
+        return s ? JSON.parse(s) : null;
+      } catch (e) { return null; }
+    }
+    function writeCustom(p) {
+      try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(p)); return true; } catch (e) { return false; }
+    }
+    function clearCustom() {
+      try { localStorage.removeItem(CUSTOM_KEY); } catch (e) {}
+      try { localStorage.removeItem('gt-particles-save'); } catch (e) {}
+    }
+    function notifyCustom(p) {
+      try { window.dispatchEvent(new CustomEvent('gt-particles-custom', { detail: p || null })); } catch (e) {}
+    }
+    function snapshot() {
+      var ui = collectParamsFromUI(panel, system.params);
+      var full = {};
+      var src = system.params || {};
+      for (var k in src) if (Object.prototype.hasOwnProperty.call(src, k)) full[k] = src[k];
+      for (var k2 in ui) if (Object.prototype.hasOwnProperty.call(ui, k2)) full[k2] = ui[k2];
+      var activeShape = panel.querySelector('.gt-shape.is-active');
+      if (activeShape) full.shape = activeShape.getAttribute('data-shape');
+      return full;
+    }
+    function markCustom(p) {
+      if (presetSel) presetSel.value = 'custom';
+      writeCustom(p);
+      notifyCustom(p);
+      try { window.dispatchEvent(new CustomEvent('gt-bg-preset-change', { detail: 'custom' })); } catch (e) {}
+    }
+    function applyNowAndSave() {
+      system.setParams(collectParamsFromUI(panel, system.params));
+      var full = snapshot();
+      markCustom(full);
+      return full;
+    }
+
+    // 初始化下拉框状态: 自定义配置 > 上次预设 > wave
+    if (presetSel) {
+      if (readCustom()) presetSel.value = 'custom';
+      else {
+        var sp = '';
+        try { sp = localStorage.getItem('gt_bgPreset'); } catch (e) {}
+        sp = sp ? String(sp).replace(/^"|"$/g, '') : '';
+        presetSel.value = (sp && GT.Particles.PRESETS && GT.Particles.PRESETS[sp]) ? sp : 'wave';
+      }
+    }
     presetSel.addEventListener('change', function () {
       var val = presetSel.value;
+      // 自定义项: 保持当前参数不变
+      if (val === 'custom') return;
       // 音乐可视化(vv:) 已下线: 其全屏画布会遮挡粒子并导致掉帧/异常光束, 统一回退到粒子预设
       if (val.indexOf('vv:') === 0) {
         presetSel.value = 'wave';
@@ -310,17 +363,22 @@
       stopMusicViz(system);
       var p = GT.Particles.getPreset(val);
       if (!p) return;
+      clearCustom();
+      notifyCustom(null);
       applyParamsToUI(panel, p);
       system.setParams(p);
+      try { localStorage.setItem('gt_bgPreset', JSON.stringify(val)); } catch (e) {}
+      try { window.dispatchEvent(new CustomEvent('gt-bg-preset-change', { detail: val })); } catch (e) {}
     });
 
     // 随机
     document.getElementById('gtRandomBtn').addEventListener('click', function () {
       stopMusicViz(system);
-      presetSel.value = '';
       var p = GT.Particles.randomize();
       applyParamsToUI(panel, p);
       system.setParams(p);
+      markCustom(snapshot());
+      toast('已生成随机效果并自动保存');
     });
 
     // 形状按钮
@@ -330,16 +388,23 @@
         shapeBtns.forEach(function (b) { b.classList.remove('is-active'); });
         btn.classList.add('is-active');
         system.setParams({ shape: btn.getAttribute('data-shape') });
+        markCustom(snapshot());
       });
     });
 
-    // 滑杆 & 色板 & 单选 —— 统一绑定
+    // 滑杆 & 色板 & 单选 —— 统一绑定: 实时预览 + 自动保存自定义配置
     var debounceTimer = null;
+    var saveTimer = null;
     var scheduleUpdate = function () {
+      if (presetSel && presetSel.value !== 'custom') presetSel.value = 'custom';
       if (debounceTimer) clearTimeout(debounceTimer);
       debounceTimer = setTimeout(function () {
-        var p = collectParamsFromUI(panel);
-        system.setParams(p);
+        system.setParams(collectParamsFromUI(panel, system.params));
+        if (saveTimer) clearTimeout(saveTimer);
+        saveTimer = setTimeout(function () {
+          saveTimer = null;
+          markCustom(snapshot());
+        }, 220);
       }, 16); // 限帧 60fps
     };
 
@@ -373,59 +438,82 @@
       r.checked = (params.blendMode === r.value);
       r.addEventListener('change', function () {
         system.setParams({ blendMode: r.value });
+        markCustom(snapshot());
       });
     });
 
-    // 爆发按钮
+    // 爆发按钮 (临时特效, 结束后恢复之前的自定义/预设)
     var burstBtn = document.getElementById('gtBurstBtn');
     burstBtn.addEventListener('click', function () {
       stopMusicViz(system);
-      presetSel.value = 'fireworks';
+      var prevSnapshot = snapshot();
+      var prevPreset = presetSel ? presetSel.value : 'wave';
       var burst = GT.Particles.getPreset('fireworks');
       burst.burst = true;
       system.setParams(burst);
+      if (presetSel) presetSel.value = 'fireworks';
       setTimeout(function () {
-        var back = presetSel.value === 'fireworks' ? 'wave' : (presetSel.value || 'wave');
-        var p = GT.Particles.getPreset(back);
-        system.setParams(p);
-        applyParamsToUI(panel, p);
+        system.setParams(prevSnapshot);
+        applyParamsToUI(panel, prevSnapshot);
+        if (presetSel) presetSel.value = prevPreset || 'custom';
       }, 1200);
     });
 
-    // 保存按钮
+    // 保存按钮: 立即应用 + 持久化 (刷新/切页/换皮肤后都保持)
     document.getElementById('gtSaveBtn').addEventListener('click', function () {
-      var p = collectParamsFromUI(panel);
-      try {
-        localStorage.setItem('gt-particles-save', JSON.stringify(p));
-        toast('配置已保存 ✅');
-      } catch (e) { toast('保存失败'); }
+      var full = applyNowAndSave();
+      toast(writeCustom(full) ? '配置已保存并应用，刷新后仍然生效 ✅' : '保存失败');
     });
 
-    // 尝试恢复保存的配置
+    // 恢复默认
+    var resetBtn = document.getElementById('gtResetBtn');
+    if (resetBtn) resetBtn.addEventListener('click', function () {
+      clearCustom();
+      notifyCustom(null);
+      var p = GT.Particles.getPreset('wave');
+      applyParamsToUI(panel, p);
+      system.setParams(p);
+      if (presetSel) presetSel.value = 'wave';
+      try { localStorage.setItem('gt_bgPreset', JSON.stringify('wave')); } catch (e) {}
+      try { window.dispatchEvent(new CustomEvent('gt-bg-preset-change', { detail: 'wave' })); } catch (e) {}
+      toast('已恢复默认波浪效果');
+    });
+
+    // 尝试恢复保存的自定义配置 (新键 gt_particles_custom, 兼容旧 gt-particles-save)
     try {
-      var saved = localStorage.getItem('gt-particles-save');
+      var saved = readCustom();
+      if (!saved) {
+        var legacy = localStorage.getItem('gt-particles-save');
+        if (legacy) saved = JSON.parse(legacy);
+      }
       if (saved) {
-        var p = JSON.parse(saved);
-        applyParamsToUI(panel, p);
-        system.setParams(p);
+        var baseP = GT.Particles.getPreset('wave');
+        var merged = {};
+        for (var bk in baseP) if (Object.prototype.hasOwnProperty.call(baseP, bk)) merged[bk] = baseP[bk];
+        for (var sk in saved) if (Object.prototype.hasOwnProperty.call(saved, sk)) merged[sk] = saved[sk];
+        applyParamsToUI(panel, merged);
+        system.setParams(merged);
+        if (presetSel) presetSel.value = 'custom';
       }
     } catch (e) {}
   }
 
-  function collectParamsFromUI(panel) {
+  function collectParamsFromUI(panel, base) {
     var p = {};
+    base = base || {};
     panel.querySelectorAll('input[type="range"], input[type="color"]').forEach(function (input) {
       var key = input.getAttribute('data-param');
       if (!key) return;
       var v = parseFloat(input.value);
       if (key === 'gravityY') {
-        p.gravity = { y: v };
+        var bg = base.gravity || {};
+        p.gravity = { x: bg.x || 0, y: v, z: bg.z || 0 };
       } else if (key === 'windX') {
-        if (!p.wind) p.wind = {};
-        p.wind.x = v;
+        var bw = base.wind || {};
+        p.wind = { x: v, y: bw.y || 0, z: bw.z || 0 };
       } else if (key === 'windZ') {
-        if (!p.wind) p.wind = {};
-        p.wind.z = v;
+        var bw2 = p.wind || base.wind || {};
+        p.wind = { x: bw2.x != null ? bw2.x : 0, y: bw2.y || 0, z: v };
       } else if (key === 'gravity' || key === 'wind') {
         // skip
       } else {
