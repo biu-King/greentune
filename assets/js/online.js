@@ -415,15 +415,17 @@
 
   /* 按曲目名+歌手搜索，评分挑最匹配版本，解析为可直接播放的 CDN 直链 */
   function yykResolveForTrack(title, artist) {
-    var titleLow = (title || '').toLowerCase().trim();
-    var artistHead = (artist || '').toLowerCase().replace(/\s*[\/、,，&].*$/, '').trim();
-    var kw = ((title || '') + ' ' + (artist || '')).trim();
+    title = String(title || '');
+    artist = String(artist || '');
+    var titleLow = title.toLowerCase().trim();
+    var artistHead = artist.toLowerCase().replace(/\s*[\/、,，&].*$/, '').trim();
+    var kw = (title + ' ' + artist).trim();
     if (!titleLow) return Promise.reject(new Error('yyk empty title'));
     return yykSearch(kw, 8).then(function (list) {
       var head = titleLow.slice(0, 4);
       var scored = list.map(function (s) {
-        var n = (s.name || '').toLowerCase();
-        var a = ((s.artist && s.artist[0]) || '').toLowerCase();
+        var n = String(s.name || '').toLowerCase();
+        var a = String((s.artist && s.artist[0]) || '').toLowerCase();
         var sc = 0;
         if (n === titleLow) sc += 12;
         else if (n.indexOf(titleLow) >= 0) sc += 7;

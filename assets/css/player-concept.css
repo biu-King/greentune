@@ -821,3 +821,27 @@ html[data-perf="on"] body.imm-idle .immersive__meta { transition: none !importan
   .toasts { bottom: calc(var(--player-h) + var(--mobile-nav-h) + env(safe-area-inset-bottom, 0px) + 24px) !important; }
 }
 .player__line { display: none; }
+
+/* ============================================================
+ * 手机端稳定性修复: 去掉高频毛玻璃合成 / 保证歌词在粒子之上 / 控件常显
+ * (解决打开歌词页、DIY 面板时闪频、卡顿、按钮忽隐忽现)
+ * ============================================================ */
+@media (max-width: 768px) {
+  .topbar, .sidebar, #player.aplayer-concept, .gt-particle-panel, .gt-panel__toggle,
+  .gt-toast, .lyric, .gt-ctx, .gt-ctx button {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .topbar { background: rgba(9, 12, 20, .96) !important; }
+  html:not([data-theme="dark"]) .topbar { background: rgba(255, 252, 247, .97) !important; }
+  .sidebar { background: rgba(9, 12, 20, .97) !important; }
+  html:not([data-theme="dark"]) .sidebar { background: rgba(255, 252, 247, .97) !important; }
+  #player.aplayer-concept { background: linear-gradient(180deg, rgba(18, 24, 42, .96), rgba(8, 11, 20, .98)) !important; }
+  html:not([data-theme="dark"]) #player.aplayer-concept { background: linear-gradient(180deg, rgba(255, 255, 255, .97), rgba(240, 246, 255, .95)) !important; }
+  .gt-particle-panel { background: rgba(10, 14, 22, .97) !important; box-shadow: 0 12px 40px rgba(0, 0, 0, .55) !important; }
+  html:not([data-theme="dark"]) .gt-particle-panel { background: rgba(255, 255, 255, .98) !important; }
+  .gt-panel__toggle { background: rgba(10, 14, 22, .94) !important; }
+  html:not([data-theme="dark"]) .gt-panel__toggle { background: rgba(255, 255, 255, .96) !important; }
+  #lyricPanel.lyric { z-index: 95 !important; }
+  body.imm-open .gt-particles-layer { opacity: .82; }
+}

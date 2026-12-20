@@ -10,10 +10,15 @@
     try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
   }
   function perf() { return docEl.getAttribute('data-perf') === 'on'; }
+  function isMobile() {
+    try {
+      return window.innerWidth <= 768 || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    } catch (e) { return false; }
+  }
 
   /* 1. 滚动入场 */
   function initReveal() {
-    if (reduced() || perf() || !('IntersectionObserver' in window)) return;
+    if (reduced() || perf() || isMobile() || !('IntersectionObserver' in window)) return;
     var targets = document.querySelectorAll('.section');
     if (!targets.length) return;
     targets.forEach(function (el) { el.classList.add('reveal'); });
@@ -62,7 +67,7 @@
 
   /* 3. 点击水波纹 */
   function initRipple() {
-    if (reduced() || perf()) return;
+    if (reduced() || perf() || isMobile()) return;
     var sel = '.btn, .ctrl, .icon-btn, .side-item, .tab, .chip, .skin-card';
     document.addEventListener('pointerdown', function (e) {
       var host = e.target && e.target.closest ? e.target.closest(sel) : null;

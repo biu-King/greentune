@@ -302,6 +302,12 @@
       scale: opts.scale || defaults.scale,
       opacity: opts.opacity != null ? opts.opacity : defaults.opacity,
       blendMode: opts.blendMode || defaults.blendMode,
+      // 分布标记必须透传: 否则预设里的 wave/spiral/burst/grid 被丢弃, 点阵退化成普通球形
+      wave: !!opts.wave,
+      spiral: !!opts.spiral,
+      burst: !!opts.burst,
+      grid: !!opts.grid,
+      heartMode: !!opts.heartMode,
       randomSeed: opts.randomSeed || Math.random() * 1000
     };
 
@@ -522,6 +528,8 @@
 
   ParticleSystem.prototype._buildGeometry = function () {
     var n = Math.max(200, Math.round(this.params.particleCount * QUALITY * densityFactor() * (this._perf ? 0.55 : 1)));
+    // 手机端上限保护: 防止 DIY 把粒子数拉到 10 万导致重建缓冲卡顿/闪频
+    if (isSmallScreen()) n = Math.min(n, 9000);
     if (this.params.wave) {
       // 按视口宽高比分配行列: 竖屏多行少列 / 宽屏多列少行 → 屏幕点距横纵一致, 不糊也不空
       var vpAspect = (window.innerWidth || 1280) / Math.max(1, window.innerHeight || 800);
@@ -537,6 +545,10 @@
     this._colors = new Float32Array(n * 3);
     this._sizes = new Float32Array(n);
     this._seeds = new Float32Array(n);
+    // 缓存每颗粒子的随机基准, 调色/调大小可原地更新 attribute, 无需整块重建几何体
+    this._colorT = new Float32Array(n);
+    this._bright = new Float32Array(n);
+    this._sizeBase = new Float32Array(n);
 
     var c1 = hexToRgb(this.params.color);
     var c2 = hexToRgb(this.params.color2);
@@ -602,13 +614,18 @@
       this._positions[i * 3 + 1] = y * scale * 0.3;
       this._positions[i * 3 + 2] = z * scale * 0.3;
 
-      var cb = r1 * blend + (1 - r1) * (1 - blend);
-      if (this.params.wave && typeof wgx === 'number') cb = wgx + 0.5; // wave: 左蓝右青渐变
-      this._colors[i * 3] = lerp(c1.r, c2.r, cb) * rand(0.7, 1.0);
-      this._colors[i * 3 + 1] = lerp(c1.g, c2.g, cb) * rand(0.7, 1.0);
-      this._colors[i * 3 + 2] = lerp(c1.b, c2.b, cb) * rand(0.7, 1.0);
+      var rawT = (this.params.wave && typeof wgx === 'number') ? (wgx + 0.5) : r1;
+      this._colorT[i] = rawT;
+      var cb = this.params.wave ? rawT : (rawT * blend + (1 - rawT) * (1 - blend));
+      var br = rand(0.7, 1.0);
+      this._bright[i] = br;
+      this._colors[i * 3] = lerp(c1.r, c2.r, cb) * br;
+      this._colors[i * 3 + 1] = lerp(c1.g, c2.g, cb) * br;
+      this._colors[i * 3 + 2] = lerp(c1.b, c2.b, cb) * br;
 
-      this._sizes[i] = this.params.particleSize * rand(0.6, 1.6) * (1 + this.params.emissionForce * 0.1);
+      var sb = rand(0.6, 1.6);
+      this._sizeBase[i] = sb;
+      this._sizes[i] = this.params.particleSize * sb * (1 + this.params.emissionForce * 0.1);
       this._seeds[i] = Math.random();
     }
 
@@ -754,38 +771,84 @@
   ParticleSystem.prototype._resume = function () { this._start(); };
 
   /* ---- 公开 API ---- */
+  /* 原地更新颜色 attribute (调色/颜色混合不再重建整个几何体, 消除手机端闪频卡顿) */
+  ParticleSystem.prototype._updateColors = function () {
+    if (!this.geometry || !this._colorT) return;
+    var attr = this.geometry.attributes.aColor;
+    if (!attr) return;
+    var arr = attr.array;
+    var c1 = hexToRgb(this.params.color), c2 = hexToRgb(this.params.color2);
+    var blend = this.params.colorBlend;
+    var isWave = !!this.params.wave;
+    var n = this._colorT.length;
+    for (var i = 0; i < n; i++) {
+      var rawT = this._colorT[i];
+      var cb = isWave ? rawT : (rawT * blend + (1 - rawT) * (1 - blend));
+      var br = this._bright ? this._bright[i] : 1;
+      arr[i * 3] = lerp(c1.r, c2.r, cb) * br;
+      arr[i * 3 + 1] = lerp(c1.g, c2.g, cb) * br;
+      arr[i * 3 + 2] = lerp(c1.b, c2.b, cb) * br;
+    }
+    attr.needsUpdate = true;
+  };
+
+  /* 原地更新粒子大小 attribute */
+  ParticleSystem.prototype._updateSizes = function () {
+    if (!this.geometry || !this._sizeBase) return;
+    var attr = this.geometry.attributes.aSize;
+    if (!attr) return;
+    var arr = attr.array;
+    var factor = 1 + (this.params.emissionForce || 0) * 0.1;
+    var n = this._sizeBase.length;
+    for (var i = 0; i < n; i++) arr[i] = this.params.particleSize * this._sizeBase[i] * factor;
+    attr.needsUpdate = true;
+  };
+
   ParticleSystem.prototype.setParams = function (newParams) {
     if (!newParams) return;
     var needsRebuildGeo = false;
     var needsRebuildMat = false;
-    var needsUpdateAttr = false;
+    var needsColors = false;
+    var needsSizes = false;
+    var changed = false;
 
     for (var k in newParams) {
-      if (!newParams.hasOwnProperty(k)) continue;
+      if (!Object.prototype.hasOwnProperty.call(newParams, k)) continue;
       var oldV = this.params[k];
       var newV = newParams[k];
       if (newV == null) continue;
+      if (k === 'gravity' || k === 'wind') {
+        if (oldV && newV && oldV.x === newV.x && oldV.y === newV.y && oldV.z === newV.z) continue;
+        this.params[k] = newV;
+        changed = true;
+        continue;
+      }
+      // 值未变化 → 跳过, 避免切页/换主题时无意义重建几何体造成闪频
+      if (oldV === newV) continue;
       this.params[k] = newV;
+      changed = true;
 
       if (k === 'particleCount') needsRebuildGeo = true;
       else if (k === 'shape' || k === 'blendMode') needsRebuildMat = true;
       else if (k === 'wave' || k === 'spiral' || k === 'burst' || k === 'grid') { needsRebuildGeo = true; needsRebuildMat = true; }
-      else if (k === 'particleSize' || k === 'color' || k === 'color2' || k === 'colorBlend') needsRebuildGeo = true;
+      else if (k === 'color' || k === 'color2' || k === 'colorBlend') needsColors = true;
+      else if (k === 'particleSize' || k === 'emissionForce') needsSizes = true;
     }
+
+    if (!changed) return;
 
     if (needsRebuildGeo) {
       this._buildGeometry();
-      if (this.points) {
-        this.points.geometry = this.geometry;
-      }
-    } else if (needsUpdateAttr) {
-      if (this._positionsAttr) this._positionsAttr.needsUpdate = true;
+      if (this.points) this.points.geometry = this.geometry;
+    } else {
+      if (needsColors) this._updateColors();
+      if (needsSizes) this._updateSizes();
     }
     if (needsRebuildMat) {
       this._buildMaterial();
       if (this.points) this.points.material = this.material;
     }
-    this._fitScale();
+    if (needsRebuildGeo) this._fitScale();
   };
 
   ParticleSystem.prototype.dispose = function () {

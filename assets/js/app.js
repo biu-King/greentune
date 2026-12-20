@@ -1814,6 +1814,12 @@
     clearImmIdle();
     var el = $('#immersive');
     if (!el || el.hidden) return;
+    // 手机/触屏设备常显控制栏, 避免触摸/暂停时控件忽隐忽现
+    var coarse = false;
+    try {
+      coarse = window.innerWidth <= 768 || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    } catch (e) {}
+    if (coarse) return;
     immIdleTimer = setTimeout(function () {
       immIdleTimer = 0;
       var im = $('#immersive');
@@ -1839,12 +1845,8 @@
     renderImmersive(P.currentTrack());
     if (window.GT && GT.Stage) { GT.Stage.setPlaying(P.ws.isPlaying()); GT.Stage.sync(); }
     if (P.ws.isPlaying()) { initViz(); startVizLoop(); }
-    // 强制切粒子预设到 wave (MutationObserver 可能漏触发)
-    var ps = window.__gtParticleSys;
-    var gp = (window.GT && GT.Particles) ? GT.Particles.getPreset('wave') : null;
-    if (ps && gp) {
-      try { ps.setParams(gp); } catch (e) {}
-    }
+    // 粒子切换交给 index.html 的 onViewChange (自定义配置优先); 这里不再强制覆盖 wave,
+    // 否则每次打开沉浸页都会重建几何体/覆盖用户 DIY 参数, 造成闪频
     showImmersiveUI();
   }
   function closeImmersive() {
@@ -1853,16 +1855,7 @@
     document.body.classList.remove('imm-idle');
     el.classList.remove('imm-enter');
     el.classList.add('imm-leave');
-    // 先切 wave (在 DOM hidden 变化前, 避免 MO 误切)
-    var ps2 = window.__gtParticleSys;
-    var ap = (window.GT && GT.Particles) ? GT.Particles.getPreset('wave') : null;
-    if (ps2 && ap) {
-      try { ps2.setParams(ap); } catch (e) {}
-      // 兜底: 动画结束后再切一次 (MO 可能误触发)
-      setTimeout(function () {
-        try { ps2.setParams(ap); } catch (e) {}
-      }, 500);
-    }
+    // 粒子恢复由 onViewChange 在 hidden 变化时处理 (自定义配置优先), 避免这里反复重建造成闪频
     setTimeout(function () {
       el.hidden = true;
       el.classList.remove('imm-leave');

@@ -395,17 +395,23 @@
     // 滑杆 & 色板 & 单选 —— 统一绑定: 实时预览 + 自动保存自定义配置
     var debounceTimer = null;
     var saveTimer = null;
+    var isMobilePanel = false;
+    try {
+      isMobilePanel = window.innerWidth <= 768 ||
+        !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    } catch (e) {}
     var scheduleUpdate = function () {
       if (presetSel && presetSel.value !== 'custom') presetSel.value = 'custom';
       if (debounceTimer) clearTimeout(debounceTimer);
+      // 手机端放慢重建频率, 避免拖动滑杆时频繁重建几何体造成卡顿/闪频
       debounceTimer = setTimeout(function () {
         system.setParams(collectParamsFromUI(panel, system.params));
         if (saveTimer) clearTimeout(saveTimer);
         saveTimer = setTimeout(function () {
           saveTimer = null;
           markCustom(snapshot());
-        }, 220);
-      }, 16); // 限帧 60fps
+        }, isMobilePanel ? 320 : 220);
+      }, isMobilePanel ? 80 : 16);
     };
 
     panel.querySelectorAll('input[type="range"], input[type="color"]').forEach(function (input) {
@@ -429,8 +435,16 @@
       input.addEventListener('input', function () {
         var v = parseFloat(input.value);
         updateValLabel(panel, key, input.value);
+        // 手机端拖动「粒子数量」滑杆时先不重建几何体, 松手(change)后再应用一次, 避免连续重建闪频
+        if (isMobilePanel && key === 'particleCount') return;
         scheduleUpdate();
       });
+      if (isMobilePanel && key === 'particleCount') {
+        input.addEventListener('change', function () {
+          updateValLabel(panel, key, input.value);
+          scheduleUpdate();
+        });
+      }
     });
 
     // 混合模式

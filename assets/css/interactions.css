@@ -172,3 +172,6 @@ html[data-lyric-size="xlarge"] .immersive__lyrics .lyric__line { font-size: clam
 html[data-lyric-size="large"] .lyric__line { font-size: clamp(23px, 6.2vw, 34px) !important; }
 html[data-lyric-size="xlarge"] .lyric__line { font-size: clamp(26px, 7vw, 38px) !important; }
 html[data-lyric-trans="off"] .ltr { display: none !important; }
+@media (max-width: 768px) {
+  .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+}
