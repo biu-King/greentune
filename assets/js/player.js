@@ -149,6 +149,38 @@
     _urlCache: Object.create(null),
     // 预取队列: 已经在后台 fetch 的 src
     _prefetchInFlight: Object.create(null),
+    _warmAudio: null,
+    _warmUrl: '',
+    // 音源健康负缓存: 失败过的源 5 分钟内排到后面, 避免每次点歌都先撞坏源
+    _badSrc: Object.create(null),
+    _markBad: function (src) {
+      if (!src) return;
+      this._badSrc[src] = Date.now();
+      // 顺手清理过期项 (Object.create(null) 没有 hasOwnProperty, 用 Object.prototype 调用)
+      var now = Date.now(), k;
+      for (k in this._badSrc) {
+        if (Object.prototype.hasOwnProperty.call(this._badSrc, k) && now - this._badSrc[k] > 300000) delete this._badSrc[k];
+      }
+    },
+    _isBad: function (src) {
+      return !!(src && this._badSrc[src] && (Date.now() - this._badSrc[src] < 300000));
+    },
+
+    /** 预热下一首音频 (new Audio preload=auto), 让切歌时浏览器缓存命中、秒开 */
+    _warm: function (url) {
+      if (!url || url.indexOf('blob:') === 0) return;
+      if (this._warmUrl === url) return;
+      this._warmUrl = url;
+      try {
+        if (this._warmAudio) { try { this._warmAudio.src = ''; } catch (e) {} }
+        var a = new Audio();
+        a.preload = 'auto';
+        a.muted = true;
+        a.src = url;
+        try { a.load(); } catch (e) {}
+        this._warmAudio = a;
+      } catch (e) {}
+    },
 
     /** 预取一首 src: 后台 fetch → blob URL, 下次加载时秒开 */
     prefetch: function (src) {
@@ -195,15 +227,19 @@
 
       var isGDStudio = src.indexOf('music-api.gdstudio.xyz') >= 0;
       var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      var timer = controller ? setTimeout(function () { controller.abort(); }, 14000) : null;
+      // 解析超时 14s → 4.5s: 单个源卡住时更快切到备用源, 提升点歌/切歌响应
+      var timer = controller ? setTimeout(function () { controller.abort(); }, 4500) : null;
+      function dropBody(r) { try { if (r && r.body && r.body.cancel) r.body.cancel(); } catch (e) {} }
       return fetch(src, { credentials: 'omit', signal: controller ? controller.signal : undefined }).then(function (r) {
         if (timer) clearTimeout(timer);
         if (switchToken !== undefined && switchToken !== self._switchToken) {
+          dropBody(r);
           throw new Error('switched-away');
         }
-        if (!r.ok) throw new Error('HTTP ' + r.status);
+        if (!r.ok) { dropBody(r); throw new Error('HTTP ' + r.status); }
         // 302 重定向 (Meting 等): fetch 已跟随, r.url 是最终 URL (mp3)
         if (r.url && /mp3|m4a|flac|wav|aac/i.test(r.url)) {
+          dropBody(r);
           self._urlCache[src] = r.url;
           return r.url;
         }
@@ -218,17 +254,20 @@
             throw new Error('GDStudio no url field');
           });
         }
-        // 音频代理 (audio/*) 直接用原始 URL
+        // 音频代理 (audio/*) 直接用原始 URL; 立即取消响应体, 避免后台把整首歌偷偷下载一遍
         var ct = r.headers.get('content-type') || '';
         if (ct.indexOf('audio') >= 0) {
+          dropBody(r);
           self._urlCache[src] = src;
           return src;
         }
         var loc = r.headers.get('location');
         if (loc && /mp3|m4a/i.test(loc)) {
+          dropBody(r);
           self._urlCache[src] = loc;
           return loc;
         }
+        dropBody(r);
         throw new Error('unexpected response');
       }).catch(function (err) {
         if (timer) clearTimeout(timer);
@@ -244,21 +283,28 @@
       if (rawSrc.indexOf('blob:') === 0) return Promise.resolve(rawSrc);
       var sources = rawSrc.split('|').map(function (s) { return s.trim(); }).filter(Boolean);
       if (!sources.length) return Promise.reject(new Error('no sources'));
-      function trySource(idx) {
-        if (switchToken !== undefined && switchToken !== self._switchToken) {
-          return Promise.reject(new Error('switched-away'));
-        }
-        if (idx >= sources.length) return Promise.reject(new Error('all sources failed'));
-        return self._resolveCandidate(sources[idx], switchToken).then(function (u) {
-          self._urlCache[rawSrc] = u;
-          return u;
-        }).catch(function (err) {
-          if (switchToken !== undefined && switchToken !== self._switchToken) throw err;
-          console.warn('[P] source fail (' + (idx + 1) + '/' + sources.length + '): ' + err.message);
-          return trySource(idx + 1);
+      // 多源并行竞速: 哪个源先解析成功就用哪个 (原串行最坏要等 N×4.5s)
+      return new Promise(function (resolve, reject) {
+        var pending = sources.length, settled = false;
+        sources.forEach(function (one, idx) {
+          self._resolveCandidate(one, switchToken).then(function (u) {
+            if (settled) return;
+            if (switchToken !== undefined && switchToken !== self._switchToken) {
+              settled = true; reject(new Error('switched-away')); return;
+            }
+            settled = true;
+            self._urlCache[rawSrc] = u;
+            resolve(u);
+          }).catch(function (err) {
+            if (settled) return;
+            pending--;
+            if (switchToken !== undefined && switchToken !== self._switchToken) {
+              settled = true; reject(err); return;
+            }
+            if (pending <= 0) { settled = true; reject(new Error('all sources failed')); }
+          });
         });
-      }
-      return trySource(0);
+      });
     },
 
     load: function (index, autoplay) {
@@ -294,6 +340,10 @@
       }
 
       var sources = rawSrc.split('|').map(function (s) { return s.trim(); }).filter(Boolean);
+      // 健康负缓存: 最近失败过的源排到最后 (保持其余原始优先级)
+      sources = sources.map(function (s, i) { return { s: s, bad: self._isBad(s) ? 1 : 0, i: i }; })
+        .sort(function (a, b) { return (a.bad - b.bad) || (a.i - b.i); })
+        .map(function (o) { return o.s; });
       var expectedList = sources.map(function () { return track.duration || 0; });
       this._sources = sources;
       var tried = 0;
@@ -388,12 +438,14 @@
                 && self._isClip(actual, expected)) {
               console.warn('[P] clip detected (' + actual.toFixed(1) + 's), trying next full source');
               try { self.ws.pause(); } catch (e) {}
+              self._markBad(src);
               tryNext('clip');
               return;
             }
             if (actual > 0) self.fullDuration = actual;
             else if (!self.fullDuration) self.fullDuration = expected;
             self._suppressErrorUntil = Date.now() + 1500;
+            delete self._badSrc[src];
             self.emit('ready', self.displayDuration());
             self._isSwitching = false;
             didPlay = true;
@@ -409,6 +461,7 @@
           self.ws.once('error', function (err) {
             if (self._switchToken !== expectedToken || readyHandled) return;
             readyHandled = true;
+            self._markBad(src);
             tryNext('error');
           });
           self.ws.load(useSrc);
@@ -419,21 +472,23 @@
             try { actual = self.ws.getDuration() || 0; } catch (e) {}
             if (actual > 0) { handleReady(); return; }
             readyHandled = true;
+            self._markBad(src);
             tryNext('timeout');
-          }, 14000);
+          }, 8000);
         }).catch(function (err) {
           if (self._switchToken !== expectedToken) return;
-          console.warn('[P] source resolve fail: ' + (err && err.message));
+          self._markBad(src);
+          console.debug('[P] source resolve fail: ' + (err && err.message));
           tryNext('error');
         });
       }
       tryNext();
 
-      // === 预取前后一首 (后台解析, 不用 token) ===
+      // === 预取前后一首 (后台解析, 不用 token); 下一首解析后预热音频, 切歌秒开 ===
       var nextIdx = index + 1;
       if (nextIdx < this.queue.length) {
         var nt = GT.getTrack(this.queue[nextIdx]);
-        if (nt && nt.src) this._resolveSrc(nt.src).catch(function () {});
+        if (nt && nt.src) this._resolveSrc(nt.src).then(function (u) { self._warm(u); }).catch(function () {});
       }
       if (index - 1 >= 0) {
         var pt = GT.getTrack(this.queue[index - 1]);
@@ -465,13 +520,39 @@
       } catch (e) { /* ws 可能未 ready */ }
     },
 
+    /** 音量渐入渐出 (不改变用户音量设置, 只临时作用于 ws) */
+    _fadeRaf: 0,
+    _fadeVol: function (from, to, ms, done) {
+      var self = this;
+      if (this._fadeRaf) { cancelAnimationFrame(this._fadeRaf); this._fadeRaf = 0; }
+      var t0 = performance.now();
+      function step() {
+        var k = Math.min(1, (performance.now() - t0) / Math.max(1, ms));
+        var v = from + (to - from) * k;
+        try { self.ws.setVolume(Math.max(0, Math.min(1, v))); } catch (e) {}
+        if (k < 1) self._fadeRaf = requestAnimationFrame(step);
+        else { self._fadeRaf = 0; if (done) done(); }
+      }
+      step();
+    },
     play: function () {
+      var target = this.muted ? 0 : this.volume;
+      if (this._fadeRaf) { cancelAnimationFrame(this._fadeRaf); this._fadeRaf = 0; }
+      try { this.ws.setVolume(0); } catch (e) {}
       var p = this.ws.play();
       if (p && p.catch) p.catch(function () { /* 自动播放被拦截时忽略 */ });
+      this._fadeVol(0, target, 260);
     },
-    pause: function () { this.ws.pause(); },
+    pause: function () {
+      var self = this, cur = this.volume;
+      try { if (this.ws.getVolume) cur = this.ws.getVolume(); } catch (e) {}
+      this._fadeVol(cur, 0, 140, function () {
+        try { self.ws.pause(); } catch (e) {}
+        try { self.ws.setVolume(self.muted ? 0 : self.volume); } catch (e) {}
+      });
+    },
     toggle: function () {
-      if (this.ws.isPlaying()) this.ws.pause();
+      if (this.ws.isPlaying()) this.pause();
       else this.play();
     },
 
@@ -522,6 +603,7 @@
     },
 
     setVolume: function (v) {
+      if (this._fadeRaf) { cancelAnimationFrame(this._fadeRaf); this._fadeRaf = 0; }
       this.volume = Math.max(0, Math.min(1, v));
       this.muted = false;
       this.ws.setVolume(this.volume);

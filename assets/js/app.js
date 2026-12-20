@@ -1265,6 +1265,7 @@
     if (!track) {
       title.textContent = '未在播放';
       artist.textContent = '选择一首歌曲开始';
+      try { document.title = '绿音音乐 GreenTune — 发现好音乐，听见每一句歌词'; } catch (e) {}
       cover.classList.remove('has-img');
       $('#nowCoverImg').remove();
       $('#lyricTitle').textContent = '';
@@ -1287,8 +1288,26 @@
     // 迷你悬浮唱片封面同步 (APlayer mini 概念)
     var orbCover = $('#playerMiniCover');
     if (orbCover) orbCover.src = track.art || '';
+    // 播放器氛围光晕跟随当前封面
+    var ambEl = $('#playerAmbient');
+    if (ambEl) {
+      if (track.art) {
+        ambEl.style.backgroundImage = 'url("' + track.art + '")';
+        ambEl.classList.add('is-on');
+      } else {
+        ambEl.classList.remove('is-on');
+      }
+    }
     title.textContent = track.title;
     artist.textContent = track.artist + (track.album ? ' · ' + track.album : '');
+    // 标签页标题跟随当前歌曲
+    try { document.title = (track.title || '') + (track.artist ? ' - ' + track.artist : '') + ' · 绿音音乐 GreenTune'; } catch (e) {}
+    // 预加载下一首封面, 切歌时封面秒出
+    try {
+      var _nq = P.queue && P.queue[P.index + 1];
+      var _nt = _nq ? GT.getTrack(_nq) : null;
+      if (_nt && _nt.art) { var _pre = new Image(); _pre.decoding = 'async'; _pre.src = _nt.art; }
+    } catch (e) {}
     $('#likeBtn').classList.toggle('is-liked', P.isLiked(track.id));
     $('#lyricTitle').textContent = track.title;
     $('#lyricArtist').textContent = track.artist;
@@ -1390,7 +1409,7 @@
       li.className = 'drow';
       li.setAttribute('data-id', id);
       li.innerHTML =
-        '<div class="cover drow__cover">' + (t.art ? '<img class="cover__img" src="' + t.art + '" alt="">' : '') + '</div>' +
+        '<div class="cover drow__cover">' + (t.art ? '<img class="cover__img" src="' + t.art + '" loading="lazy" decoding="async" alt="">' : '') + '</div>' +
         '<div class="drow__meta"><p class="drow__name"></p><p class="drow__artist"></p></div>' +
         '<span class="drow__dur">' + fmtTime(t.duration) + '</span>' +
         '<button class="drow__del" aria-label="移除">' + icon('x') + '</button>';
@@ -1411,6 +1430,12 @@
     $('#drawer').classList.add('is-open');
     $('#drawer').setAttribute('aria-hidden', 'false');
     $('#scrim').hidden = false;
+    // 自动把当前播放行滚到列表中间
+    var ul = $('#drawerList');
+    var cur = ul ? ul.querySelector('.drow.is-playing') : null;
+    if (ul && cur) {
+      ul.scrollTop = Math.max(0, cur.offsetTop - ul.clientHeight / 2 + cur.clientHeight / 2);
+    }
   }
   function closeDrawer() {
     $('#drawer').classList.remove('is-open');
@@ -1477,17 +1502,39 @@
   function updateMediaSession(track) {
     if (!('mediaSession' in navigator) || !track) return;
     try {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: track.title,
-        artist: track.artist,
-        album: track.album || '',
-        artwork: track.artLarge ? [{ src: track.artLarge, sizes: '600x600', type: 'image/jpeg' }] : []
-      });
+      var art = track.artLarge || track.art || '';
+      if (window.MediaMetadata) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: track.title || '',
+          artist: track.artist || '',
+          album: track.album || '绿音音乐',
+          artwork: art ? [{ src: art, sizes: '600x600', type: 'image/jpeg' }] : []
+        });
+      }
       navigator.mediaSession.setActionHandler('play', function () { P.play(); });
       navigator.mediaSession.setActionHandler('pause', function () { P.pause(); });
       navigator.mediaSession.setActionHandler('previoustrack', function () { P.prev(); });
       navigator.mediaSession.setActionHandler('nexttrack', function () { P.next(true); });
+      navigator.mediaSession.setActionHandler('seekbackward', function () { if (P.seekBy) P.seekBy(-10); });
+      navigator.mediaSession.setActionHandler('seekforward', function () { if (P.seekBy) P.seekBy(10); });
     } catch (e) { /* 忽略 */ }
+  }
+
+  var _msPosAt = 0;
+  function updateMediaPosition(cur, dur) {
+    if (!('mediaSession' in navigator) || !navigator.mediaSession.setPositionState) return;
+    var now = Date.now();
+    if (now - _msPosAt < 1000) return;
+    _msPosAt = now;
+    try {
+      if (dur > 0 && isFinite(dur)) {
+        navigator.mediaSession.setPositionState({
+          duration: dur,
+          position: Math.max(0, Math.min(dur, cur || 0)),
+          playbackRate: P.rate || 1
+        });
+      }
+    } catch (e) {}
   }
 
   /* ============ 轻提示 ============ */
@@ -1548,8 +1595,31 @@
   // 播放时 rAF 采样：低频(bass) + 节拍脉冲(beat) + 全频(energy) → window.__gtAudioEnergy；
   // 暂停 / 页面隐藏立即停循环，零开销。无分析器（跨域音频）时降级为合成心跳节拍。
 
-  var viz = { ac: null, analyser: null, data: null, raf: 0, failed: false };
+  var viz = { ac: null, analyser: null, data: null, raf: 0, failed: false, eq: null, eqPreset: 'off' };
   var audioFx = { raf: 0, energy: 0, bass: 0, beat: 0, bassAvg: 0, playing: false, lastBeat: 0 };
+
+  /* ============ 音效均衡器 (WebAudio BiquadFilter 三段) ============ */
+  var EQ_PRESETS = {
+    off: [0, 0, 0],
+    pop: [3, 1.5, 2.5],
+    rock: [4.5, -1, 3.5],
+    bass: [7, 0.5, 1],
+    vocal: [-1.5, 3.5, 2],
+    live: [2, 0.5, 4.5]
+  };
+  var EQ_LABELS = { off: '音效', pop: '流行', rock: '摇滚', bass: '低音', vocal: '人声', live: '现场' };
+  var EQ_ORDER = ['off', 'pop', 'rock', 'bass', 'vocal', 'live'];
+  function applyEq(name) {
+    var g = EQ_PRESETS[name] || EQ_PRESETS.off;
+    viz.eqPreset = name;
+    if (viz.eq) {
+      try {
+        viz.eq.bass.gain.value = g[0];
+        viz.eq.mid.gain.value = g[1];
+        viz.eq.treble.gain.value = g[2];
+      } catch (e) {}
+    }
+  }
 
   function ensureAudioEngine() {
     if (viz.analyser) return viz;
@@ -1575,11 +1645,16 @@
       var an = ctx.createAnalyser();
       an.fftSize = 256;
       an.smoothingTimeConstant = 0.8;
-      src.connect(an);
-      an.connect(ctx.destination);
+      // 三段均衡: 低音 lowshelf → 中频 peaking → 高音 highshelf → 分析器 → 输出
+      var eqBass = ctx.createBiquadFilter(); eqBass.type = 'lowshelf'; eqBass.frequency.value = 120;
+      var eqMid = ctx.createBiquadFilter(); eqMid.type = 'peaking'; eqMid.frequency.value = 1000; eqMid.Q.value = 0.9;
+      var eqTreble = ctx.createBiquadFilter(); eqTreble.type = 'highshelf'; eqTreble.frequency.value = 3200;
+      src.connect(eqBass); eqBass.connect(eqMid); eqMid.connect(eqTreble); eqTreble.connect(an); an.connect(ctx.destination);
       viz.ac = ctx;
       viz.analyser = an;
       viz.data = new Uint8Array(an.frequencyBinCount);
+      viz.eq = { bass: eqBass, mid: eqMid, treble: eqTreble };
+      applyEq(viz.eqPreset || 'off');
       window.__gtAudioEngine = viz;
       return viz;
     } catch (e) { viz.failed = true; return null; }
@@ -1649,7 +1724,9 @@
     energy: function () { return audioFx; },
     resume: function () {
       if (viz.ac && viz.ac.state === 'suspended') viz.ac.resume().catch(function () {});
-    }
+    },
+    setEq: function (name) { applyEq(name); try { ensureAudioEngine(); applyEq(name); } catch (e) {} },
+    eq: function () { return viz.eqPreset || 'off'; }
   };
 
   var vizColorCache = { t: 0, v: '#4f9dff' };
@@ -1724,6 +1801,25 @@
 
   /* ============ 沉浸式播放器（QQ音乐风格：入场/退场动画 + 封面缩放） ============ */
 
+  /* 沉浸页自动隐藏控制 UI: 3.5s 无操作淡出, 移动鼠标/触摸/按键恢复 */
+  var immIdleTimer = 0;
+  function clearImmIdle() {
+    if (immIdleTimer) { clearTimeout(immIdleTimer); immIdleTimer = 0; }
+  }
+  function showImmersiveUI() {
+    document.body.classList.remove('imm-idle');
+    clearImmIdle();
+    var el = $('#immersive');
+    if (!el || el.hidden) return;
+    immIdleTimer = setTimeout(function () {
+      immIdleTimer = 0;
+      var im = $('#immersive');
+      if (!im || im.hidden) return;
+      if (document.body.classList.contains('is-paused')) return; // 暂停时保留控件
+      document.body.classList.add('imm-idle');
+    }, 3500);
+  }
+
   function openImmersive() {
     var el = $('#immersive');
     // 清掉旧动画类，强制 reflow
@@ -1740,29 +1836,28 @@
     renderImmersive(P.currentTrack());
     if (window.GT && GT.Stage) { GT.Stage.setPlaying(P.ws.isPlaying()); GT.Stage.sync(); }
     if (P.ws.isPlaying()) { initViz(); startVizLoop(); }
-    // 强制切粒子预设到 galaxy (MutationObserver 可能漏触发)
+    // 强制切粒子预设到 wave (MutationObserver 可能漏触发)
     var ps = window.__gtParticleSys;
     var gp = (window.GT && GT.Particles) ? GT.Particles.getPreset('wave') : null;
-    console.log('[openImmersive] __gtParticleSys=', !!ps, 'wave preset=', gp && gp.shape);
     if (ps && gp) {
-      try {
-        ps.setParams(gp);
-        console.log('[openImmersive] after setParams, params.wave=', ps.params.wave);
-      } catch (e) { console.error('[openImmersive] setParams err:', e); }
+      try { ps.setParams(gp); } catch (e) {}
     }
+    showImmersiveUI();
   }
   function closeImmersive() {
     var el = $('#immersive');
+    clearImmIdle();
+    document.body.classList.remove('imm-idle');
     el.classList.remove('imm-enter');
     el.classList.add('imm-leave');
-    // 先切 aurora (在 DOM hidden 变化前, 避免 MO 误切到 heart-rain)
+    // 先切 wave (在 DOM hidden 变化前, 避免 MO 误切)
     var ps2 = window.__gtParticleSys;
     var ap = (window.GT && GT.Particles) ? GT.Particles.getPreset('wave') : null;
     if (ps2 && ap) {
-      try { ps2.setParams(ap); console.log('[closeImmersive] set aurora immediately'); } catch (e) {}
+      try { ps2.setParams(ap); } catch (e) {}
       // 兜底: 动画结束后再切一次 (MO 可能误触发)
       setTimeout(function () {
-        try { ps2.setParams(ap); console.log('[closeImmersive] set aurora fallback'); } catch (e) {}
+        try { ps2.setParams(ap); } catch (e) {}
       }, 500);
     }
     setTimeout(function () {
@@ -1784,7 +1879,11 @@
     $('#immMeta').innerHTML = tags.map(function (x) {
       return '<span class="imm-tag">' + escapeHTML(String(x)) + '</span>';
     }).join('');
-    if (track.art) $('#immCoverImg').src = track.artLarge || track.art;
+    if (track.art) {
+      var immImg = $('#immCoverImg');
+      immImg.onerror = function () { this.onerror = null; try { this.src = coverFor(track.id, track.title); } catch (e) {} };
+      immImg.src = track.artLarge || track.art;
+    }
     $('#immBg').style.backgroundImage = track.art ? 'url(' + (track.artLarge || track.art) + ')' : '';
     $('#immLike').classList.toggle('is-liked', P.isLiked(track.id));
   }
@@ -3726,10 +3825,58 @@
     forest: { name: '森绿', theme: 'dark', pcolors: ['#94e3c1', '#93e3e6'] },
     amber: { name: '暗金', theme: 'dark', pcolors: ['#ffd29a', '#ffb7a1'] },
     mono: { name: '极简黑', theme: 'dark', pcolors: ['#c9d3e8', '#eef2ff'] },
-    light: { name: '极简白', theme: 'light', pcolors: ['#5b8def', '#7cc7f5'] }
+    light: { name: '极简白', theme: 'light', pcolors: ['#5b8def', '#7cc7f5'] },
+    peach: { name: '蜜桃', theme: 'dark', pcolors: ['#ffb8a0', '#ffd8b8'] },
+    mist: { name: '雾霾蓝', theme: 'dark', pcolors: ['#a8c8e0', '#c8dff0'] },
+    mint: { name: '薄荷', theme: 'dark', pcolors: ['#9fe8d0', '#b8f0e6'] },
+    rose: { name: '玫瑰金', theme: 'dark', pcolors: ['#f0b0c4', '#f8d0dc'] }
   };
 
+  /* 颜色工具: 自定义主题色 */
+  function _hex2rgb(h) {
+    h = String(h || '').replace('#', '');
+    if (h.length === 3) h = h.split('').map(function (c) { return c + c; }).join('');
+    var n = parseInt(h, 16);
+    if (isNaN(n)) return { r: 127, g: 166, b: 255 };
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+  function _rgb2hex(r, g, b) {
+    function p(v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); }
+    return '#' + p(r) + p(g) + p(b);
+  }
+  function _mixHex(hex, target, t) {
+    var c = _hex2rgb(hex), o = _hex2rgb(target);
+    return _rgb2hex(c.r + (o.r - c.r) * t, c.g + (o.g - c.g) * t, c.b + (o.b - c.b) * t);
+  }
+  function _rgba(hex, a) {
+    var c = _hex2rgb(hex);
+    return 'rgba(' + c.r + ',' + c.g + ',' + c.b + ',' + a + ')';
+  }
+  function applyCustomAccent(hex, silent) {
+    if (!/^#[0-9a-f]{6}$/i.test(String(hex || ''))) hex = '#7fa6ff';
+    var rs = document.documentElement.style;
+    var main = hex, deep = _mixHex(hex, '#000000', 0.18), lite = _mixHex(hex, '#ffffff', 0.25);
+    rs.setProperty('--green', main, 'important');
+    rs.setProperty('--green-2', deep, 'important');
+    rs.setProperty('--green-soft', _rgba(hex, 0.16), 'important');
+    rs.setProperty('--accent', lite, 'important');
+    rs.setProperty('--accent-2', _mixHex(hex, '#ffffff', 0.4), 'important');
+    rs.setProperty('--pc-a', main);
+    rs.setProperty('--pc-b', lite);
+    rs.setProperty('--pc-c', _mixHex(hex, '#ffffff', 0.45));
+    document.documentElement.setAttribute('data-skin', 'custom');
+    store.set('skin', 'custom');
+    store.set('customAccent', hex);
+    $$('.skin-card').forEach(function (c) { c.classList.remove('is-active'); });
+    var pc = [_mixHex(hex, '#ffffff', 0.2), _mixHex(hex, '#ffffff', 0.38)];
+    window.__gtSkinParticleColors = pc;
+    var sys = window.__gtParticleSys;
+    if (sys && sys.setParams) { try { sys.setParams({ color: pc[0], color2: pc[1] }); } catch (e) {} }
+    if (!silent) toast('已应用自定义主题色');
+  }
+
   function setSkin(k, silent) {
+    if (k === 'custom') { applyCustomAccent(store.get('customAccent', '#7fa6ff'), silent); return; }
     if (!SKINS[k]) k = 'aurora';
     var skin = SKINS[k];
     document.documentElement.setAttribute('data-skin', k);
@@ -3978,8 +4125,17 @@
         }
       }
       if (window.GT && GT.Stage) GT.Stage.setPlaying(playing);
+      try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = playing ? 'playing' : 'paused'; } catch (e) {}
+      if (playing) {
+        var immEl = $('#immersive');
+        if (immEl && !immEl.hidden) showImmersiveUI();
+      } else {
+        clearImmIdle();
+        document.body.classList.remove('imm-idle');
+      }
     });
     P.on('time', function (cur, dur) {
+      updateMediaPosition(cur, dur);
       var pct = Math.round(dur ? (cur / dur) * 100 : 0);
       $('#curTime').textContent = fmtTime(cur);
       $('#durTime').textContent = fmtTime(dur);
@@ -4101,6 +4257,133 @@
       P.setRate(next);
       $('#rateBtn').textContent = next === 1 ? '倍速' : next + 'x';
     });
+
+    // 音效均衡器 (关闭/流行/摇滚/低音/人声/现场)
+    var eqBtn = $('#eqBtn');
+    var savedEq = store.get('eq', 'off');
+    if (!EQ_LABELS[savedEq]) savedEq = 'off';
+    applyEq(savedEq);
+    if (eqBtn) {
+      eqBtn.textContent = EQ_LABELS[savedEq];
+      eqBtn.classList.toggle('is-active', savedEq !== 'off');
+      eqBtn.addEventListener('click', function () {
+        var cur = viz.eqPreset || 'off';
+        var next = EQ_ORDER[(EQ_ORDER.indexOf(cur) + 1) % EQ_ORDER.length];
+        applyEq(next);
+        try { ensureAudioEngine(); } catch (e) {}
+        store.set('eq', next);
+        eqBtn.textContent = EQ_LABELS[next];
+        eqBtn.classList.toggle('is-active', next !== 'off');
+        toast(next === 'off' ? '音效已关闭' : '音效已切换：' + EQ_LABELS[next]);
+      });
+    }
+
+    // 睡眠定时 (15 / 30 / 60 分钟, 到期渐弱后暂停)
+    var sleep = { mins: 0, timer: 0, ticker: 0, endAt: 0 };
+    function clearSleepTimer() {
+      if (sleep.timer) clearTimeout(sleep.timer);
+      if (sleep.ticker) clearInterval(sleep.ticker);
+      sleep.timer = 0; sleep.ticker = 0; sleep.endAt = 0; sleep.mins = 0;
+      var tb = $('#timerBtn');
+      if (tb) { tb.classList.remove('is-active'); tb.title = '睡眠定时'; }
+    }
+    function startSleepTimer(min) {
+      clearSleepTimer();
+      if (!min) { toast('已关闭睡眠定时'); return; }
+      sleep.mins = min;
+      sleep.endAt = Date.now() + min * 60000;
+      var tb = $('#timerBtn');
+      if (tb) { tb.classList.add('is-active'); tb.title = '睡眠定时：' + min + ' 分钟后暂停'; }
+      toast('已开启睡眠定时：' + min + ' 分钟后暂停播放');
+      sleep.ticker = setInterval(function () {
+        var left = Math.max(0, sleep.endAt - Date.now());
+        var mm = Math.floor(left / 60000), ss = Math.floor((left % 60000) / 1000);
+        if (tb) tb.title = '睡眠定时：剩余 ' + mm + ':' + (ss < 10 ? '0' : '') + ss;
+      }, 1000);
+      sleep.timer = setTimeout(function () {
+        var orig = P.volume || 0.8, steps = 20, i = 0;
+        var fade = setInterval(function () {
+          i++;
+          try { P.setVolume(Math.max(0, orig * (1 - i / steps))); } catch (e) {}
+          if (i >= steps) {
+            clearInterval(fade);
+            try { P.pause(); } catch (e) {}
+            try { P.setVolume(orig); } catch (e2) {}
+            clearSleepTimer();
+            toast('睡眠定时结束，已暂停播放');
+          }
+        }, 200);
+      }, min * 60000);
+    }
+    var timerBtn = $('#timerBtn');
+    if (timerBtn) timerBtn.addEventListener('click', function () {
+      var seq = { 0: 15, 15: 30, 30: 60, 60: 0 };
+      var nextMin = seq[sleep.mins] != null ? seq[sleep.mins] : 15;
+      startSleepTimer(nextMin);
+    });
+
+    // 键盘快捷键: 空格播放/暂停 · ←→ 快退/快进 5s · ↑↓ 音量 · L 喜欢 · M 静音
+    document.addEventListener('keydown', function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var t = e.target;
+      var tag = t && t.tagName ? t.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || (t && t.isContentEditable)) return;
+      if (e.code === 'Space') {
+        // 捕获阶段拦截: 避免焦点在按钮上时 Space 同时触发原生 click 造成双切换
+        e.preventDefault();
+        e.stopPropagation();
+        if (t && t.blur && (tag === 'button' || tag === 'a')) t.blur();
+        P.toggle();
+      }
+      else if (e.code === 'ArrowRight') { e.preventDefault(); if (P.seekBy) P.seekBy(5); }
+      else if (e.code === 'ArrowLeft') { e.preventDefault(); if (P.seekBy) P.seekBy(-5); }
+      else if (e.code === 'ArrowUp') { e.preventDefault(); P.setVolume(Math.min(1, (P.volume || 0.8) + 0.05)); }
+      else if (e.code === 'ArrowDown') { e.preventDefault(); P.setVolume(Math.max(0, (P.volume || 0.8) - 0.05)); }
+      else if (e.code === 'KeyL') { var curT = P.currentTrack(); if (curT) P.toggleLike(curT.id); }
+      else if (e.code === 'KeyM') { if (P.toggleMute) P.toggleMute(); }
+    }, true);
+
+    // 播放器触摸左右滑动切歌
+    var playerSwipeEl = $('#player');
+    if (playerSwipeEl) {
+      var swX = 0, swY = 0, swT = 0;
+      playerSwipeEl.addEventListener('touchstart', function (e) {
+        if (!e.touches || !e.touches[0]) return;
+        swX = e.touches[0].clientX; swY = e.touches[0].clientY; swT = Date.now();
+      }, { passive: true });
+      playerSwipeEl.addEventListener('touchend', function (e) {
+        if (!e.changedTouches || !e.changedTouches[0]) return;
+        var dx = e.changedTouches[0].clientX - swX;
+        var dy = e.changedTouches[0].clientY - swY;
+        if (Date.now() - swT > 650) return;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          if (dx < 0) P.next(true); else P.prev();
+        }
+      }, { passive: true });
+    }
+
+    // 进度条悬停时间气泡 (主播放器 + 沉浸页)
+    var seekTipEl = document.createElement('div');
+    seekTipEl.className = 'seek-tip';
+    seekTipEl.hidden = true;
+    document.body.appendChild(seekTipEl);
+    function bindSeekTip(el) {
+      if (!el) return;
+      el.addEventListener('mousemove', function (e) {
+        var r = el.getBoundingClientRect();
+        if (!r.width) return;
+        var ratio = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+        var dur = P.displayDuration ? P.displayDuration() : 0;
+        if (!dur) return;
+        seekTipEl.textContent = fmtTime(ratio * dur);
+        seekTipEl.style.left = (r.left + ratio * r.width) + 'px';
+        seekTipEl.style.top = r.top + 'px';
+        seekTipEl.hidden = false;
+      });
+      el.addEventListener('mouseleave', function () { seekTipEl.hidden = true; });
+    }
+    bindSeekTip($('#seekTrack'));
+    bindSeekTip($('#immSeek'));
 
     bindSlider($('#seekTrack'), function (r) { P.seek(r); });
     bindSlider($('#volTrack'), function (r) {
@@ -4224,6 +4507,13 @@
     // 沉浸模式
     $('#expandBtn').addEventListener('click', openImmersive);
     $('#immClose').addEventListener('click', closeImmersive);
+    // 沉浸页任意移动/触摸/按键 → 恢复控制 UI
+    var immRoot = $('#immersive');
+    if (immRoot) {
+      ['pointermove', 'pointerdown', 'touchstart', 'keydown'].forEach(function (ev) {
+        immRoot.addEventListener(ev, showImmersiveUI, { passive: true });
+      });
+    }
     $('#immPlay').addEventListener('click', function () { P.toggle(); });
     $('#immPrev').addEventListener('click', function () { P.prev(); });
     $('#immNext').addEventListener('click', function () { P.next(true); });
@@ -4303,6 +4593,13 @@
         toast('已切换主题皮肤：' + (SKINS[k] ? SKINS[k].name : k));
       });
     });
+    // 自定义主题色
+    var customAccent = $('#customAccent');
+    if (customAccent) {
+      customAccent.value = store.get('customAccent', '#7fa6ff');
+      customAccent.addEventListener('input', function () { applyCustomAccent(this.value, true); });
+      customAccent.addEventListener('change', function () { applyCustomAccent(this.value); });
+    }
     // 背景粒子选择 (个人中心)
     var bgSel = $('#bgPresetSelect');
     if (bgSel) bgSel.addEventListener('change', function () {
@@ -4333,7 +4630,9 @@
     $('#setAutoNext').checked = P.autoNext;
     $('#qualityBtn').textContent = QUALITIES[state.qualityIdx].k;
     setAccent(store.get('accent', 'green'));
-    setSkin(store.get('skin', 'aurora'), true);
+    var savedSkin = store.get('skin', 'aurora');
+    if (savedSkin === 'custom') applyCustomAccent(store.get('customAccent', '#7fa6ff'), true);
+    else setSkin(savedSkin, true);
     setBgPreset(store.get('bgPreset', 'wave'), true);
     setPerfMode(store.get('perfMode', false), true);
     updateUserUI();

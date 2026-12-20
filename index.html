@@ -13,6 +13,18 @@
     if (s === 'light') t = 'light';
     document.documentElement.setAttribute('data-skin', s || 'aurora');
     document.documentElement.setAttribute('data-theme', t === 'light' ? 'light' : 'dark');
+    if (s === 'custom') {
+      var ca = localStorage.getItem('gt_customAccent');
+      ca = ca ? String(ca).replace(/^"|"$/g, '') : '';
+      if (/^#[0-9a-f]{6}$/i.test(ca)) {
+        var rs = document.documentElement.style;
+        rs.setProperty('--green', ca, 'important');
+        rs.setProperty('--green-2', ca, 'important');
+        rs.setProperty('--green-soft', ca + '29', 'important');
+        rs.setProperty('--accent', ca, 'important');
+        rs.setProperty('--accent-2', ca, 'important');
+      }
+    }
     var pm = localStorage.getItem('gt_perfMode');
     if (pm === 'true' || pm === '"true"') document.documentElement.setAttribute('data-perf', 'on');
   } catch (e) {}
@@ -22,6 +34,8 @@
 <!-- 加载速度优化：preconnect + preload 关键资源 -->
 <link rel="preconnect" href="https://images.unsplash.com" crossorigin>
 <link rel="dns-prefetch" href="https://images.unsplash.com">
+<link rel="preconnect" href="https://images.pexels.com" crossorigin>
+<link rel="dns-prefetch" href="https://images.pexels.com">
 <link rel="preconnect" href="https://music.163.com" crossorigin>
 <link rel="preconnect" href="https://p1.music.126.net" crossorigin>
 <link rel="preconnect" href="https://p2.music.126.net" crossorigin>
@@ -30,9 +44,9 @@
 <link rel="dns-prefetch" href="https://p1.music.126.net">
 <link rel="dns-prefetch" href="https://p2.music.126.net">
 <!-- preload 关键 CSS/JS → LCP 提速 -->
-<link rel="preload" as="style" href="assets/css/style.css?v=20261220m">
-<link rel="preload" as="style" href="assets/css/theme-light.css?v=20261220m">
-<link rel="preload" as="script" href="assets/js/fx.js?v=20261220m">
+<link rel="preload" as="style" href="assets/css/style.css?v=20261220q">
+<link rel="preload" as="style" href="assets/css/theme-light.css?v=20261220q">
+<link rel="preload" as="script" href="assets/js/fx.js?v=20261220q">
 <title>绿音音乐 GreenTune — 发现好音乐，听见每一句歌词</title>
 <meta name="description" content="绿音音乐 GreenTune — 全曲库无损在线音乐与沉浸式 3D 粒子歌词，支持自定义主题皮肤，逐句歌词与播放进度实时对齐。">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
@@ -42,18 +56,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="assets/css/style.css?v=20261220m">
-<link rel="stylesheet" href="assets/css/fx2.css?v=20261220m">
-<link rel="stylesheet" href="assets/css/theme-light.css?v=20261220m">
-<link rel="stylesheet" href="assets/css/stage.css?v=20261220m">
-<link rel="stylesheet" href="assets/css/ins-2026.css?v=20261220m">
-<link rel="stylesheet" href="assets/css/particle-panel.css?v=20261220m">
-<link rel="stylesheet" href="assets/css/v9.css?v=20261220m">
+<link rel="stylesheet" href="assets/css/style.css?v=20261220q">
+<link rel="stylesheet" href="assets/css/fx2.css?v=20261220q">
+<link rel="stylesheet" href="assets/css/theme-light.css?v=20261220q">
+<link rel="stylesheet" href="assets/css/stage.css?v=20261220q">
+<link rel="stylesheet" href="assets/css/ins-2026.css?v=20261220q">
+<link rel="stylesheet" href="assets/css/particle-panel.css?v=20261220q">
+<link rel="stylesheet" href="assets/css/v9.css?v=20261220q">
 <!-- 开源播放器皮肤: APlayer (MIT) 基础样式 + 本项目概念版悬浮舱适配层 -->
-<link rel="stylesheet" href="assets/vendor/aplayer/APlayer.min.css?v=20261220m">
-<link rel="stylesheet" href="assets/css/player-concept.css?v=20261220m">
+<link rel="stylesheet" href="assets/vendor/aplayer/APlayer.min.css?v=20261220q">
+<link rel="stylesheet" href="assets/css/player-concept.css?v=20261220q">
 <!-- 用户自定义主题皮肤层 (最后加载, 覆盖强调色/光晕/播放器配色) -->
-<link rel="stylesheet" href="assets/css/skins.css?v=20261220m">
+<link rel="stylesheet" href="assets/css/skins.css?v=20261220q">
+<link rel="stylesheet" href="assets/css/interactions.css?v=20261220q">
 </head>
 <body>
 <!-- DIY 粒子层容器（三个页面共用，默认 wave 波浪点阵 + 泛光） -->
@@ -227,7 +242,7 @@
       </button>
       <div class="banner__track" id="bannerTrack">
         <article class="slide is-active" data-slide="0">
-          <div class="slide__img" style="background-image:url('https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=2560&q=90&fm=jpg&fit=crop')"></div>
+          <div class="slide__img" style="background-image:url('https://images.pexels.com/photos/2681751/pexels-photo-2681751.jpeg?auto=compress&cs=tinysrgb&w=2560')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
@@ -244,7 +259,7 @@
           </div>
         </article>
         <article class="slide" data-slide="1">
-          <div class="slide__img" style="background-image:url('https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=2560&q=90&fm=jpg&fit=crop')"></div>
+          <div class="slide__img" style="background-image:url('https://images.pexels.com/photos/462118/pexels-photo-462118.jpeg?auto=compress&cs=tinysrgb&w=2560')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
@@ -261,7 +276,7 @@
           </div>
         </article>
         <article class="slide" data-slide="2">
-          <div class="slide__img" style="background-image:url('https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=2560&q=90&fm=jpg&fit=crop')"></div>
+          <div class="slide__img" style="background-image:url('https://images.pexels.com/photos/931177/pexels-photo-931177.jpeg?auto=compress&cs=tinysrgb&w=2560')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
@@ -389,6 +404,45 @@
             </div>
           </div>
         </article>
+        <article class="slide" data-slide="9">
+          <div class="slide__mosaic" aria-hidden="true">
+            <i style="background-image:url('https://images.pexels.com/photos/415829/pexels-photo-415829.jpeg?auto=compress&cs=tinysrgb&w=900')"></i>
+            <i style="background-image:url('https://images.pexels.com/photos/774909/pexels-photo-774909.jpeg?auto=compress&cs=tinysrgb&w=900')"></i>
+            <i style="background-image:url('https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&cs=tinysrgb&w=900')"></i>
+            <i style="background-image:url('https://images.pexels.com/photos/1130626/pexels-photo-1130626.jpeg?auto=compress&cs=tinysrgb&w=900')"></i>
+          </div>
+          <div class="slide__overlay"></div>
+          <div class="slide__particles"></div>
+          <div class="slide__body">
+            <span class="slide__tag">DAILY MOOD</span>
+            <h2 class="slide__title">氛围感日常<br/>甜酷写真集</h2>
+            <p class="slide__desc">四宫格 ins 写真 · 松弛感日常 · 把喜欢的瞬间收藏成歌</p>
+            <div class="slide__actions">
+              <button class="btn btn--neon" data-play-album="9">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                立即播放
+              </button>
+              <button class="btn btn--ghost">了解更多</button>
+            </div>
+          </div>
+        </article>
+        <article class="slide" data-slide="10">
+          <div class="slide__img" style="background-image:url('https://images.pexels.com/photos/457882/pexels-photo-457882.jpeg?auto=compress&cs=tinysrgb&w=2560')"></div>
+          <div class="slide__overlay"></div>
+          <div class="slide__particles"></div>
+          <div class="slide__body">
+            <span class="slide__tag">SUMMER</span>
+            <h2 class="slide__title">把夏天<br/>装进口袋里</h2>
+            <p class="slide__desc">海边日落 · 海风与浪花 · 夏日松弛感歌单</p>
+            <div class="slide__actions">
+              <button class="btn btn--neon" data-play-album="10">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                立即播放
+              </button>
+              <button class="btn btn--ghost">了解更多</button>
+            </div>
+          </div>
+        </article>
       </div>
       <div class="banner__progress" id="bannerProgress">
         <div class="banner__bar is-active" data-bar="0"><span></span></div>
@@ -400,6 +454,8 @@
         <div class="banner__bar" data-bar="6"><span></span></div>
         <div class="banner__bar" data-bar="7"><span></span></div>
         <div class="banner__bar" data-bar="8"><span></span></div>
+        <div class="banner__bar" data-bar="9"><span></span></div>
+        <div class="banner__bar" data-bar="10"><span></span></div>
       </div>
     </section>
 
@@ -530,8 +586,15 @@
             <button class="skin-card" type="button" data-skin="amber" style="--s1:#ffb347;--s2:#ffd76a"><i class="skin-card__dot"></i>暗金</button>
             <button class="skin-card" type="button" data-skin="mono" style="--s1:#cfd8ee;--s2:#ffffff"><i class="skin-card__dot"></i>极简黑</button>
             <button class="skin-card" type="button" data-skin="light" style="--s1:#3b82f6;--s2:#e2e8f0"><i class="skin-card__dot"></i>极简白</button>
+            <button class="skin-card" type="button" data-skin="peach" style="--s1:#ff9f8a;--s2:#ffd0a6"><i class="skin-card__dot"></i>蜜桃</button>
+            <button class="skin-card" type="button" data-skin="mist" style="--s1:#8fb8d8;--s2:#b8d8e8"><i class="skin-card__dot"></i>雾霾蓝</button>
+            <button class="skin-card" type="button" data-skin="mint" style="--s1:#7fe0c0;--s2:#9fe8e0"><i class="skin-card__dot"></i>薄荷</button>
+            <button class="skin-card" type="button" data-skin="rose" style="--s1:#e8a0b8;--s2:#f2c0d0"><i class="skin-card__dot"></i>玫瑰金</button>
           </div>
         </div>
+        <label class="set-row api-row"><span>自定义主题色</span>
+          <input class="accent-color" id="customAccent" type="color" value="#7fa6ff" aria-label="自定义主题色">
+        </label>
         <label class="set-row api-row"><span>背景粒子</span>
           <select class="api-input pref-select" id="bgPresetSelect" aria-label="背景粒子预设">
             <option value="wave">波浪点阵（推荐）</option>
@@ -685,6 +748,7 @@
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
 <!-- 底部播放器 · APlayer 概念版悬浮舱 (开源 APlayer 布局/类名体系 + 本项目概念皮肤) -->
+<div class="player__ambient" id="playerAmbient" aria-hidden="true"></div>
 <footer class="player aplayer aplayer-concept" id="player">
   <div class="player__now aplayer-body">
     <div class="cover cover--mini aplayer-pic cover--clickable" id="nowCover" title="点击打开沉浸式歌词" role="button" aria-label="打开沉浸歌词"></div>
@@ -715,6 +779,7 @@
       <button class="ctrl ctrl--text" id="lyricBtn" type="button" title="歌词" aria-label="歌词">词</button>
       <button class="ctrl ctrl--text" id="rateBtn" type="button" title="倍速" aria-label="倍速">倍速</button>
       <button class="ctrl ctrl--text" id="qualityBtn" type="button" title="音质切换">128k</button>
+      <button class="ctrl ctrl--text" id="eqBtn" type="button" title="音效均衡器">音效</button>
     </div>
     <div class="progress aplayer-bar-wrap">
       <span class="progress__time aplayer-time" id="curTime">00:00</span>
@@ -737,6 +802,9 @@
         <div class="volume__knob" id="volKnob"></div>
       </div>
     </div>
+    <button class="icon-btn aplayer-icon" id="timerBtn" type="button" title="睡眠定时" aria-label="睡眠定时">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    </button>
     <button class="icon-btn aplayer-icon" id="commentBtn" type="button" title="评论" aria-label="评论">
       <svg aria-hidden="true"><use href="#i-mic-2"></use></svg>
     </button>
@@ -848,14 +916,14 @@
 <script src="assets/vendor/three/UnrealBloomPass.js"></script>
 <script src="assets/vendor/vissonance.umd.js"></script>
 <script src="assets/vendor/Lyrica.umd.js"></script>
-<script src="assets/js/particles.js?v=20261220m"></script>
-<script src="assets/js/particle-panel.js?v=20261220m"></script>
+<script src="assets/js/particles.js?v=20261220q"></script>
+<script src="assets/js/particle-panel.js?v=20261220q"></script>
 <script src="assets/js/lyrics.js"></script>
 <script src="assets/js/sources.js"></script>
 <script src="assets/js/align.js"></script>
 <script src="assets/js/local.js"></script>
-<script src="assets/js/fx.js?v=20261220m"></script>
-<script src="assets/js/player.js?v=20261220m"></script>
+<script src="assets/js/fx.js?v=20261220q"></script>
+<script src="assets/js/player.js?v=20261220q"></script>
 <script>
 /* 公网部署接线：GitHub Pages 与 Sealos 一体域固定连接 24 小时在线的公网后端；
    本地 localhost 开发不设置，仍走 localhost:9090 / 同源自动探测。 */
@@ -866,12 +934,13 @@
   }
 })();
 </script>
-<script src="assets/js/api.js?v=20261220m"></script>
-<script src="assets/js/online.js?v=20261220m"></script>
-<script src="assets/js/stage.js?v=20261220m"></script>
-<script src="assets/js/app.js?v=20261220m"></script>
-<script src="assets/js/aurora-stage.js?v=20261220m"></script>
-<script src="assets/js/scene-fx.js?v=20261220m"></script>
+<script src="assets/js/api.js?v=20261220q"></script>
+<script src="assets/js/online.js?v=20261220q"></script>
+<script src="assets/js/stage.js?v=20261220q"></script>
+<script src="assets/js/app.js?v=20261220q"></script>
+<script src="assets/js/aurora-stage.js?v=20261220q"></script>
+<script src="assets/js/scene-fx.js?v=20261220q"></script>
+<script src="assets/js/interactions.js?v=20261220q"></script>
 <!-- 吞掉无意义的跨域 Script error, 让控制台干净 -->
 <script>
   // Script error 是浏览器对跨域脚本错误的安全匿名化, 无法获取堆栈 → 直接吞
@@ -912,6 +981,12 @@
     };
     var skinNow = document.documentElement.getAttribute('data-skin') || 'aurora';
     var sc0 = SKIN_COLORS[skinNow] || null;
+    if (skinNow === 'custom') {
+      var ca0 = '';
+      try { ca0 = localStorage.getItem('gt_customAccent'); } catch (e) {}
+      ca0 = ca0 ? String(ca0).replace(/^"|"$/g, '') : '';
+      if (/^#[0-9a-f]{6}$/i.test(ca0)) sc0 = [ca0, '#e6eeff'];
+    }
     window.__gtSkinParticleColors = sc0;
     var initPreset = GT.Particles.getPreset(savedPreset);
     if (sc0 && initPreset) { initPreset.color = sc0[0]; initPreset.color2 = sc0[1]; }

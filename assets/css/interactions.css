@@ -1,0 +1,127 @@
+/* ============================================================
+ * GreenTune · 动态交互体验层 (interactions.css)
+ * 滚动入场 / 卡片 3D 倾斜 / 按钮水波纹 / 回到顶部 / 顶栏滚动状态
+ * 全部尊重 prefers-reduced-motion 与性能模式
+ * ============================================================ */
+
+/* ---------- 1. 滚动入场 ---------- */
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity .65s cubic-bezier(.22, .8, .26, 1), transform .65s cubic-bezier(.22, .8, .26, 1);
+}
+.reveal.is-inview { opacity: 1; transform: none; }
+
+/* ---------- 2. 卡片 3D 倾斜 ---------- */
+.tilt-card {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.tilt-card.is-tilting {
+  transition: transform .18s ease-out, box-shadow .3s ease !important;
+}
+
+/* ---------- 3. 点击水波纹 ---------- */
+.gt-ripple-host { position: relative; overflow: hidden; }
+.gt-ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .22;
+  transform: scale(0);
+  pointer-events: none;
+  animation: gtRipple .55s ease-out forwards;
+}
+@keyframes gtRipple {
+  to { transform: scale(2.6); opacity: 0; }
+}
+
+/* ---------- 4. 回到顶部 ---------- */
+.gt-backtop {
+  position: fixed;
+  right: 22px;
+  bottom: calc(var(--player-h, 96px) + 26px);
+  z-index: 65;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(150, 180, 255, .24);
+  background: rgba(12, 18, 32, .72);
+  color: #dfe9ff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(12px) scale(.92);
+  pointer-events: none;
+  transition: opacity .25s ease, transform .25s ease, background .2s ease, border-color .2s ease;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.gt-backtop.is-show { opacity: 1; transform: none; pointer-events: auto; }
+.gt-backtop:hover { background: rgba(40, 60, 110, .86); border-color: rgba(150, 180, 255, .5); }
+.gt-backtop svg { width: 18px; height: 18px; }
+html[data-theme="light"] .gt-backtop { background: rgba(255, 255, 255, .82); color: #33405a; border-color: rgba(120, 150, 210, .3); }
+@media (max-width: 768px) {
+  .gt-backtop { right: 14px; bottom: calc(var(--player-h, 122px) + var(--mobile-nav-h, 56px) + 18px); width: 38px; height: 38px; }
+}
+
+/* ---------- 5. 顶栏滚动状态 ---------- */
+.topbar { transition: box-shadow .3s ease, background .3s ease, height .3s ease; }
+.topbar.is-scrolled {
+  box-shadow: 0 10px 34px -18px rgba(0, 0, 0, .65), 0 1px 0 rgba(150, 180, 255, .08) inset !important;
+}
+
+/* ---------- 6. 播放器播放时封面轻浮 ---------- */
+body.is-playing #nowCover .cover__img { animation: gtCoverFloat 3.2s ease-in-out infinite; }
+@keyframes gtCoverFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2px) scale(1.03); }
+}
+
+/* ---------- 7. 导航激活条滑动感 ---------- */
+.side-item { position: relative; }
+.side-item.is-active::before {
+  content: "";
+  position: absolute;
+  left: 6px; top: 50%;
+  width: 3px; height: 0;
+  border-radius: 3px;
+  background: var(--green, #4f8cff);
+  box-shadow: 0 0 10px var(--green, #4f8cff);
+  transform: translateY(-50%);
+  animation: gtNavBar .35s cubic-bezier(.22, .8, .26, 1) forwards;
+}
+@keyframes gtNavBar { to { height: 56%; } }
+
+/* ---------- 降级 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .tilt-card.is-tilting { transition: none !important; }
+  .gt-ripple { animation: none; display: none; }
+  body.is-playing #nowCover .cover__img { animation: none !important; }
+  .side-item.is-active::before { animation: none; height: 56%; }
+}
+html[data-perf="on"] .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+html[data-perf="on"] .tilt-card.is-tilting { transition: none !important; }
+html[data-perf="on"] .gt-ripple { display: none; }
+html[data-perf="on"] body.is-playing #nowCover .cover__img { animation: none !important; }
+
+/* ---------- 8. 进度条悬停时间气泡 ---------- */
+.seek-tip {
+  position: fixed;
+  z-index: 9998;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgba(10, 14, 24, .92);
+  color: #e8eefc;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid rgba(150, 180, 255, .22);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+  pointer-events: none;
+  transform: translate(-50%, -135%);
+  white-space: nowrap;
+}
+html[data-theme="light"] .seek-tip { background: rgba(255, 255, 255, .95); color: #1a2236; border-color: rgba(120, 150, 210, .3); }
