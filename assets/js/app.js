@@ -231,6 +231,7 @@
     renderTracks();
     renderRank();
     renderOfflineNote();
+    scheduleFirstTrackWarm();
 
     // ===== 后台并行拉取完整曲库 (网易云新歌曲单 API — 后端已代理 + 缓存) =====
     if (Online && backendReady().catch(function () { return false; })) {
@@ -248,6 +249,26 @@
         renderRank();
       }).catch(function () { /* 失败也不影响首屏 */ });
     }
+  }
+
+  /* 首屏空闲预热: 用户最可能点第一行(硬编码热门曲)。
+     空闲时提前解析前 3 首音源并完整预热第 1 首, 把首次点歌的 9s 冷启动大幅前移到后台。 */
+  var _firstWarmScheduled = false;
+  function scheduleFirstTrackWarm() {
+    if (_firstWarmScheduled || !P || !P._resolveSrc) return;
+    _firstWarmScheduled = true;
+    var ric = window.requestIdleCallback || function (fn) { return setTimeout(fn, 1800); };
+    ric(function () {
+      try {
+        var first = state.tracks.slice(0, 3);
+        first.forEach(function (t, i) {
+          if (!t || !t.src) return;
+          P._resolveSrc(t.src).then(function (u) {
+            if (i === 0 && P._warm) { try { P._warm(u); } catch (e) {} }
+          }).catch(function () {});
+        });
+      } catch (e) {}
+    }, { timeout: 4000 });
   }
 
   function loadOpensource() {
@@ -627,13 +648,16 @@
       var el = document.createElement('article');
       el.className = 'pcard';
       var count = c.count != null ? c.count : (c.trackCount || 0);
+      // 兜底歌单没有真实曲目数时显示氛围标签, 避免卡片上出现“0 首”的未完成感
+      var countLabel = count > 0 ? (count + ' 首') : (c.artist || c.creator || '精选歌单');
       el.innerHTML =
         '<div class="pcard__art">' +
           (c.art ? '<img class="pcard__img" loading="lazy" src="' + c.art + '" alt="">' : '') +
-          '<span class="pcard__count">' + count + ' 首</span>' +
+          '<span class="pcard__count"></span>' +
           '<button class="pcard__play" aria-label="播放歌单 ' + c.name + '">' + icon('play') + '</button>' +
         '</div>' +
         '<div class="pcard__body"><h3 class="pcard__name"></h3><p class="pcard__desc"></p></div>';
+      el.querySelector('.pcard__count').textContent = countLabel;
       el.querySelector('.pcard__name').textContent = c.name;
       el.querySelector('.pcard__desc').textContent = c.creator || c.artist || '';
       el.querySelector('.pcard__play').addEventListener('click', function (e) {
@@ -1382,7 +1406,7 @@
       var row = document.createElement('div');
       row.className = 'hrow';
       row.innerHTML =
-        '<div class="cover hrow__cover">' + (h.art ? '<img class="cover__img" src="' + h.art + '" alt="">' : '') + '</div>' +
+        '<div class="cover hrow__cover">' + (h.art ? '<img class="cover__img" src="' + h.art + '" loading="lazy" decoding="async" alt="">' : '') + '</div>' +
         '<div class="hrow__meta"><p class="hrow__title"></p><p class="hrow__artist"></p></div>';
       row.querySelector('.hrow__title').textContent = h.title;
       row.querySelector('.hrow__artist').textContent = h.artist;
@@ -1491,7 +1515,7 @@
       var row = document.createElement('div');
       row.className = 'hrow';
       row.innerHTML =
-        '<div class="cover hrow__cover">' + (item.art ? '<img class="cover__img" src="' + item.art + '" alt="">' : '') + '</div>' +
+        '<div class="cover hrow__cover">' + (item.art ? '<img class="cover__img" src="' + item.art + '" loading="lazy" decoding="async" alt="">' : '') + '</div>' +
         '<div class="hrow__meta"><p class="hrow__title"></p><p class="hrow__artist"></p></div>';
       row.querySelector('.hrow__title').textContent = item.title;
       row.querySelector('.hrow__artist').textContent = item.artist || '后端收藏';
@@ -3932,6 +3956,21 @@
     }
   }
 
+  /* 关怀模式: 大字/强对比/大触控区/减动效; 开启时粒子临时降载, 不覆盖用户独立的性能模式选择 */
+  function applyCareMode(on, silent) {
+    on = !!on;
+    if (on) document.documentElement.setAttribute('data-care', '1');
+    else document.documentElement.removeAttribute('data-care');
+    store.set('careMode', on);
+    var cb = $('#setCareMode');
+    if (cb) cb.checked = on;
+    var sys = window.__gtParticleSys;
+    if (sys && typeof sys.setPerfMode === 'function') {
+      try { sys.setPerfMode(on || store.get('perfMode', false)); } catch (e) {}
+    }
+    if (!silent) toast(on ? '关怀模式已开启：大字 · 强对比 · 减弱动效' : '关怀模式已关闭');
+  }
+
   function savePlayback() {
     if (!P.queue.length) return;
     store.set('playback', {
@@ -4501,7 +4540,9 @@
       if (e.key === 'ArrowLeft' && !e.ctrlKey) P.seekBy(-5);
       if (e.key === 'm' || e.key === 'M') $('#muteBtn').click();
       if (e.key === 'l' || e.key === 'L') $('#likeBtn').click();
+      if (e.key === '?') { e.preventDefault(); openKeysModal(); return; }
       if (e.key === 'Escape') {
+        if (keysModal && !keysModal.hidden) { closeKeysModal(); return; }
         if (!$('#immersive').hidden) { closeImmersive(); return; }
         closeDrawer(); closeAlbum(); closeArtist();
         closeComment(); closeLogin(); closeVip();
@@ -4585,8 +4626,24 @@
     var perfCb = $('#setPerfMode');
     if (perfCb) perfCb.addEventListener('change', function () {
       setPerfMode(this.checked);
+      // 关怀模式开启时粒子本就处于降载状态, 关闭关怀后才按性能开关恢复
+      if (document.documentElement.getAttribute('data-care') === '1') applyCareMode(true, true);
       toast(this.checked ? '已开启性能模式：优先流畅度' : '已关闭性能模式：恢复完整特效');
     });
+    var careCb = $('#setCareMode');
+    if (careCb) careCb.addEventListener('change', function () {
+      applyCareMode(this.checked);
+    });
+
+    // 快捷键说明弹窗
+    var keysModal = $('#keysModal');
+    function openKeysModal() { if (keysModal) keysModal.hidden = false; }
+    function closeKeysModal() { if (keysModal) keysModal.hidden = true; }
+    var keysBtn = $('#keysHelpBtn');
+    if (keysBtn) keysBtn.addEventListener('click', openKeysModal);
+    var keysClose = $('#keysClose');
+    if (keysClose) keysClose.addEventListener('click', closeKeysModal);
+    if (keysModal) keysModal.addEventListener('click', function (e) { if (e.target === keysModal) closeKeysModal(); });
 
     // 歌词字号 / 翻译显示开关 (持久化)
     function applyLyricPrefs(size, trans, silent) {
@@ -4726,6 +4783,7 @@
     else setSkin(savedSkin, true);
     setBgPreset(store.get('bgPreset', 'wave'), true);
     setPerfMode(store.get('perfMode', false), true);
+    applyCareMode(store.get('careMode', false), true);
     updateUserUI();
     renderFollows();
 

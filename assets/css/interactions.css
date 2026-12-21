@@ -167,6 +167,118 @@ html:not([data-theme="dark"]) .gt-ctx button { color: #1a2236; }
 }
 .seg.is-active { background: var(--green, #4f8cff); color: #fff; font-weight: 600; }
 .set-hint { margin: 2px 0 0; font-size: 11.5px; color: var(--text-3, #8a94a8); line-height: 1.5; }
+
+/* ============================================================
+ * v20261221a 全龄体验升级: 无障碍焦点 / 关怀模式 / 性能 / 快捷键弹窗
+ * ============================================================ */
+
+/* 键盘焦点清晰可见 (鼠标点击不显示), 长辈与键盘用户不迷路 */
+:focus-visible {
+  outline: 2px solid var(--green, #4f8cff);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* 长列表离屏渲染跳过: 降低手机端滚动/切页主线程开销 */
+#trackList .trow,
+#rankList .rank-item,
+#favList > *,
+#historyList > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 64px;
+}
+
+/* 快捷键说明弹窗 */
+.gt-keys-modal { width: min(460px, calc(100vw - 32px)); }
+.gt-keys-list { list-style: none; margin: 0; padding: 2px; display: grid; gap: 10px; }
+.gt-keys-list li {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  font-size: 14px; color: var(--text-2, #c6d0e4);
+  padding: 8px 10px; border-radius: 12px;
+  background: rgba(127, 166, 255, .07);
+  border: 1px solid rgba(127, 166, 255, .12);
+}
+.gt-keys-list li span { margin-left: auto; color: var(--text-1, #eef2fb); font-weight: 600; }
+.gt-keys-list kbd {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12px; font-weight: 700; color: #eaf0ff;
+  min-width: 30px; text-align: center;
+  padding: 4px 8px; border-radius: 8px;
+  background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.05));
+  border: 1px solid rgba(160, 185, 255, .35);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .25);
+}
+.set-row--btns { margin: 8px 0 2px; }
+
+/* ---------- 关怀模式: 大字 / 强对比 / 大触控区 / 减动效 (全龄友好) ---------- */
+html[data-care="1"] { font-size: 17px; }
+html[data-care="1"] body { line-height: 1.65; }
+html[data-care="1"] .section__title { font-size: 1.45rem; letter-spacing: .01em; }
+html[data-care="1"] .section__hint,
+html[data-care="1"] .set-hint,
+html[data-care="1"] .mstat span { font-size: 13px; color: var(--text-2, #c6d0e4); }
+html[data-care="1"] .trow,
+html[data-care="1"] .rank-item { min-height: 60px; }
+html[data-care="1"] .trow__title,
+html[data-care="1"] .rank-item__name { font-size: 15.5px; font-weight: 700; }
+html[data-care="1"] .trow__artist,
+html[data-care="1"] .rank-item__artist { font-size: 13px; color: var(--text-2, #c6d0e4); }
+html[data-care="1"] .side-item { min-height: 48px; font-size: 15px; font-weight: 600; }
+html[data-care="1"] .btn,
+html[data-care="1"] .btn--sm,
+html[data-care="1"] .seg,
+html[data-care="1"] .icon-btn { min-height: 40px; }
+html[data-care="1"] .set-row { min-height: 46px; font-size: 14.5px; }
+html[data-care="1"] .lyric__line { font-size: 1.22em !important; line-height: 1.75 !important; }
+html[data-care="1"] .lyric__line.is-current { font-weight: 800; }
+html[data-care="1"] .player__title,
+html[data-care="1"] .aplayer-title { font-size: 15px; font-weight: 700; }
+/* 减弱非必要动效, 但保留即时反馈; 粒子由 JS 同步降到性能模式 */
+html[data-care="1"] *,
+html[data-care="1"] *::before,
+html[data-care="1"] *::after {
+  animation-duration: .01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .08s !important;
+  scroll-behavior: auto !important;
+}
+
+/* 系统级「减少动态效果」偏好: 全局兜底, 避免眩晕与低端机动画掉帧 */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* ============================================================
+ * v20261221a 发烧友观感打磨: 播放条标题防挤压 / 矮视口歌词面板
+ * ============================================================ */
+
+/* 中等宽度(小窗/平板横屏)控件较多时, 歌名区域不得被压成逐字竖排 */
+#player.aplayer-concept .player__meta.aplayer-info {
+  flex: 1 1 150px;
+  min-width: 110px;
+  max-width: 260px;
+}
+#player.aplayer-concept .player__title.aplayer-title,
+#player.aplayer-concept .player__artist.aplayer-author {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  display: block;
+}
+
+/* 矮视口(横屏手机/小窗口)给底部悬浮播放条留位, 避免歌词面板与播放条重叠 */
+@media (max-height: 720px) and (min-width: 769px) {
+  #lyricPanel.lyric {
+    bottom: 96px !important;
+    max-height: calc(100vh - 128px) !important;
+  }
+}
 html[data-lyric-size="large"] .immersive__lyrics .lyric__line { font-size: clamp(26px, 2.7vw, 40px) !important; }
 html[data-lyric-size="xlarge"] .immersive__lyrics .lyric__line { font-size: clamp(30px, 3.2vw, 46px) !important; }
 html[data-lyric-size="large"] .lyric__line { font-size: clamp(23px, 6.2vw, 34px) !important; }
