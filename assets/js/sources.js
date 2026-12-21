@@ -202,12 +202,12 @@
   }
 
   /* 搜索: 歌手 / 专辑 (用于搜索类型 Tab)
-   * 中文艺名在 iTunes entity=artist 常无结果，先做别名扩展，
-   * 仍为空则从歌曲搜索结果聚合歌手兜底。 */
+   * iTunes 艺人实体的合法参数是 entity=musicArtist（entity=artist 会被接口 400 拒绝）；
+   * 中文艺名先做别名扩展，仍为空则从歌曲搜索结果聚合歌手兜底。 */
   function itunesArtistSearch(term, limit) {
     var terms = expandTerm(term);
     var jobs = terms.map(function (t) {
-      return fetchJSON(ITUNES + encodeURIComponent(t) + '&entity=artist&limit=' + (limit || 20))
+      return fetchJSON(ITUNES + encodeURIComponent(t) + '&entity=musicArtist&limit=' + (limit || 20))
         .then(function (res) { return res.results || []; })
         .catch(function () { return []; });
     });

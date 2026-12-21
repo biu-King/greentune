@@ -57,9 +57,9 @@
 <link rel="dns-prefetch" href="https://p1.music.126.net">
 <link rel="dns-prefetch" href="https://p2.music.126.net">
 <!-- preload 关键 CSS/JS → LCP 提速 -->
-<link rel="preload" as="style" href="assets/css/style.css?v=20261221d">
-<link rel="preload" as="style" href="assets/css/theme-light.css?v=20261221d">
-<link rel="preload" as="script" href="assets/js/fx.js?v=20261221d">
+<link rel="preload" as="style" href="assets/css/style.css?v=20261221e">
+<link rel="preload" as="style" href="assets/css/theme-light.css?v=20261221e">
+<link rel="preload" as="script" href="assets/js/fx.js?v=20261221e">
 <title>绿音音乐 GreenTune — 发现好音乐，听见每一句歌词</title>
 <meta name="description" content="绿音音乐 GreenTune — 海量在线音乐与沉浸式 3D 粒子歌词，支持关怀模式与自定义主题皮肤，逐句歌词与播放进度实时对齐。">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
@@ -69,19 +69,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="assets/css/style.css?v=20261221d">
-<link rel="stylesheet" href="assets/css/fx2.css?v=20261221d">
-<link rel="stylesheet" href="assets/css/theme-light.css?v=20261221d">
-<link rel="stylesheet" href="assets/css/stage.css?v=20261221d">
-<link rel="stylesheet" href="assets/css/ins-2026.css?v=20261221d">
-<link rel="stylesheet" href="assets/css/particle-panel.css?v=20261221d">
-<link rel="stylesheet" href="assets/css/v9.css?v=20261221d">
+<link rel="stylesheet" href="assets/css/style.css?v=20261221e">
+<link rel="stylesheet" href="assets/css/fx2.css?v=20261221e">
+<link rel="stylesheet" href="assets/css/theme-light.css?v=20261221e">
+<link rel="stylesheet" href="assets/css/stage.css?v=20261221e">
+<link rel="stylesheet" href="assets/css/ins-2026.css?v=20261221e">
+<link rel="stylesheet" href="assets/css/particle-panel.css?v=20261221e">
+<link rel="stylesheet" href="assets/css/v9.css?v=20261221e">
 <!-- 开源播放器皮肤: APlayer (MIT) 基础样式 + 本项目概念版悬浮舱适配层 -->
-<link rel="stylesheet" href="assets/vendor/aplayer/APlayer.min.css?v=20261221d">
-<link rel="stylesheet" href="assets/css/player-concept.css?v=20261221d">
+<link rel="stylesheet" href="assets/vendor/aplayer/APlayer.min.css?v=20261221e">
+<link rel="stylesheet" href="assets/css/player-concept.css?v=20261221e">
 <!-- 用户自定义主题皮肤层 (最后加载, 覆盖强调色/光晕/播放器配色) -->
-<link rel="stylesheet" href="assets/css/skins.css?v=20261221d">
-<link rel="stylesheet" href="assets/css/interactions.css?v=20261221d">
+<link rel="stylesheet" href="assets/css/skins.css?v=20261221e">
+<link rel="stylesheet" href="assets/css/interactions.css?v=20261221e">
 </head>
 <body>
 <!-- DIY 粒子层容器（三个页面共用，默认 wave 波浪点阵 + 泛光） -->
@@ -245,6 +245,133 @@
       </div>
       <div class="nws-notice" id="nwsNotice" hidden></div>
       <div class="nws-list" id="newsongsList"></div>
+    </section>
+
+    <!-- 搜索归纳页（聚合搜索 + 模糊匹配） -->
+    <section class="section sv" id="searchView" hidden aria-label="搜索结果">
+      <!-- 无关键词：搜索着陆 -->
+      <div class="sv-landing" id="svLanding" hidden>
+        <div class="sv-landing__hero">
+          <p class="sv-landing__kicker">SEARCH · FUZZY</p>
+          <h1 class="sv-landing__title">搜你想听的好音乐</h1>
+          <p class="sv-landing__sub">支持歌名 / 歌手 / 专辑模糊匹配，也可以直接输入拼音，例如 qingtian</p>
+          <form class="sv-bigsearch" id="svLandingForm" role="search">
+            <svg class="sv-bigsearch__icon" aria-hidden="true"><use href="#i-search"></use></svg>
+            <input class="sv-bigsearch__input" id="svLandingInput" type="search" placeholder="搜索歌曲、歌手、专辑" autocomplete="off" aria-label="搜索歌曲、歌手、专辑">
+            <button class="btn btn--neon sv-bigsearch__btn" type="submit">搜索</button>
+          </form>
+        </div>
+        <div class="sv-landing__cols">
+          <section class="sv-landing__card" id="svHistCard" hidden>
+            <header class="sv-landing__head">
+              <h2>搜索历史</h2>
+              <button type="button" class="sv-linkbtn" id="svHistClear">清空</button>
+            </header>
+            <div class="sv-chips" id="svHistChips"></div>
+          </section>
+          <section class="sv-landing__card">
+            <header class="sv-landing__head"><h2>热门搜索</h2></header>
+            <div class="sv-chips" id="svHotChips"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- 有关键词：聚合结果 -->
+      <div class="sv-result" id="svResult" hidden>
+        <form class="sv-head" id="svHeadForm" role="search">
+          <div class="sv-head__box">
+            <svg class="sv-head__icon" aria-hidden="true"><use href="#i-search"></use></svg>
+            <input class="sv-head__input" id="svHeadInput" type="search" placeholder="搜索歌曲、歌手、专辑" autocomplete="off" aria-label="搜索关键词">
+            <button class="search__clear sv-head__clear" id="svHeadClear" type="button" hidden aria-label="清空搜索">×</button>
+          </div>
+          <button class="btn btn--neon sv-head__btn" type="submit">搜索</button>
+        </form>
+
+        <p class="sv-summary" id="svSummary" aria-live="polite"></p>
+
+        <nav class="sv-tabs" id="svTabs" role="tablist" aria-label="搜索结果分类">
+          <button class="sv-tab is-active" type="button" role="tab" data-stab="all" aria-selected="true">综合</button>
+          <button class="sv-tab" type="button" role="tab" data-stab="song" aria-selected="false">单曲<em class="sv-tab__count" id="svCountSong"></em></button>
+          <button class="sv-tab" type="button" role="tab" data-stab="singer" aria-selected="false">歌手<em class="sv-tab__count" id="svCountSinger"></em></button>
+          <button class="sv-tab" type="button" role="tab" data-stab="album" aria-selected="false">专辑<em class="sv-tab__count" id="svCountAlbum"></em></button>
+          <button class="sv-tab" type="button" role="tab" data-stab="playlist" aria-selected="false">歌单<em class="sv-tab__count" id="svCountPlaylist"></em></button>
+        </nav>
+
+        <!-- 综合 -->
+        <div class="sv-pane" id="svPaneAll" role="tabpanel">
+          <div class="sv-best" id="svBest" hidden></div>
+
+          <section class="sv-sec" id="svSecSongs">
+            <header class="sv-sec__head">
+              <h2>单曲</h2>
+              <button class="sv-more" type="button" data-gotab="song">查看全部<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+            </header>
+            <div class="sv-songs" id="svAllSongs"></div>
+          </section>
+
+          <section class="sv-sec" id="svSecSingers" hidden>
+            <header class="sv-sec__head">
+              <h2>歌手</h2>
+              <button class="sv-more" type="button" data-gotab="singer">查看全部<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+            </header>
+            <div class="sv-hscroll" id="svAllSingers"></div>
+          </section>
+
+          <section class="sv-sec" id="svSecAlbums" hidden>
+            <header class="sv-sec__head">
+              <h2>专辑</h2>
+              <button class="sv-more" type="button" data-gotab="album">查看全部<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+            </header>
+            <div class="sv-hscroll" id="svAllAlbums"></div>
+          </section>
+
+          <section class="sv-sec" id="svSecPlaylists" hidden>
+            <header class="sv-sec__head">
+              <h2>歌单</h2>
+              <button class="sv-more" type="button" data-gotab="playlist">查看全部<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+            </header>
+            <div class="sv-hscroll" id="svAllPlaylists"></div>
+          </section>
+        </div>
+
+        <!-- 单曲 -->
+        <div class="sv-pane" id="svPaneSong" role="tabpanel" hidden>
+          <div class="sv-listbar">
+            <button class="btn btn--neon sv-playall" id="svPlayAll" type="button">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+              播放全部
+            </button>
+            <span class="section__hint" id="svSongHint"></span>
+          </div>
+          <div class="sv-songs" id="svSongList"></div>
+        </div>
+
+        <!-- 歌手 -->
+        <div class="sv-pane" id="svPaneSinger" role="tabpanel" hidden>
+          <div class="sv-grid sv-grid--artist" id="svSingerGrid"></div>
+        </div>
+
+        <!-- 专辑 -->
+        <div class="sv-pane" id="svPaneAlbum" role="tabpanel" hidden>
+          <div class="sv-grid sv-grid--album" id="svAlbumGrid"></div>
+        </div>
+
+        <!-- 歌单 -->
+        <div class="sv-pane" id="svPanePlaylist" role="tabpanel" hidden>
+          <div class="sv-grid sv-grid--playlist" id="svPlaylistGrid"></div>
+        </div>
+
+        <!-- 空结果 -->
+        <div class="sv-empty" id="svEmpty" hidden>
+          <div class="sv-empty__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8.5" y1="11" x2="13.5" y2="11"/></svg>
+          </div>
+          <h3 id="svEmptyTitle">没有找到相关结果</h3>
+          <p id="svEmptyTip">换个关键词试试，或检查是否有错别字；也可以试试拼音或更短的词。</p>
+          <div class="sv-empty__chips" id="svEmptyChips"></div>
+          <button class="btn btn--ghost" type="button" data-sv-act="clear">清空搜索条件</button>
+        </div>
+      </div>
     </section>
 
     <div id="views">
@@ -983,14 +1110,14 @@
 <script src="assets/vendor/three/UnrealBloomPass.js"></script>
 <script src="assets/vendor/vissonance.umd.js"></script>
 <script src="assets/vendor/Lyrica.umd.js"></script>
-<script src="assets/js/particles.js?v=20261221d"></script>
-<script src="assets/js/particle-panel.js?v=20261221d"></script>
+<script src="assets/js/particles.js?v=20261221e"></script>
+<script src="assets/js/particle-panel.js?v=20261221e"></script>
 <script src="assets/js/lyrics.js"></script>
-<script src="assets/js/sources.js"></script>
+<script src="assets/js/sources.js?v=20261221e"></script>
 <script src="assets/js/align.js"></script>
 <script src="assets/js/local.js"></script>
-<script src="assets/js/fx.js?v=20261221d"></script>
-<script src="assets/js/player.js?v=20261221d"></script>
+<script src="assets/js/fx.js?v=20261221e"></script>
+<script src="assets/js/player.js?v=20261221e"></script>
 <script>
 /* 公网部署接线：GitHub Pages 与 Sealos 一体域固定连接 24 小时在线的公网后端；
    本地 localhost 开发不设置，仍走 localhost:9090 / 同源自动探测。 */
@@ -1001,13 +1128,13 @@
   }
 })();
 </script>
-<script src="assets/js/api.js?v=20261221d"></script>
-<script src="assets/js/online.js?v=20261221d"></script>
-<script src="assets/js/stage.js?v=20261221d"></script>
-<script src="assets/js/app.js?v=20261221d"></script>
-<script src="assets/js/aurora-stage.js?v=20261221d"></script>
-<script src="assets/js/scene-fx.js?v=20261221d"></script>
-<script src="assets/js/interactions.js?v=20261221d"></script>
+<script src="assets/js/api.js?v=20261221e"></script>
+<script src="assets/js/online.js?v=20261221e"></script>
+<script src="assets/js/stage.js?v=20261221e"></script>
+<script src="assets/js/app.js?v=20261221e"></script>
+<script src="assets/js/aurora-stage.js?v=20261221e"></script>
+<script src="assets/js/scene-fx.js?v=20261221e"></script>
+<script src="assets/js/interactions.js?v=20261221e"></script>
 <!-- 吞掉无意义的跨域 Script error, 让控制台干净 -->
 <script>
   // Script error 是浏览器对跨域脚本错误的安全匿名化, 无法获取堆栈 → 直接吞

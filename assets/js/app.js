@@ -447,7 +447,10 @@
     for (var i = 0; i < arguments.length; i++) {
       (arguments[i] || []).forEach(function (t) {
         if (!t || !t.id) return;
-        var key = (t.title || '').toLowerCase() + '|' + (t.artist || '').toLowerCase();
+        // 个别数据源（如部分酷狗曲目）的 artist 可能是数组，统一转字符串，避免 .toLowerCase 崩溃
+        var tTitle = String(t.title == null ? '' : t.title);
+        var tArtist = Array.isArray(t.artist) ? t.artist.join(' / ') : String(t.artist == null ? '' : t.artist);
+        var key = tTitle.toLowerCase() + '|' + tArtist.toLowerCase();
         if (seen[t.id] || seen[key]) return;
         seen[t.id] = 1;
         seen[key] = 1;
@@ -2052,15 +2055,11 @@
   }
 
   function applySearchSuggestion(value) {
+    // v20261221e：联想词直接进入聚合搜索归纳页（保留输入同步与面板关闭）
     var inp = $('#searchInput');
-    if (!inp) return;
+    if (inp) inp.value = value;
     suppressSearchPanelOnce = true;
-    inp.value = value;
-    $('#searchClear').hidden = !value;
-    $('#searchPanel').hidden = true;
-    clearSearchSuggest();
-    inp.dispatchEvent(new Event('input', { bubbles: true }));
-    inp.focus();
+    svNavigate(value, 'all');
   }
 
   function updateSearchSuggestActive(nextIndex) {
@@ -2100,11 +2099,8 @@
     $$('#searchPanel .sp-chip').forEach(function (c) {
       c.addEventListener('click', function () {
         suppressSearchPanelOnce = true;
-        $('#searchInput').value = c.textContent;
-        $('#searchPanel').hidden = true;
-        clearSearchSuggest();
-        // 通过 input 事件触发当前作用域内的搜索逻辑，避免跨作用域引用
-        $('#searchInput').dispatchEvent(new Event('input', { bubbles: true }));
+        // v20261221e：历史/热词直接进入聚合搜索归纳页
+        svNavigate(c.textContent, 'all');
       });
     });
   }
@@ -2199,6 +2195,741 @@
       row.appendChild(el);
     });
     listEl.appendChild(row);
+  }
+
+  /* ============ 聚合搜索页：模糊匹配 + 归纳结果（v20261221e） ============ */
+
+  var SV_TABS = ['all', 'song', 'singer', 'album', 'playlist'];
+  var svState = { seq: 0, kw: '', tab: 'all', data: null };
+  // 由 DOMContentLoaded 注入，供搜索页「更多操作」复用 openCtx
+  var svOpenCtx = null;
+
+  /** 归一化：小写 + NFKC（全角/半角）+ 去空白与标点 */
+  function svNorm(s) {
+    return String(s == null ? '' : s).toLowerCase().normalize('NFKC')
+      .replace(/[\s\p{P}\p{S}，。、；：？！…·“”‘’"'（）()\[\]【】《》—\-_~～!@#$%^&*+=|\\/<>]+/gu, '');
+  }
+  /** 多 token 切分（AND 语义在打分时体现） */
+  function svTokens(kw) {
+    return String(kw == null ? '' : kw).toLowerCase().normalize('NFKC')
+      .split(/[\s,，、;；]+/).map(svNorm).filter(Boolean);
+  }
+  /** 编辑距离（短词错拼容错用） */
+  function svEditDist(a, b) {
+    var la = a.length, lb = b.length, i, j;
+    if (!la) return lb;
+    if (!lb) return la;
+    var prev = [], cur = [];
+    for (j = 0; j <= lb; j++) prev[j] = j;
+    for (i = 1; i <= la; i++) {
+      cur[0] = i;
+      for (j = 1; j <= lb; j++) {
+        var cost = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      }
+      for (j = 0; j <= lb; j++) prev[j] = cur[j];
+    }
+    return prev[lb];
+  }
+  /** 单字段对单 token 的模糊命中分；0 = 不命中（完整 > 前缀 > 子序列 > 编辑距离容错） */
+  function svFieldScore(field, tok) {
+    if (!field || !tok) return 0;
+    if (field === tok) return 100;
+    var at = field.indexOf(tok);
+    if (at === 0) return 80;
+    if (at > 0) return 62;
+    if (tok.length >= 2) {
+      var i = 0, k;
+      for (k = 0; k < field.length && i < tok.length; k++) {
+        if (field.charAt(k) === tok.charAt(i)) i++;
+      }
+      if (i === tok.length) return 28; // 子序列（如 "zjl" → "zhoujielun" 风格的弱匹配）
+      if (tok.length <= 6 && field.length <= tok.length + 2 && svEditDist(field, tok) === 1) return 16; // 错拼容错
+    }
+    return 0;
+  }
+  /** 歌曲对查询的综合模糊分：每个 token 必须在标题/歌手/专辑任一字段命中 */
+  function svTrackScore(t, tokens) {
+    var title = svNorm(t.title), artist = svNorm(t.artist), album = svNorm(t.album);
+    var total = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var tok = tokens[i];
+      var ts = svFieldScore(title, tok);
+      var as = svFieldScore(artist, tok);
+      var bs = svFieldScore(album, tok);
+      if (Math.max(ts, as, bs) === 0) return 0;
+      total += ts + as * 0.9 + bs * 0.4;
+    }
+    return total;
+  }
+  /** 本地注册表模糊补充（server 无源歌曲会被 playTrack 拦截，跳过以免出现死歌） */
+  function svLocalTracks(kw, limit) {
+    var tokens = svTokens(kw);
+    if (!tokens.length) return [];
+    var hits = [];
+    try {
+      Object.keys(registry).forEach(function (id) {
+        var t = registry[id];
+        if (!t || !t.title) return;
+        if (t.source === 'server' && !t.src) return;
+        var sc = svTrackScore(t, tokens);
+        if (sc > 0) hits.push({ t: t, s: sc });
+      });
+    } catch (e) { return []; }
+    hits.sort(function (a, b) { return b.s - a.s; });
+    return hits.slice(0, limit || 40).map(function (x) { return x.t; });
+  }
+
+  /** 在线歌曲多源合并（沿用旧搜索同源策略，保证点歌即播） */
+  function svFetchOnlineTracks(kw) {
+    var neReq = (A && A.online && Online) ? Online.search(kw, 16).then(function (r) {
+      return (r && r.songs) || [];
+    }).catch(function () { return []; }) : Promise.resolve([]);
+    var kgReq = (A && A.online && Online) ? Online.kugouSearch(kw, 16).then(function (r) {
+      return (r && r.list) || [];
+    }).catch(function () { return []; }) : Promise.resolve([]);
+    return Promise.all([
+      neReq,
+      kgReq,
+      S.audiusTracks(kw, 15).catch(function () { return []; }),
+      S.itunesSearch(kw, 15).catch(function () { return []; })
+    ]).then(function (rs) {
+      try {
+        var neTracks = rs[0].map(function (s) { try { return Online.toTrack(s); } catch (e) { return null; } }).filter(Boolean);
+        var kgTracks = rs[1].map(function (s) { try { return Online.kugouToTrack(s); } catch (e) { return null; } }).filter(Boolean);
+        var ranked = rankTracksByKeyword(mergeUniqueTracks(neTracks, kgTracks), kw);
+        var merged = mergeUniqueTracks(ranked, (rs[2] || []).concat(rs[3] || []));
+        merged.forEach(registerTrack);
+        return merged.map(function (t) { return registry[t.id]; }).filter(Boolean);
+      } catch (err) {
+        // 合并/打分/注册任一环节异常都不能拖垮整个聚合页：降级返回可注册的开放源结果
+        console.warn('[svSearch] online transform degraded:', err && (err.message || err));
+        try {
+          var fb = mergeUniqueTracks([], (rs[2] || []).concat(rs[3] || []));
+          fb.forEach(registerTrack);
+          return fb.map(function (t) { return registry[t.id]; }).filter(Boolean);
+        } catch (e2) { return []; }
+      }
+    }).catch(function (err) {
+      console.warn('[svSearch] online sources failed:', err && (err.message || err));
+      return [];
+    });
+  }
+
+  /** 后端聚合搜索：返回 {song,singer,album,playlist,...} 分页 Map */
+  function svFetchBackend(kw) {
+    return backendReady().then(function (on) {
+      if (!on || !A || !A.request) return null;
+      return A.request('/search?kw=' + encodeURIComponent(kw) + '&size=24').catch(function () { return null; });
+    });
+  }
+
+  /** 在线歌手/专辑补充（iTunes 源，失败静默） */
+  function svFetchItunesEntities(kw) {
+    return Promise.all([
+      S.itunesArtistSearch(kw, 12).catch(function () { return []; }),
+      S.itunesAlbumSearch(kw, 12).catch(function () { return []; })
+    ]).then(function (rs) { return { artists: rs[0] || [], albums: rs[1] || [] }; });
+  }
+
+  // ---- 后端实体 → 搜索页卡片模型 ----
+  function svMapSinger(s) {
+    return {
+      id: 'svar_' + s.id, kind: 'server', round: true, raw: s,
+      name: s.name || '',
+      sub: s.fansCount ? fmtCount(s.fansCount) + ' 粉丝' : '歌手',
+      art: s.avatar || ''
+    };
+  }
+  function svMapAlbum(a) {
+    var year = a.publishDate ? String(a.publishDate).slice(0, 4) : '';
+    return {
+      id: 'svalb_' + a.id, kind: 'server', round: false, raw: a,
+      name: a.name || '',
+      sub: [a.albumType, year].filter(Boolean).join(' · ') || '专辑',
+      art: a.cover || ''
+    };
+  }
+  function svMapPlaylist(p) {
+    var sub = [
+      p.songCount ? p.songCount + ' 首' : '',
+      p.playCount ? fmtCount(p.playCount) + ' 播放' : ''
+    ].filter(Boolean).join(' · ');
+    return {
+      id: 'svpl_' + p.id, kind: 'server', round: false, raw: p,
+      name: p.name || '', sub: sub || '精选歌单', art: p.cover || ''
+    };
+  }
+  function svDedupEntities(list) {
+    var seen = Object.create(null), out = [];
+    list.forEach(function (e) {
+      var key = svNorm(e.name);
+      if (!key || seen[key]) return;
+      seen[key] = 1;
+      out.push(e);
+    });
+    return out;
+  }
+
+  /* ---- 导航 / 路由入口 ---- */
+
+  /** 所有 UI 入口统一走这里：hash 变化交给 handleHash，同 hash 直接打开 */
+  function svNavigate(kw, tab) {
+    kw = String(kw == null ? '' : kw).trim();
+    if (SV_TABS.indexOf(tab) < 0) tab = 'all';
+    /* 空词（清除/返回着陆态）统一落干净的 #search，不残留 kw=&tab= 参数 */
+    var hash = kw ? '#search?kw=' + encodeURIComponent(kw) + '&tab=' + tab : '#search';
+    if ((location.hash || '') !== hash) location.hash = hash;
+    else openSearchPage(kw, tab);
+  }
+
+  /** 搜索页统一入口（handleHash 与同 hash 提交都会调用） */
+  function openSearchPage(kw, tab, opts) {
+    kw = String(kw == null ? '' : kw).trim();
+    if (SV_TABS.indexOf(tab) < 0) tab = 'all';
+    opts = opts || {};
+    svState.tab = tab;
+
+    var top = $('#searchInput'), head = $('#svHeadInput'), land = $('#svLandingInput');
+    if (top) top.value = kw;
+    if (head) head.value = kw;
+    if (land) land.value = kw;
+    var sc = $('#searchClear');
+    if (sc) sc.hidden = !kw;
+    var hc = $('#svHeadClear');
+    if (hc) hc.hidden = !kw;
+    var panel = $('#searchPanel');
+    if (panel) panel.hidden = true;
+    clearSearchSuggest();
+    document.body.classList.remove('has-search-view');
+    showView('search');
+
+    if (!kw) {
+      svState.seq++;
+      svState.kw = '';
+      svState.data = null;
+      $('#svLanding').hidden = false;
+      $('#svResult').hidden = true;
+      svRenderLandingChips();
+      /* 无论是否由 hashchange 进入，空词都把脏 hash（#search?kw=&tab=all）规整为 #search */
+      if ((location.hash || '') !== '#search' && window.history && history.replaceState) {
+        history.replaceState(null, '', '#search');
+      }
+      return;
+    }
+
+    svState.kw = kw;
+    pushSearchHistory(kw);
+    $('#svLanding').hidden = true;
+    $('#svResult').hidden = false;
+    svApplyTabUI(tab);
+    svShowLoading(kw);
+    if (!opts.fromHash && window.history && history.replaceState) {
+      var want = '#search?kw=' + encodeURIComponent(kw) + '&tab=' + tab;
+      if ((location.hash || '') !== want) history.replaceState(null, '', want);
+    }
+    svLoad(kw);
+  }
+
+  /** 仅切换 Tab（不重新请求，replaceState 保留前进后退语义） */
+  function svSetTab(tab, updateHash) {
+    if (SV_TABS.indexOf(tab) < 0) tab = 'all';
+    svState.tab = tab;
+    svApplyTabUI(tab);
+    if (updateHash && svState.kw && window.history && history.replaceState) {
+      history.replaceState(null, '', '#search?kw=' + encodeURIComponent(svState.kw) + '&tab=' + tab);
+    }
+  }
+
+  function svApplyTabUI(tab) {
+    $$('#svTabs .sv-tab').forEach(function (b) {
+      var on = b.getAttribute('data-stab') === tab;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    var map = {
+      all: 'svPaneAll', song: 'svPaneSong', singer: 'svPaneSinger',
+      album: 'svPaneAlbum', playlist: 'svPanePlaylist'
+    };
+    Object.keys(map).forEach(function (k) {
+      var el = document.getElementById(map[k]);
+      if (el) el.hidden = k !== tab;
+    });
+  }
+
+  /* ---- 骨架屏 ---- */
+
+  function svSkeletonRows(n) {
+    var s = '';
+    for (var i = 0; i < n; i++) {
+      s += '<div class="sv-sk-row"><span class="sv-sk sv-sk--idx"></span>' +
+        '<span class="sv-sk sv-sk--cover"></span>' +
+        '<span class="sv-sk-lines"><span class="sv-sk sv-sk--title"></span>' +
+        '<span class="sv-sk sv-sk--sub"></span></span></div>';
+    }
+    return s;
+  }
+  function svSkeletonCards(n) {
+    var s = '';
+    for (var i = 0; i < n; i++) {
+      s += '<div class="sv-sk-card"><span class="sv-sk sv-sk--cardcover"></span>' +
+        '<span class="sv-sk sv-sk--cardname"></span><span class="sv-sk sv-sk--cardsub"></span></div>';
+    }
+    return s;
+  }
+
+  function svShowLoading(kw) {
+    var sum = $('#svSummary');
+    if (sum) sum.textContent = '正在为你搜索 “' + kw + '” …';
+    $('#svBest').hidden = true;
+    ['svSecSongs', 'svSecSingers', 'svSecAlbums', 'svSecPlaylists'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.hidden = true;
+    });
+    $('#svEmpty').hidden = true;
+    $('#svAllSongs').innerHTML = svSkeletonRows(4);
+    $('#svSongList').innerHTML = svSkeletonRows(8);
+    $('#svSingerGrid').innerHTML = svSkeletonCards(6);
+    $('#svAlbumGrid').innerHTML = svSkeletonCards(8);
+    $('#svPlaylistGrid').innerHTML = svSkeletonCards(8);
+    $('#svAllSingers').replaceChildren();
+    $('#svAllAlbums').replaceChildren();
+    $('#svAllPlaylists').replaceChildren();
+    $('#svSongHint').textContent = '';
+  }
+
+  /* ---- 数据装配（请求序号防旧词覆盖） ---- */
+
+  /** 搜索页统一错误态：区分“无结果”与“服务异常”，避免文案自相矛盾 */
+  function svShowError(kw, err) {
+    console.warn('[svSearch] load failed for', kw, err && (err.stack || err.message || err));
+    var sum = $('#svSummary');
+    if (sum) sum.textContent = '搜索服务开小差了，请稍后重试';
+    var title = $('#svEmptyTitle');
+    if (title) title.textContent = '搜索暂时不可用';
+    var empty = $('#svEmpty');
+    if (empty) empty.hidden = false;
+    var tip = $('#svEmptyTip');
+    if (tip) tip.textContent = '网络或搜索服务暂时不可用，请检查网络后重试；也可以试试其他关键词。';
+    svFillChips($('#svEmptyChips'), HOT_WORDS);
+  }
+
+  /** 单源超时兜底：慢/挂起源（如 Audius 节点无响应）不能让聚合页永久骨架 */
+  function svWithTimeout(p, ms, fallback) {
+    var timer;
+    var tp = new Promise(function (resolve) { timer = setTimeout(function () { resolve(fallback); }, ms); });
+    return Promise.race([
+      Promise.resolve(p).then(function (v) { clearTimeout(timer); return v; },
+        function () { clearTimeout(timer); return fallback; }),
+      tp
+    ]);
+  }
+
+  function svLoad(kw) {
+    var seq = ++svState.seq;
+    Promise.all([
+      svWithTimeout(svFetchOnlineTracks(kw), 20000, []),
+      svWithTimeout(Promise.resolve(svLocalTracks(kw, 40)), 3000, []),
+      svWithTimeout(svFetchBackend(kw), 12000, null),
+      svWithTimeout(svFetchItunesEntities(kw), 12000, { artists: [], albums: [] })
+    ]).then(function (rs) {
+      if (seq !== svState.seq || svState.kw !== kw) return;
+      var songs = mergeUniqueTracks(rs[0] || [], rs[1] || []).slice(0, 60);
+      var back = rs[2], it = rs[3] || { artists: [], albums: [] };
+      var singers = [], albums = [], playlists = [];
+      try {
+        if (back) {
+          ((back.singer && back.singer.records) || []).forEach(function (x) { try { singers.push(svMapSinger(x)); } catch (e) {} });
+          ((back.album && back.album.records) || []).forEach(function (x) { try { albums.push(svMapAlbum(x)); } catch (e) {} });
+          ((back.playlist && back.playlist.records) || []).forEach(function (x) { try { playlists.push(svMapPlaylist(x)); } catch (e) {} });
+        }
+        (it.artists || []).forEach(function (a) {
+          singers.push({
+            id: 'itart_' + a.id, kind: 'itunes-artist', round: true, raw: a,
+            name: a.name || '', sub: a.genre || '歌手', art: a.art || ''
+          });
+        });
+        (it.albums || []).forEach(function (c) {
+          albums.push({
+            id: 'italb_' + c.id, kind: 'itunes-album', round: false, raw: c,
+            name: c.name || '',
+            sub: [c.artist, c.count ? c.count + ' 首' : ''].filter(Boolean).join(' · ') || '专辑',
+            art: c.art || ''
+          });
+        });
+        singers = svDedupEntities(singers).slice(0, 30);
+        albums = svDedupEntities(albums).slice(0, 30);
+        playlists = svDedupEntities(playlists).slice(0, 30);
+      } catch (ce) {
+        console.warn('[svSearch] entity assembly degraded:', ce && (ce.message || ce));
+      }
+      svState.data = { songs: songs, singers: singers, albums: albums, playlists: playlists };
+      try {
+        svRenderResult();
+      } catch (re) {
+        if (seq !== svState.seq || svState.kw !== kw) return;
+        svShowError(kw, re);
+      }
+    }).catch(function (err) {
+      if (seq !== svState.seq || svState.kw !== kw) return;
+      svShowError(kw, err);
+    });
+  }
+
+  /* ---- 渲染 ---- */
+
+  function svRenderResult() {
+    var d = svState.data;
+    if (!d) return;
+    var kw = svState.kw;
+    var nS = d.songs.length, nAr = d.singers.length, nAl = d.albums.length, nPl = d.playlists.length;
+
+    $('#svCountSong').textContent = nS ? String(nS) : '';
+    $('#svCountSinger').textContent = nAr ? String(nAr) : '';
+    $('#svCountAlbum').textContent = nAl ? String(nAl) : '';
+    $('#svCountPlaylist').textContent = nPl ? String(nPl) : '';
+
+    var total = nS + nAr + nAl + nPl;
+    var sum = $('#svSummary');
+    if (total === 0) {
+      sum.textContent = '没有找到与 “' + kw + '” 相关的结果';
+    } else {
+      var parts = [];
+      if (nS) parts.push(nS + ' 首单曲');
+      if (nAr) parts.push(nAr + ' 位歌手');
+      if (nAl) parts.push(nAl + ' 张专辑');
+      if (nPl) parts.push(nPl + ' 个歌单');
+      sum.textContent = '为你找到 ' + parts.join(' · ');
+    }
+
+    var empty = $('#svEmpty');
+    if (total === 0) {
+      var et = $('#svEmptyTitle');
+      if (et) et.textContent = '没有找到相关结果';
+      empty.hidden = false;
+      $('#svEmptyTip').textContent = '换个关键词试试，或检查是否有错别字；也可以试试拼音或更短的词。';
+      svFillChips($('#svEmptyChips'), HOT_WORDS);
+    } else {
+      empty.hidden = true;
+    }
+
+    var best = $('#svBest');
+    if (nS) {
+      best.hidden = false;
+      svRenderBest(best, d.songs[0], d.songs);
+    } else {
+      best.hidden = true;
+    }
+
+    $('#svSecSongs').hidden = !nS;
+    svRenderSongRows($('#svAllSongs'), nS ? d.songs.slice(0, 8) : [], d.songs);
+
+    $('#svSecSingers').hidden = !nAr;
+    var rowSingers = $('#svAllSingers');
+    rowSingers.replaceChildren();
+    d.singers.slice(0, 12).forEach(function (a) { rowSingers.appendChild(svEntityCard(a)); });
+
+    $('#svSecAlbums').hidden = !nAl;
+    var rowAlbums = $('#svAllAlbums');
+    rowAlbums.replaceChildren();
+    d.albums.slice(0, 12).forEach(function (a) { rowAlbums.appendChild(svEntityCard(a)); });
+
+    $('#svSecPlaylists').hidden = !nPl;
+    var rowPl = $('#svAllPlaylists');
+    rowPl.replaceChildren();
+    d.playlists.slice(0, 12).forEach(function (p) { rowPl.appendChild(svEntityCard(p)); });
+
+    svRenderSongRows($('#svSongList'), d.songs, d.songs);
+    $('#svSongHint').textContent = nS ? '共 ' + nS + ' 首' : '';
+    svRenderGrid($('#svSingerGrid'), d.singers, '歌手');
+    svRenderGrid($('#svAlbumGrid'), d.albums, '专辑');
+    svRenderGrid($('#svPlaylistGrid'), d.playlists, '歌单');
+
+    if (total === 0) {
+      // 全空：只留统一空态，避免面板内提示与空态重复
+      ['svPaneAll', 'svPaneSong', 'svPaneSinger', 'svPaneAlbum', 'svPanePlaylist'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.hidden = true;
+      });
+    } else {
+      svApplyTabUI(svState.tab);
+    }
+  }
+
+  /** 搜索页歌曲行：结构/交互与 #trackList 的 .trow 完全一致，队列上下文为本次结果 */
+  function svSongRow(t, i, ids) {
+    var row = document.createElement('div');
+    var liked = P.isLiked(t.id);
+    row.className = 'trow';
+    row.setAttribute('data-id', t.id);
+    row.innerHTML =
+      '<div class="trow__idx"><b>' + (i + 1) + '</b><span class="trow__play">' + icon('play') + '</span></div>' +
+      '<div class="cover trow__cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
+        (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="">' : '') +
+      '</div>' +
+      '<div class="trow__name"><b class="trow__title"></b><span class="trow__album"></span></div>' +
+      '<div class="trow__artist"></div>' +
+      '<div class="trow__genre"></div>' +
+      '<div class="trow__dur"></div>' +
+      '<div class="trow__actions" role="group" aria-label="歌曲快捷操作">' +
+        '<button class="trow__act" type="button" data-row-act="next" title="下一首播放" aria-label="下一首播放">' + icon('list-plus') + '</button>' +
+        '<button class="trow__act" type="button" data-row-act="queue" title="加入播放队列" aria-label="加入播放队列">' + icon('playlist-plus') + '</button>' +
+        '<button class="trow__act trow__act--like' + (liked ? ' is-liked' : '') + '" type="button" data-row-act="like" data-id="' + t.id + '" title="' + (liked ? '取消收藏' : '收藏') + '" aria-label="' + (liked ? '取消收藏' : '收藏') + '" aria-pressed="' + (liked ? 'true' : 'false') + '">' + icon('heart') + '</button>' +
+        '<button class="trow__act trow__act--more" type="button" data-row-act="more" title="更多操作" aria-label="更多操作">' + icon('more') + '</button>' +
+      '</div>';
+    row.querySelector('.trow__title').textContent = t.title;
+    row.querySelector('.trow__album').textContent = t.album || '';
+    row.querySelector('.trow__genre').textContent = t.genre || '';
+    row.querySelector('.trow__dur').textContent = fmtTime(t.duration);
+    var ael = row.querySelector('.trow__artist');
+    ael.textContent = t.artist;
+    ael.classList.add('trow__artist--link');
+    ael.title = '查看 ' + t.artist + ' 的艺人页';
+    ael.addEventListener('click', function (e) { e.stopPropagation(); openArtist(t); });
+
+    row.addEventListener('click', function () { P.setQueue(ids, i); });
+    row.addEventListener('mouseenter', function () { if (t.src) P.preview(t.src, 0); });
+    row.addEventListener('mouseleave', function () { P.stopPreview(); });
+    return row;
+  }
+
+  function svRenderSongRows(box, songs, allSongs) {
+    if (!box) return;
+    box.replaceChildren();
+    if (!songs.length) {
+      var p = document.createElement('p');
+      p.className = 'sv-pane-empty';
+      p.textContent = '该分类暂无内容，看看其他分类吧';
+      box.appendChild(p);
+      return;
+    }
+    var ids = allSongs.map(function (t) { return t.id; });
+    songs.forEach(function (t) {
+      var idx = allSongs.indexOf(t);
+      box.appendChild(svSongRow(t, idx < 0 ? 0 : idx, ids));
+    });
+  }
+
+  /** 最佳匹配大卡 */
+  function svRenderBest(box, t, all) {
+    var liked = P.isLiked(t.id);
+    box.innerHTML =
+      '<div class="sv-best__cover cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
+        (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="">' : '') +
+      '</div>' +
+      '<div class="sv-best__info">' +
+        '<p class="sv-best__tag">最佳匹配</p>' +
+        '<h3 class="sv-best__title"></h3>' +
+        '<p class="sv-best__meta"></p>' +
+        '<div class="sv-best__actions">' +
+          '<button class="btn btn--neon sv-best__play" type="button">' +
+            '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>播放' +
+          '</button>' +
+          '<button class="trow__act trow__act--like sv-best__like' + (liked ? ' is-liked' : '') + '" type="button" data-id="' + t.id + '" title="' + (liked ? '取消收藏' : '收藏') + '" aria-label="' + (liked ? '取消收藏' : '收藏') + '" aria-pressed="' + (liked ? 'true' : 'false') + '">' + icon('heart') + '</button>' +
+          '<button class="trow__act trow__act--more sv-best__more" type="button" title="更多操作" aria-label="更多操作">' + icon('more') + '</button>' +
+        '</div>' +
+      '</div>';
+    box.querySelector('.sv-best__title').textContent = t.title;
+    box.querySelector('.sv-best__meta').textContent = [t.artist, t.album].filter(Boolean).join(' · ');
+    box.querySelector('.sv-best__play').addEventListener('click', function () {
+      P.setQueue(all.map(function (x) { return x.id; }), 0);
+    });
+    box.querySelector('.sv-best__like').addEventListener('click', function () { P.toggleLike(t.id); });
+    box.querySelector('.sv-best__more').addEventListener('click', function (e) {
+      if (!svOpenCtx) return;
+      var r = e.currentTarget.getBoundingClientRect();
+      svOpenCtx(t.id, r.right - 168, r.bottom + 6);
+    });
+  }
+
+  /** 歌手/专辑/歌单实体卡 */
+  function svEntityCard(e) {
+    var card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'sv-card' + (e.round ? ' sv-card--artist' : '');
+    var g = gradientFor(hash(e.id + e.name));
+    var cover = document.createElement('span');
+    cover.className = 'sv-card__cover' + (e.round ? ' sv-card__cover--round' : '');
+    cover.style.setProperty('--g1', g[0]);
+    cover.style.setProperty('--g2', g[1]);
+    if (e.art) {
+      cover.appendChild(coverImg(e.art, e.id, (e.name || '?').charAt(0), 'sv-card__img'));
+    } else {
+      var ph = document.createElement('span');
+      ph.className = 'sv-card__ph';
+      ph.textContent = (e.name || '?').charAt(0);
+      cover.appendChild(ph);
+    }
+    var name = document.createElement('span');
+    name.className = 'sv-card__name';
+    name.textContent = e.name;
+    var sub = document.createElement('span');
+    sub.className = 'sv-card__sub';
+    sub.textContent = e.sub || '';
+    card.appendChild(cover);
+    card.appendChild(name);
+    card.appendChild(sub);
+    card.addEventListener('click', function () { svOpenEntity(e); });
+    return card;
+  }
+
+  function svRenderGrid(box, list, label) {
+    if (!box) return;
+    box.replaceChildren();
+    if (!list.length) {
+      var p = document.createElement('p');
+      p.className = 'sv-pane-empty';
+      p.textContent = '暂无相关' + label + '，看看其他分类吧';
+      box.appendChild(p);
+      return;
+    }
+    list.forEach(function (e) { box.appendChild(svEntityCard(e)); });
+  }
+
+  function svOpenEntity(e) {
+    if (e.kind === 'itunes-artist') {
+      var a = e.raw, g = gradientFor(hash(a.id));
+      openArtist({
+        id: a.id, artist: a.name, artistId: a.artistId, art: a.art, artLarge: a.art,
+        source: 'itunes', c1: g[0], c2: g[1]
+      });
+    } else if (e.kind === 'itunes-album') {
+      openAlbum(e.raw);
+    } else if (e.kind === 'server' && e.raw && e.raw.id != null && e.id.indexOf('svar_') === 0) {
+      var g2 = gradientFor(hash(e.id));
+      openArtist({
+        id: e.id, artist: e.name, art: e.art, artLarge: e.art,
+        source: 'server', c1: g2[0], c2: g2[1]
+      });
+    } else if (e.kind === 'server' && e.id.indexOf('svalb_') === 0) {
+      openAlbum({ id: e.id, name: e.name, artist: '', art: e.art });
+    } else if (e.kind === 'server' && e.id.indexOf('svpl_') === 0) {
+      svOpenServerPlaylist(e.raw.id);
+    }
+  }
+
+  /** 后端歌单详情 → 复用 #playlistModal 渲染管线 */
+  function svOpenServerPlaylist(id) {
+    var modal = $('#playlistModal');
+    if (!modal || !A || !A.request) return;
+    var seq = ++state.plqModalSeq;
+    state.plqModalId = 'svpl_' + id;
+    modal.hidden = false;
+    $('#scrim7').hidden = false;
+    $('#plqTitle').textContent = '加载中…';
+    $('#plqMeta').textContent = '';
+    $('#plqDesc').textContent = '';
+    $('#plqCover').replaceChildren();
+    $('#plqTracks').innerHTML = '<p class="empty">正在加载歌单…</p>';
+    $('#plqPlayAll').disabled = true;
+
+    A.request('/playlists/' + id).then(function (detail) {
+      if (seq !== state.plqModalSeq) return;
+      var pl = (detail && detail.playlist) || {};
+      var songs = ((detail && detail.songs) || []).map(registerServerSong).filter(Boolean);
+      paintPlaylistModal({
+        local: true,
+        id: 'svpl_' + id,
+        name: pl.name || '歌单',
+        cover: pl.cover || '',
+        description: pl.description || '',
+        playCount: pl.playCount || 0,
+        trackCount: songs.length,
+        creator: '绿音编辑',
+        tracks: songs.map(function (t) {
+          return {
+            id: t.id, source: 'server', title: t.title, artist: t.artist,
+            album: t.album, duration: t.duration, art: t.art, src: t.src
+          };
+        })
+      }, seq);
+    }).catch(function () {
+      if (seq !== state.plqModalSeq) return;
+      paintPlaylistModal(null, seq);
+    });
+  }
+
+  /* ---- chips / 着陆页 ---- */
+
+  function svFillChips(box, words) {
+    if (!box) return;
+    box.replaceChildren();
+    (words || []).forEach(function (w) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sv-chip';
+      b.textContent = w;
+      b.addEventListener('click', function () { svNavigate(w, 'all'); });
+      box.appendChild(b);
+    });
+  }
+
+  function svRenderLandingChips() {
+    var hist = state.searchHistory || [];
+    var card = $('#svHistCard');
+    if (card) card.hidden = !hist.length;
+    svFillChips($('#svHistChips'), hist);
+    svFillChips($('#svHotChips'), HOT_WORDS);
+  }
+
+  /** 搜索页静态事件（表单 / Tab / chips / 播放全部 / 空态）；行操作委托在 DOMContentLoaded 内绑定 */
+  function bindSearchPage() {
+    if (window.__svBound) return;
+    window.__svBound = true;
+
+    var lf = $('#svLandingForm');
+    if (lf) lf.addEventListener('submit', function (e) {
+      e.preventDefault();
+      svNavigate($('#svLandingInput').value, 'all');
+    });
+
+    var hf = $('#svHeadForm');
+    if (hf) hf.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var kw = $('#svHeadInput').value;
+      var tab = (svState.kw === String(kw || '').trim()) ? svState.tab : 'all';
+      svNavigate(kw, tab);
+    });
+
+    var hc = $('#svHeadClear');
+    if (hc) hc.addEventListener('click', function () { svNavigate('', 'all'); });
+
+    var histClear = $('#svHistClear');
+    if (histClear) histClear.addEventListener('click', function () {
+      state.searchHistory = [];
+      store.set('searchHistory', []);
+      svRenderLandingChips();
+    });
+
+    var tabs = $('#svTabs');
+    if (tabs) tabs.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-stab]') : null;
+      if (!b || !tabs.contains(b)) return;
+      svSetTab(b.getAttribute('data-stab'), true);
+    });
+
+    var allPane = $('#svPaneAll');
+    if (allPane) allPane.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-gotab]') : null;
+      if (!b) return;
+      svSetTab(b.getAttribute('data-gotab'), true);
+    });
+
+    var playAll = $('#svPlayAll');
+    if (playAll) playAll.addEventListener('click', function () {
+      var d = svState.data;
+      if (!d || !d.songs.length) return;
+      P.setQueue(d.songs.map(function (t) { return t.id; }), 0);
+    });
+
+    var emptyClear = $('#svEmpty [data-sv-act="clear"]');
+    if (emptyClear) emptyClear.addEventListener('click', function () {
+      svNavigate('', 'all');
+      var ti = $('#searchInput');
+      if (ti) ti.focus();
+    });
+
+    svRenderLandingChips();
   }
 
   /* ============ 关注歌手 ============ */
@@ -4244,10 +4975,12 @@
     var srt = $('#artistView');
     var plq = $('#playlistsView');
     var nws = $('#newsongsView');
+    var sv = $('#searchView');
     if (sng) sng.hidden = view !== 'singers';
     if (srt) srt.hidden = view !== 'artist';
     if (plq) plq.hidden = view !== 'playlists';
     if (nws) nws.hidden = view !== 'newsongs';
+    if (sv) sv.hidden = view !== 'search';
 
     if (view === 'fav') renderFavorites();
     if (view === 'history') renderHistory();
@@ -4257,13 +4990,21 @@
     if (view === 'artist') renderArtistView(param || state.srt.id);
     if (view === 'playlists') renderPlaylistsView();
     if (view === 'newsongs') renderNewsongsView();
-    if (view === 'singers' || view === 'artist' || view === 'playlists' || view === 'newsongs') {
+    if (view === 'singers' || view === 'artist' || view === 'playlists' || view === 'newsongs' || view === 'search') {
       try { window.scrollTo(0, 0); } catch (e) {}
     }
   }
 
   function handleHash() {
     var h = location.hash || '';
+    // v20261221e：聚合搜索归纳页路由 #search?kw=&tab=
+    var sm = /^#search(?:\?(.+))?$/.exec(h);
+    if (sm) {
+      var sp = new URLSearchParams(sm[1] || '');
+      var tab = sp.get('tab') || 'all';
+      openSearchPage(sp.get('kw') || '', SV_TABS.indexOf(tab) >= 0 ? tab : 'all', { fromHash: true });
+      return;
+    }
     if (h === '#singers') { showView('singers'); return; }
     if (h === '#playlists') { showView('playlists'); return; }
     if (h === '#newsongs') { showView('newsongs'); return; }
@@ -4679,7 +5420,8 @@
         panel.hidden = false;
         bindPanelChips();
       }
-      doSearch();
+      // v20261221e：输入过程只做本地/联想下拉，不再向隐藏的 #trackList 发联网搜索；
+      // 统一在 Enter / 点联想词 / 点热词后进入聚合搜索归纳页。
     });
     input.addEventListener('keydown', function (e) {
       var suggestBox = $('#spSuggest');
@@ -4691,14 +5433,26 @@
       } else if (e.key === 'ArrowUp' && suggestionOpen && items.length) {
         e.preventDefault();
         updateSearchSuggestActive(searchSuggestIndex <= 0 ? items.length - 1 : searchSuggestIndex - 1);
-      } else if (e.key === 'Enter' && suggestionOpen && searchSuggestIndex >= 0 && items[searchSuggestIndex]) {
+      } else if (e.key === 'Enter' && !e.isComposing && suggestionOpen && searchSuggestIndex >= 0 && items[searchSuggestIndex]) {
         e.preventDefault();
         applySearchSuggestion(items[searchSuggestIndex].getAttribute('data-value'));
+      } else if (e.key === 'Enter' && !e.isComposing) {
+        // 无高亮联想时以当前输入词进入归纳页（空词则进入搜索着陆页）
+        e.preventDefault();
+        svNavigate(input.value, 'all');
       } else if (e.key === 'Escape' && suggestionOpen) {
         $('#searchPanel').hidden = true;
       }
     });
     clearBtn.addEventListener('click', function () {
+      // 在搜索归纳页内：清除 = 回到搜索着陆页（保留归纳页上下文）
+      var sv = $('#searchView');
+      if (sv && !sv.hidden) {
+        input.value = '';
+        clearBtn.hidden = true;
+        svNavigate('', 'all');
+        return;
+      }
       input.value = ''; state.keyword = ''; state.remoteSearch = false; clearBtn.hidden = true;
       suppressSearchPanelOnce = false;
       clearSearchSuggest();
@@ -4851,7 +5605,13 @@
         clearSearchSuggest();
         $('#searchPanel').hidden = true;
         var kw = input.value.trim();
-        if (kw) runSearchByType(kw, state.searchType).catch(function () {});
+        // v20261221e：面板内分类切换直接进归纳页对应 Tab
+        if (kw) {
+          var map = { song: 'song', artist: 'singer', album: 'album' };
+          svNavigate(kw, map[state.searchType] || 'all');
+        } else {
+          input.focus();
+        }
       });
     });
 
@@ -5011,6 +5771,42 @@
         }
       }, true);
     }
+
+    // v20261221e：聚合搜索页歌曲行复用同一套快捷操作行为（综合页 + 单曲 Tab）
+    svOpenCtx = openCtx;
+    function svRowActHandler(e) {
+      var box = e.currentTarget;
+      var btn = e.target && e.target.closest ? e.target.closest('[data-row-act]') : null;
+      if (!btn || !box.contains(btn)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var act = btn.getAttribute('data-row-act');
+      var row = btn.closest('.trow');
+      var id = row ? row.getAttribute('data-id') : '';
+      if (!id) return;
+      if (act === 'next') {
+        if (P.playNext && P.playNext(id)) toast('已设为下一首播放');
+        else toast('当前歌曲已在播放');
+      } else if (act === 'queue') {
+        if (P.queue.indexOf(id) === -1) {
+          P.addToQueue(id, false);
+          toast('已加入播放队列');
+        } else {
+          toast('这首歌已在播放队列');
+        }
+      } else if (act === 'like') {
+        var liked = P.toggleLike(id);
+        toast(liked ? '已收藏' : '已取消收藏');
+      } else if (act === 'more') {
+        var r = btn.getBoundingClientRect();
+        openCtx(id, r.right - 168, r.bottom + 6);
+      }
+    }
+    ['#svAllSongs', '#svSongList'].forEach(function (sel) {
+      var box = $(sel);
+      if (box) box.addEventListener('click', svRowActHandler, true);
+    });
+    bindSearchPage();
 
     $$('.swatch').forEach(function (s) {
       s.addEventListener('click', function () { setAccent(s.getAttribute('data-accent')); });
