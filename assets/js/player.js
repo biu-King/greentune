@@ -236,6 +236,35 @@
       return actual < 25;
     },
 
+    // 即时占位波形：WaveSurfer 若不传 peaks，会先 fetch 整曲并 decodeAudioData，
+    // 导致“点歌后等整曲下载/解码完才 ready/play”。用稳定伪峰值先让 MediaElement 起播，
+    // 波形仅作进度视觉，真实播放链路仍走音频直连/缓存。
+    _peaksCache: Object.create(null),
+    _makePeaks: function (seed, bars) {
+      bars = bars || 720;
+      var key = String(seed || 'gt');
+      if (this._peaksCache[key]) return this._peaksCache[key];
+      var h = 2166136261 >>> 0, i, code;
+      for (i = 0; i < key.length; i++) {
+        code = key.charCodeAt(i);
+        h = Math.imul(h ^ code, 16777619) >>> 0;
+      }
+      var phase = (h % 1000) / 1000;
+      var arr = new Array(bars);
+      for (i = 0; i < bars; i++) {
+        h = (Math.imul(h, 1664525) + 1013904223) >>> 0;
+        var r = h / 4294967296;
+        var edgeEnvelope = 0.42 + 0.58 * Math.sin(Math.PI * (i + 1) / (bars + 1));
+        var pulse = 0.70 + 0.30 * Math.sin(i * 0.115 + phase * 6.283);
+        arr[i] = Math.max(-1, Math.min(1, ((r * 2 - 1) * 0.58 * edgeEnvelope * pulse)
+          + Math.sin(i * 0.37 + phase * 6.283) * 0.10 * edgeEnvelope));
+      }
+      this._peaksCache[key] = arr;
+      var keys = Object.keys(this._peaksCache);
+      if (keys.length > 40) delete this._peaksCache[keys[0]];
+      return arr;
+    },
+
     /** 解析单个源 → 返回可直接播放的 URL */
     _resolveCandidate: function (src, switchToken) {
       var self = this;
@@ -448,16 +477,49 @@
         self._resolveCandidate(src, expectedToken).then(function (useSrc) {
           if (self._switchToken !== expectedToken) return;
           var readyHandled = false;
+          var expected = expectedForSource || track.duration || 0;
+          var clipProtected = !track.preview && track.source !== 'itunes' && track.source !== 'audius';
+          var durationVerifyArmed = false;
+
+          function verifyDurationLater() {
+            var me2 = null, timer = 0, done = false;
+            try { me2 = self.ws.getMediaElement(); } catch (e) {}
+            if (!me2) return;
+            function cleanup() {
+              if (timer) clearTimeout(timer);
+              try { me2.removeEventListener('loadedmetadata', check); } catch (e) {}
+              try { me2.removeEventListener('durationchange', check); } catch (e) {}
+            }
+            function check() {
+              if (done) return;
+              if (self._switchToken !== expectedToken) { done = true; cleanup(); return; }
+              var actual = 0;
+              try { actual = self.ws.getDuration() || me2.duration || 0; } catch (e) {}
+              if (!(actual > 0)) return;
+              done = true;
+              cleanup();
+              if (clipProtected && self._isClip(actual, expected)) {
+                console.warn('[P] late clip detected (' + actual.toFixed(1) + 's), trying next full source');
+                try { self.ws.pause(); } catch (e) {}
+                self._markBad(src);
+                tryNext('clip');
+                return;
+              }
+              self.fullDuration = actual;
+              self.emit('ready', self.displayDuration());
+            }
+            me2.addEventListener('loadedmetadata', check);
+            me2.addEventListener('durationchange', check);
+            timer = setTimeout(function () { done = true; cleanup(); }, 6000);
+          }
 
           function handleReady() {
             if (readyHandled || self._switchToken !== expectedToken) return;
             readyHandled = true;
             var actual = 0;
             try { actual = self.ws.getDuration() || 0; } catch (e) {}
-            var expected = expectedForSource || track.duration || 0;
-            // iTunes preview (30s) / Audius full track: 跳过 clip 检测
-            if (!track.preview && track.source !== 'itunes' && track.source !== 'audius'
-                && self._isClip(actual, expected)) {
+            // 传入 peaks 后 WaveSurfer 不等整曲解码；若元数据已就绪则当场识别试听片段。
+            if (actual > 0 && clipProtected && self._isClip(actual, expected)) {
               console.warn('[P] clip detected (' + actual.toFixed(1) + 's), trying next full source');
               try { self.ws.pause(); } catch (e) {}
               self._markBad(src);
@@ -472,6 +534,11 @@
             self._isSwitching = false;
             didPlay = true;
             if (autoplay) self.play();
+            // 元数据尚未到达时先让音频起播，后台拿到真实时长再补做 30s 片段校验。
+            if (actual <= 0 && clipProtected && !durationVerifyArmed) {
+              durationVerifyArmed = true;
+              verifyDurationLater();
+            }
           }
 
           var me = null;
@@ -486,7 +553,10 @@
             self._markBad(src);
             tryNext('error');
           });
-          self.ws.load(useSrc);
+          // 关键提速：提供本地稳定 peaks + 预估时长，跳过 WaveSurfer 默认整曲 fetch/decode。
+          // MediaElement 直接边缓冲边播；peaks 只负责即时波形外观与进度反馈。
+          var instantPeaks = self._makePeaks(track.id + '|' + src);
+          self.ws.load(useSrc, instantPeaks, expected || track.duration || 180);
           // 兜底：ready 事件偶发丢失时继续下一源
           setTimeout(function () {
             if (self._switchToken !== expectedToken || readyHandled) return;
