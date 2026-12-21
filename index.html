@@ -57,9 +57,9 @@
 <link rel="dns-prefetch" href="https://p1.music.126.net">
 <link rel="dns-prefetch" href="https://p2.music.126.net">
 <!-- preload 关键 CSS/JS → LCP 提速 -->
-<link rel="preload" as="style" href="assets/css/style.css?v=20261221e">
-<link rel="preload" as="style" href="assets/css/theme-light.css?v=20261221e">
-<link rel="preload" as="script" href="assets/js/fx.js?v=20261221e">
+<link rel="preload" as="style" href="assets/css/style.css?v=20261221f">
+<link rel="preload" as="style" href="assets/css/theme-light.css?v=20261221f">
+<link rel="preload" as="script" href="assets/js/fx.js?v=20261221f">
 <title>绿音音乐 GreenTune — 发现好音乐，听见每一句歌词</title>
 <meta name="description" content="绿音音乐 GreenTune — 海量在线音乐与沉浸式 3D 粒子歌词，支持关怀模式与自定义主题皮肤，逐句歌词与播放进度实时对齐。">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
@@ -69,19 +69,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="assets/css/style.css?v=20261221e">
-<link rel="stylesheet" href="assets/css/fx2.css?v=20261221e">
-<link rel="stylesheet" href="assets/css/theme-light.css?v=20261221e">
-<link rel="stylesheet" href="assets/css/stage.css?v=20261221e">
-<link rel="stylesheet" href="assets/css/ins-2026.css?v=20261221e">
-<link rel="stylesheet" href="assets/css/particle-panel.css?v=20261221e">
-<link rel="stylesheet" href="assets/css/v9.css?v=20261221e">
+<link rel="stylesheet" href="assets/css/style.css?v=20261221f">
+<link rel="stylesheet" href="assets/css/fx2.css?v=20261221f">
+<link rel="stylesheet" href="assets/css/theme-light.css?v=20261221f">
+<link rel="stylesheet" href="assets/css/stage.css?v=20261221f">
+<link rel="stylesheet" href="assets/css/ins-2026.css?v=20261221f">
+<link rel="stylesheet" href="assets/css/particle-panel.css?v=20261221f">
+<link rel="stylesheet" href="assets/css/v9.css?v=20261221f">
 <!-- 开源播放器皮肤: APlayer (MIT) 基础样式 + 本项目概念版悬浮舱适配层 -->
-<link rel="stylesheet" href="assets/vendor/aplayer/APlayer.min.css?v=20261221e">
-<link rel="stylesheet" href="assets/css/player-concept.css?v=20261221e">
+<link rel="stylesheet" href="assets/vendor/aplayer/APlayer.min.css?v=20261221f">
+<link rel="stylesheet" href="assets/css/player-concept.css?v=20261221f">
 <!-- 用户自定义主题皮肤层 (最后加载, 覆盖强调色/光晕/播放器配色) -->
-<link rel="stylesheet" href="assets/css/skins.css?v=20261221e">
-<link rel="stylesheet" href="assets/css/interactions.css?v=20261221e">
+<link rel="stylesheet" href="assets/css/skins.css?v=20261221f">
+<link rel="stylesheet" href="assets/css/interactions.css?v=20261221f">
 </head>
 <body>
 <!-- DIY 粒子层容器（三个页面共用，默认 wave 波浪点阵 + 泛光） -->
@@ -117,6 +117,10 @@
 <symbol id="i-volume-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></symbol>
 <symbol id="i-mic-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.4 14a1 1 0 0 1-1 .6 8.7 8.7 0 0 1-2.8 0 1 1 0 0 1-1-.6"/><path d="M18 6a2 2 0 0 0-2-2h-1a2 2 0 0 0-2 2v7a6 6 0 0 0 12 0V6Z"/><path d="M6 8a2 2 0 0 0-4 0v3a6 6 0 0 0 6 6v-2a4 4 0 0 1-4-4V8Z"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+<symbol id="i-at" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></symbol>
 <symbol id="i-more" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></symbol>
 <symbol id="i-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
 <symbol id="i-chevron-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></symbol>
@@ -877,23 +881,124 @@
 </div>
 <div class="scrim" id="scrim4" hidden></div>
 
-<!-- 登录弹窗 -->
-<div class="modal modal--login" id="loginModal" hidden role="dialog" aria-modal="true" aria-label="登录">
-  <div class="modal__head">
-    <div class="modal__meta"><h3>登录绿音</h3><p>登录后同步收藏、歌单与播放记录</p></div>
-    <button class="icon-btn" id="loginClose" type="button" aria-label="关闭"><svg aria-hidden="true"><use href="#i-x"></use></svg></button>
+<!-- 登录 / 注册 认证弹窗 · Ins 氛围感 -->
+<div class="auth-modal" id="authModal" hidden role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <!-- 左侧品牌区 -->
+  <div class="auth-modal__brand" aria-hidden="true">
+    <div class="auth-brand__disc"></div>
+    <div class="auth-brand__title">绿音 GreenTune</div>
+    <div class="auth-brand__tag">sound · that · feels · right</div>
+    <div class="auth-brand__bullets">
+      <span>✦ 跨端收藏与歌单同步</span>
+      <span>✦ 个性化播放记录</span>
+      <span>✦ 独家音乐人频道</span>
+    </div>
   </div>
-  <div class="modal__body">
-    <label class="login-field"><span>账号</span><input id="loginUser" maxlength="32" placeholder="用户名"></label>
-    <label class="login-field"><span>密码</span><input id="loginPass" type="password" maxlength="64" placeholder="密码"></label>
-    <div class="login-actions">
-      <button class="btn btn--neon" type="button" id="loginGo">登录</button>
-      <button class="btn btn--ghost" type="button" id="loginReg">注册</button>
-      <button class="btn btn--ghost" type="button" id="loginCancel">暂不登录</button>
+  <!-- 右侧表单区 -->
+  <div class="auth-modal__panel">
+    <button class="auth-close icon-btn" id="authClose" type="button" aria-label="关闭"><svg aria-hidden="true"><use href="#i-x"></use></svg></button>
+    <div class="auth-head">
+      <div class="auth-tabs" role="tablist">
+        <button class="auth-tab is-active" data-auth-tab="login" role="tab" aria-selected="true" id="authTabLogin" type="button">登录</button>
+        <button class="auth-tab" data-auth-tab="register" role="tab" aria-selected="false" id="authTabRegister" type="button">注册</button>
+        <span class="auth-tabs__bar" aria-hidden="true"></span>
+      </div>
+      <h2 class="auth-title" id="authTitle">欢迎回来</h2>
+      <p class="auth-sub" id="authSub">登录后收藏、歌单与播放记录与服务器同步</p>
+    </div>
+
+    <!-- 登录 panel -->
+    <form class="auth-form auth-form--login" id="authFormLogin" novalidate autocomplete="on">
+      <label class="auth-field">
+        <span class="auth-field__label">账号</span>
+        <div class="auth-field__wrap">
+          <svg class="auth-field__icon" aria-hidden="true"><use href="#i-user"></use></svg>
+          <input id="authLoginUser" name="user" autocomplete="username" maxlength="32" placeholder="用户名 / 邮箱" required>
+        </div>
+        <span class="auth-field__msg" data-for="authLoginUser"></span>
+      </label>
+      <label class="auth-field">
+        <span class="auth-field__label">密码</span>
+        <div class="auth-field__wrap">
+          <svg class="auth-field__icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+          <input id="authLoginPass" name="pass" type="password" autocomplete="current-password" maxlength="64" placeholder="密码" required>
+          <button type="button" class="auth-field__eye" data-pass-toggle="authLoginPass" aria-label="显示密码"><svg aria-hidden="true"><use href="#i-eye"></use></svg></button>
+        </div>
+        <span class="auth-field__msg" data-for="authLoginPass"></span>
+      </label>
+      <div class="auth-login__opts">
+        <label class="auth-check"><input type="checkbox" id="authRemember"><span>记住我</span></label>
+        <button type="button" class="auth-link" id="authForgot">忘记密码？</button>
+      </div>
+      <button class="auth-submit btn btn--neon" type="submit" id="authLoginSubmit">
+        <span class="auth-submit__txt">登录</span>
+        <span class="auth-submit__spin" aria-hidden="true"></span>
+      </button>
+      <div class="auth-divider"><span>或</span></div>
+      <div class="auth-third">
+        <button type="button" class="auth-third__btn" data-third="netease" title="网易云账号"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8zm-1-13h2v7h-2zm0 9h2v2h-2z"/></svg></button>
+        <button type="button" class="auth-third__btn" data-third="qq" title="QQ 账号"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8zm-1-13h2v7h-2zm0 9h2v2h-2z"/></svg></button>
+        <button type="button" class="auth-third__btn" data-third="wechat" title="微信"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8zm-1-13h2v7h-2zm0 9h2v2h-2z"/></svg></button>
+      </div>
+    </form>
+
+    <!-- 注册 panel -->
+    <form class="auth-form auth-form--register" id="authFormReg" hidden novalidate autocomplete="on">
+      <label class="auth-field">
+        <span class="auth-field__label">昵称</span>
+        <div class="auth-field__wrap">
+          <svg class="auth-field__icon" aria-hidden="true"><use href="#i-user"></use></svg>
+          <input id="authRegNick" name="nick" maxlength="20" placeholder="最多 20 个字符" required>
+        </div>
+        <span class="auth-field__msg" data-for="authRegNick"></span>
+      </label>
+      <label class="auth-field">
+        <span class="auth-field__label">账号</span>
+        <div class="auth-field__wrap">
+          <svg class="auth-field__icon" aria-hidden="true"><use href="#i-at"></use></svg>
+          <input id="authRegUser" name="user" maxlength="32" placeholder="用户名 / 邮箱" required>
+        </div>
+        <span class="auth-field__msg" data-for="authRegUser"></span>
+      </label>
+      <label class="auth-field">
+        <span class="auth-field__label">密码</span>
+        <div class="auth-field__wrap">
+          <svg class="auth-field__icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+          <input id="authRegPass" name="pass" type="password" maxlength="64" placeholder="至少 8 位，建议含大小写与数字" required>
+          <button type="button" class="auth-field__eye" data-pass-toggle="authRegPass" aria-label="显示密码"><svg aria-hidden="true"><use href="#i-eye"></use></svg></button>
+        </div>
+        <div class="auth-strength" id="authStrength" hidden>
+          <div class="auth-strength__bar" data-level="0"><span></span><span></span><span></span><span></span></div>
+          <span class="auth-strength__label">—</span>
+        </div>
+        <span class="auth-field__msg" data-for="authRegPass"></span>
+      </label>
+      <label class="auth-field">
+        <span class="auth-field__label">确认密码</span>
+        <div class="auth-field__wrap">
+          <svg class="auth-field__icon" aria-hidden="true"><use href="#i-lock"></use></svg>
+          <input id="authRegPass2" name="pass2" type="password" maxlength="64" placeholder="再输一次密码" required>
+          <button type="button" class="auth-field__eye" data-pass-toggle="authRegPass2" aria-label="显示密码"><svg aria-hidden="true"><use href="#i-eye"></use></svg></button>
+        </div>
+        <span class="auth-field__msg" data-for="authRegPass2"></span>
+      </label>
+      <label class="auth-agree">
+        <input type="checkbox" id="authAgree" required>
+        <span>我已阅读并同意 <a class="auth-link" href="javascript:void(0)">《服务条款》</a> 与 <a class="auth-link" href="javascript:void(0)">《隐私政策》</a></span>
+      </label>
+      <span class="auth-field__msg auth-field__msg--agree" data-for="authAgree"></span>
+      <button class="auth-submit btn btn--neon" type="submit" id="authRegSubmit">
+        <span class="auth-submit__txt">创建账号</span>
+        <span class="auth-submit__spin" aria-hidden="true"></span>
+      </button>
+    </form>
+
+    <div class="auth-foot">
+      <span id="authFootText">演示模式下，登录即可体验全部功能。</span>
     </div>
   </div>
 </div>
-<div class="scrim" id="scrim5" hidden></div>
+<div class="scrim scrim--auth" id="scrim5" hidden></div>
 
 <!-- VIP 弹窗 -->
 <div class="modal modal--vip" id="vipModal" hidden role="dialog" aria-modal="true" aria-label="会员中心">
@@ -1110,14 +1215,14 @@
 <script src="assets/vendor/three/UnrealBloomPass.js"></script>
 <script src="assets/vendor/vissonance.umd.js"></script>
 <script src="assets/vendor/Lyrica.umd.js"></script>
-<script src="assets/js/particles.js?v=20261221e"></script>
-<script src="assets/js/particle-panel.js?v=20261221e"></script>
+<script src="assets/js/particles.js?v=20261221f"></script>
+<script src="assets/js/particle-panel.js?v=20261221f"></script>
 <script src="assets/js/lyrics.js"></script>
-<script src="assets/js/sources.js?v=20261221e"></script>
+<script src="assets/js/sources.js?v=20261221f"></script>
 <script src="assets/js/align.js"></script>
 <script src="assets/js/local.js"></script>
-<script src="assets/js/fx.js?v=20261221e"></script>
-<script src="assets/js/player.js?v=20261221e"></script>
+<script src="assets/js/fx.js?v=20261221f"></script>
+<script src="assets/js/player.js?v=20261221f"></script>
 <script>
 /* 公网部署接线：GitHub Pages 与 Sealos 一体域固定连接 24 小时在线的公网后端；
    本地 localhost 开发不设置，仍走 localhost:9090 / 同源自动探测。 */
@@ -1128,13 +1233,13 @@
   }
 })();
 </script>
-<script src="assets/js/api.js?v=20261221e"></script>
-<script src="assets/js/online.js?v=20261221e"></script>
-<script src="assets/js/stage.js?v=20261221e"></script>
-<script src="assets/js/app.js?v=20261221e"></script>
-<script src="assets/js/aurora-stage.js?v=20261221e"></script>
-<script src="assets/js/scene-fx.js?v=20261221e"></script>
-<script src="assets/js/interactions.js?v=20261221e"></script>
+<script src="assets/js/api.js?v=20261221f"></script>
+<script src="assets/js/online.js?v=20261221f"></script>
+<script src="assets/js/stage.js?v=20261221f"></script>
+<script src="assets/js/app.js?v=20261221f"></script>
+<script src="assets/js/aurora-stage.js?v=20261221f"></script>
+<script src="assets/js/scene-fx.js?v=20261221f"></script>
+<script src="assets/js/interactions.js?v=20261221f"></script>
 <!-- 吞掉无意义的跨域 Script error, 让控制台干净 -->
 <script>
   // Script error 是浏览器对跨域脚本错误的安全匿名化, 无法获取堆栈 → 直接吞

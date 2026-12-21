@@ -4587,37 +4587,156 @@
     toast('评论发布成功');
   }
 
-  /* ============ 模拟登录 / 个人中心 ============ */
+  /* ============ 认证：登录 / 注册（v20261221f Ins 氛围 · 双 Tab · 完整校验） ============ */
 
-  var loginMode = 'login'; // login | register
+  var authState = { mode: 'login', bound: false };
 
   function openLogin() {
-    loginMode = 'login';
-    $('#loginModal').hidden = false;
+    switchAuthMode('login', true);
+    $('#authModal').hidden = false;
     $('#scrim5').hidden = false;
+    setTimeout(function () { (authState.mode === 'login' ? $('#authLoginUser') : $('#authRegNick')) && (authState.mode === 'login' ? $('#authLoginUser').focus() : $('#authRegNick').focus()); }, 60);
   }
   function closeLogin() {
-    $('#loginModal').hidden = true;
+    $('#authModal').hidden = true;
     $('#scrim5').hidden = true;
   }
 
-  function doLogin() {
-    var acct = $('#loginUser').value.trim();
-    var pass = $('#loginPass').value;
-
-    function localDemo() {
-      var nick = acct || '绿音旅人';
-      state.user = { nick: nick, mail: '', at: Date.now() };
-      store.set('user', state.user);
-      closeLogin();
-      updateUserUI();
-      toast('欢迎回来，' + nick);
+  /* ---- Tab 切换 ---- */
+  function switchAuthMode(mode, silent) {
+    authState.mode = mode === 'register' ? 'register' : 'login';
+    var isLogin = authState.mode === 'login';
+    // Tabs
+    document.querySelectorAll('.auth-tab').forEach(function (b) {
+      var on = (b.dataset.authTab === authState.mode);
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    // 下划线位置
+    var bar = document.querySelector('.auth-tabs__bar');
+    var active = document.querySelector('.auth-tab.is-active');
+    if (bar && active) {
+      bar.style.width = active.offsetWidth + 'px';
+      bar.style.transform = 'translateX(' + active.offsetLeft + 'px)';
     }
+    // 表单显隐
+    $('#authFormLogin').hidden = !isLogin;
+    $('#authFormReg').hidden = isLogin;
+    // 标题/副标题
+    $('#authTitle').textContent = isLogin ? '欢迎回来' : '创建绿音账号';
+    $('#authSub').textContent = isLogin ?
+      '登录后收藏、歌单与播放记录与服务器同步' :
+      '一个账号，跨设备享受完整音乐体验';
+    // 清空错误/强度
+    clearAuthErrors();
+    updateStrength(0);
+    updateFootHint();
+  }
 
+  /* ---- 字段级错误 ---- */
+  function setFieldMsg(id, msg) {
+    var input = $('#' + id); if (!input) return;
+    var field = input.closest('.auth-field');
+    var msgEl = document.querySelector('.auth-field__msg[data-for="' + id + '"]');
+    if (msgEl) msgEl.textContent = msg || '';
+    if (!msg) { field && field.classList.remove('is-error', 'is-ok'); }
+    else { field && field.classList.add('is-error'); }
+  }
+  function clearAuthErrors() {
+    document.querySelectorAll('.auth-field').forEach(function (f) { f.classList.remove('is-error', 'is-ok'); });
+    document.querySelectorAll('.auth-field__msg').forEach(function (m) { m.textContent = ''; });
+    updateStrength(0);
+  }
+  function updateFootHint(msg) {
+    var el = $('#authFootText'); if (!el) return;
+    el.textContent = msg || (A && A.online ? '登录后收藏、歌单与播放记录自动同步到云端' : '后端暂未连接，登录后以本地演示账号体验全部功能');
+  }
+
+  /* ---- 密码强度评分 0~4 ---- */
+  function scorePassword(p) {
+    if (!p) return 0;
+    var s = 0;
+    if (p.length >= 8) s++;
+    if (p.length >= 12) s++;
+    if (/[a-z]/.test(p) && /[A-Z]/.test(p)) s++;
+    if (/\d/.test(p)) s++;
+    if (/[^\w\s]/.test(p)) s++;
+    return Math.min(4, Math.max(0, s - 1));
+  }
+  function strengthLabel(l) { return ['—', '太弱', '一般', '良好', '强'][l] || '—'; }
+  function updateStrength(level) {
+    var box = $('#authStrength'); if (!box) return;
+    box.hidden = !level;
+    var bar = box.querySelector('.auth-strength__bar');
+    var lbl = box.querySelector('.auth-strength__label');
+    if (bar) bar.dataset.level = String(level);
+    if (lbl) lbl.textContent = strengthLabel(level);
+  }
+
+  /* ---- 表单校验 ---- */
+  function validateLogin() {
+    var ok = true;
+    var acct = ($('#authLoginUser').value || '').trim();
+    var pass = $('#authLoginPass').value || '';
+    if (!acct) { setFieldMsg('authLoginUser', '请输入账号'); ok = false; }
+    else if (acct.length < 3) { setFieldMsg('authLoginUser', '账号至少 3 个字符'); ok = false; }
+    else { setFieldMsg('authLoginUser', ''); }
+    if (!pass) { setFieldMsg('authLoginPass', '请输入密码'); ok = false; }
+    else { setFieldMsg('authLoginPass', ''); }
+    return ok;
+  }
+  function validateRegister() {
+    var ok = true;
+    var nick = ($('#authRegNick').value || '').trim();
+    var acct = ($('#authRegUser').value || '').trim();
+    var pass = $('#authRegPass').value || '';
+    var pass2 = $('#authRegPass2').value || '';
+    var agree = !!$('#authAgree').checked;
+    if (!nick) { setFieldMsg('authRegNick', '请输入昵称'); ok = false; }
+    else if (nick.length > 20) { setFieldMsg('authRegNick', '昵称不超过 20 字符'); ok = false; }
+    else { setFieldMsg('authRegNick', ''); }
+    if (!acct) { setFieldMsg('authRegUser', '请输入账号'); ok = false; }
+    else if (acct.length < 3 || acct.length > 32) { setFieldMsg('authRegUser', '账号 3-32 字符'); ok = false; }
+    else { setFieldMsg('authRegUser', ''); }
+    if (!pass) { setFieldMsg('authRegPass', '请输入密码'); ok = false; }
+    else if (pass.length < 8) { setFieldMsg('authRegPass', '密码至少 8 位'); ok = false; }
+    else { setFieldMsg('authRegPass', ''); }
+    if (!pass2) { setFieldMsg('authRegPass2', '请再次输入密码'); ok = false; }
+    else if (pass && pass2 !== pass) { setFieldMsg('authRegPass2', '两次密码不一致'); ok = false; }
+    else { setFieldMsg('authRegPass2', ''); }
+    var msg = document.querySelector('.auth-field__msg[data-for="authAgree"]');
+    if (!agree) { if (msg) msg.textContent = '请先阅读并同意服务条款与隐私政策'; ok = false; }
+    else { if (msg) msg.textContent = ''; }
+    return ok;
+  }
+
+  /* ---- 提交按钮 loading ---- */
+  function setAuthLoading(btnId, loading) {
+    var btn = $('#' + btnId); if (!btn) return;
+    btn.disabled = !!loading;
+    btn.classList.toggle('is-loading', !!loading);
+  }
+
+  /* ---- 提交主流程 ---- */
+  function enterLocalDemo() {
+    var acct = ($('#authLoginUser').value || '').trim();
+    var remember = !!$('#authRemember').checked;
+    state.user = { nick: acct || '绿音旅人', mail: '', at: Date.now() };
+    store.set('user', state.user);
+    if (remember) try { localStorage.setItem('gt_auth_demo', acct); } catch (e) {}
+    closeLogin();
+    updateUserUI();
+    toast('欢迎回来，' + state.user.nick);
+  }
+
+  function submitAuthLogin() {
+    if (!validateLogin()) return;
+    var acct = ($('#authLoginUser').value || '').trim();
+    var pass = $('#authLoginPass').value || '';
+
+    setAuthLoading('authLoginSubmit', true);
     if (A && A.online) {
-      if (!acct || !pass) { toast('请输入账号和密码'); return; }
-      var p = loginMode === 'register' ? A.register(acct, pass) : A.login(acct, pass);
-      p.then(function (data) {
+      A.login(acct, pass).then(function (data) {
         var u = (data && data.user) || A.getUser() || {};
         state.user = { nick: u.nickname || u.username || acct, mail: u.email || '', at: Date.now(), server: true };
         store.set('user', state.user);
@@ -4626,12 +4745,129 @@
         toast('已登录绿音账号 · 数据与服务器同步');
         refreshServerViews();
       }).catch(function (e) {
-        toast('后端' + (loginMode === 'register' ? '注册' : '登录') + '失败：' + e.message + '，已切换本地模式');
-        localDemo();
-      });
+        // 后端登录失败：明确提示 + 提供"进入演示模式"显式入口（不偷偷 fallback）
+        var msg = (e && e.message) || '未知错误';
+        toast('登录失败：' + msg);
+        updateFootHint('没有账号？先进入演示模式体验全部功能，注册后自动同步到云端。');
+        // 注入演示模式按钮（只在登录失败时加一次）
+        var foot = document.querySelector('.auth-foot');
+        if (foot && !foot.querySelector('[data-auth-demo]')) {
+          var btn = document.createElement('button');
+          btn.type = 'button'; btn.className = 'auth-demo-btn'; btn.dataset.authDemo = '1';
+          btn.textContent = '进入演示模式';
+          foot.appendChild(btn);
+        }
+      }).finally(function () { setAuthLoading('authLoginSubmit', false); });
       return;
     }
-    localDemo();
+    // 后端离线：登录直接走本地演示账号
+    enterLocalDemo();
+    setAuthLoading('authLoginSubmit', false);
+  }
+
+  function submitAuthRegister() {
+    if (!validateRegister()) return;
+    var nick = ($('#authRegNick').value || '').trim();
+    var acct = ($('#authRegUser').value || '').trim();
+    var pass = $('#authRegPass').value || '';
+
+    setAuthLoading('authRegSubmit', true);
+    if (A && A.online) {
+      A.register(acct, pass).then(function (data) {
+        var u = (data && data.user) || A.getUser() || {};
+        state.user = { nick: nick || u.nickname || u.username || acct, mail: u.email || '', at: Date.now(), server: true };
+        store.set('user', state.user);
+        closeLogin();
+        updateUserUI();
+        toast('注册成功，欢迎 ' + state.user.nick);
+        refreshServerViews();
+      }).catch(function (e) {
+        // 注册失败：**不再 fallback demo**，明确提示让用户知道
+        var msg = (e && e.message) || '未知错误';
+        toast('注册失败：' + msg + '，请稍后重试或更换账号');
+        updateFootHint('注册遇到问题？换个账号试试，或稍后再试。');
+      }).finally(function () { setAuthLoading('authRegSubmit', false); });
+      return;
+    }
+    // 后端离线时禁止注册（演示模式不支持注册，避免用户困惑）
+    toast('后端暂未连接，暂不支持注册。你仍可进入演示模式体验全部功能');
+    updateFootHint('后端暂未连接，演示模式下可直接登录体验。');
+    setAuthLoading('authRegSubmit', false);
+  }
+
+  /* ---- 绑定事件（防重） ---- */
+  function bindAuth() {
+    if (authState.bound) return; authState.bound = true;
+    // Tab 切换
+    document.querySelectorAll('.auth-tab').forEach(function (t) {
+      t.addEventListener('click', function () { switchAuthMode(t.dataset.authTab); });
+    });
+    // 关闭
+    $('#authClose') && $('#authClose').addEventListener('click', closeLogin);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && $('#authModal') && !$('#authModal').hidden) closeLogin();
+    });
+    // 密码可见性切换
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest && e.target.closest('[data-pass-toggle]');
+      if (!btn) return;
+      var id = btn.dataset.passToggle;
+      var input = $('#' + id); if (!input) return;
+      input.type = input.type === 'password' ? 'text' : 'password';
+    });
+    // 注册密码强度实时计算
+    var regPass = $('#authRegPass');
+    regPass && regPass.addEventListener('input', function () {
+      var lv = scorePassword(regPass.value);
+      updateStrength(lv);
+      // 清除"两次密码不一致"的旧错误（如果第二框已填）
+      var p2 = $('#authRegPass2');
+      if (p2 && p2.value && p2.value !== regPass.value) {
+        setFieldMsg('authRegPass2', '两次密码不一致');
+      } else if (p2 && p2.value) {
+        setFieldMsg('authRegPass2', '');
+      }
+    });
+    // 表单提交
+    $('#authFormLogin') && $('#authFormLogin').addEventListener('submit', function (e) {
+      e.preventDefault(); submitAuthLogin();
+    });
+    $('#authFormReg') && $('#authFormReg').addEventListener('submit', function (e) {
+      e.preventDefault(); submitAuthRegister();
+    });
+    // 点击外部遮罩关闭（auth 专属）
+    document.addEventListener('click', function (e) {
+      var modal = $('#authModal');
+      if (!modal || modal.hidden) return;
+      if (e.target.id === 'scrim5' || (e.target.classList && e.target.classList.contains('scrim--auth'))) {
+        // 仅当点击在 modal 外（scrim 本身）时才关
+        if (!modal.contains(e.target)) closeLogin();
+      }
+    });
+    // 第三方登录按钮（仅占位，toast 告知未接入）
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('.auth-third__btn');
+      if (!b) return;
+      toast('第三方登录暂未接入，敬请期待');
+    });
+    // 忘记密码占位
+    $('#authForgot') && $('#authForgot').addEventListener('click', function () {
+      toast('忘记密码？请联系管理员重置账号');
+    });
+    // 进入演示模式（登录失败后动态注入的按钮）
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-auth-demo]');
+      if (!b) return;
+      enterLocalDemo();
+    });
+    // 进入登录框时清空旧值 + 填充"记住我"
+    if (localStorage.getItem('gt_auth_demo')) {
+      var saved = localStorage.getItem('gt_auth_demo');
+      $('#authLoginUser').value = saved;
+      $('#authRemember').checked = true;
+    }
+    // Tab 下划线初始位置
+    setTimeout(function () { switchAuthMode(authState.mode, true); }, 0);
   }
 
   function doLogout() {
@@ -5565,12 +5801,7 @@
       var item = $('.side-item[data-view="me"]');
       if (item) item.click();
     });
-    $('#loginGo').addEventListener('click', function () { loginMode = 'login'; doLogin(); });
-    var regBtn = $('#loginReg');
-    if (regBtn) regBtn.addEventListener('click', function () { loginMode = 'register'; doLogin(); });
-    $('#loginClose').addEventListener('click', closeLogin);
-    $('#loginCancel').addEventListener('click', closeLogin);
-    $('#scrim5').addEventListener('click', closeLogin);
+    bindAuth();
     $('#meLoginBtn').addEventListener('click', openLogin);
     $('#logoutBtn').addEventListener('click', doLogout);
 
