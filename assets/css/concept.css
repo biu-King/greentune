@@ -456,6 +456,16 @@ html[data-mode="concept"] body.prefers-reduced-motion body::before {
 /* ================================================================
  * 11. 性能模式 · 禁用黑洞旋转 / 星云漂移 / 封面旋转
  * ================================================================ */
-html[data-mode="concept"][data-perf="on"] #immersive::after { animation: none; filter: blur(6px); }
-html[data-mode="concept"][data-perf="on"] body::before { animation: none; }
-html[data-mode="concept"][data-perf="on"] .cover--mini { animation: none; }
+html[data-mode="concept"][data-perf="on"] #immersive::after {
+  animation: none !important;
+  filter: blur(4px) !important;
+  box-shadow: none !important; /* 关掉 3 层离屏合成 */
+}
+html[data-mode="concept"][data-perf="on"] body::before { animation: none !important; }
+html[data-mode="concept"][data-perf="on"] .cover--mini { animation: none !important; box-shadow: none !important; }
+html[data-mode="concept"][data-perf="on"] #blackholeFireworks { display: none !important; }
+html[data-mode="concept"][data-perf="on"] #lyricCrystal { display: none !important; }
+html[data-mode="concept"][data-perf="on"] .concept-skyglass {
+  backdrop-filter: none !important;
+  background-color: rgba(5, 7, 20, 0.82) !important;
+}
