@@ -241,6 +241,69 @@ html[data-mode="concept"] #particles,
 html[data-mode="concept"] canvas#particles {
   filter: saturate(1.4) brightness(1.15);
 }
+
+/* ================================================================
+ * 2.5 黑洞烟花爆喷 canvas（beat 触发爆点）
+ * ================================================================ */
+html[data-mode="concept"] #blackholeFireworks {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 3.5; /* 在黑洞(2) 视界(3) 之上, 控制按钮(6+) 之下 */
+  mix-blend-mode: screen;
+}
+html[data-mode="concept"][data-perf="on"] #blackholeFireworks { display: none; }
+
+/* ================================================================
+ * 2.6 霓虹振幅歌词（energy 驱动 text-shadow + scale）
+ * ================================================================ */
+html[data-mode="concept"] .immersive__lyrics .lyric__line.is-current,
+html[data-mode="concept"] .aplayer-lyric .lyric__line.is-current {
+  color: #ffffff;
+  transform: scale(calc(1 + var(--gt-pulse-scale, 1) * 0.06));
+  text-shadow:
+    0 0 calc(6px * var(--gt-accretion-alpha, 1)) #ffb347,
+    0 0 calc(14px * var(--gt-accretion-alpha, 1)) #ff7a59,
+    0 0 calc(24px * var(--gt-accretion-alpha, 1)) #b7a2ff,
+    0 0 calc(40px * var(--gt-accretion-alpha, 1)) rgba(95, 255, 212, .5);
+  transition: transform 120ms ease-out, text-shadow 180ms ease-out;
+}
+html[data-mode="concept"] .immersive__lyrics .lyric__line,
+html[data-mode="concept"] .aplayer-lyric .lyric__line {
+  transition: color 300ms ease, opacity 300ms ease;
+}
+
+/* ================================================================
+ * 2.7 磁性黑洞播放键（鼠标靠近 → 被吸, bass 调吸力）
+ * ================================================================ */
+html[data-mode="concept"] .player-orb,
+html[data-mode="concept"] .ctrl--play {
+  position: relative;
+  transition: transform 120ms cubic-bezier(.2, 1.2, .3, 1);
+  transform-origin: center;
+}
+html[data-mode="concept"] .player-orb:hover,
+html[data-mode="concept"] .ctrl--play:hover {
+  box-shadow:
+    0 0 calc(28px * var(--gt-accretion-alpha, 1)) rgba(255, 179, 71, .5),
+    0 0 calc(56px * var(--gt-accretion-alpha, 1)) rgba(183, 162, 255, .3);
+}
+html[data-mode="concept"].gt-playing .ctrl--play::after,
+html[data-mode="concept"].gt-playing .player-orb::after {
+  /* 播放中常驻引力脉冲光环 */
+  content: '';
+  position: absolute; inset: -6px;
+  border-radius: inherit;
+  background: radial-gradient(circle, rgba(255, 179, 71, .22), transparent 65%);
+  animation: concept-gravity-pulse 2.4s ease-in-out infinite;
+  pointer-events: none;
+  z-index: -1;
+}
+@keyframes concept-gravity-pulse {
+  0%, 100% { transform: scale(1); opacity: .6; }
+  50% { transform: scale(1.15); opacity: 1; }
+}
+
 html[data-mode="concept"] body::before {
   /* 给全局背景叠一层星云辐射光晕 —— 声波越震撼漂移越快 */
   content: '';
