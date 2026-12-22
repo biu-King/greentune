@@ -1978,19 +1978,29 @@
     };
   })();
 
-  /* ===== 高音星点爆发（高频 energy → 背景粒子生成速率） ===== */
-  // 暴露给 particles.js 的 hook 接口：particles.js 里检查 window.__gtHighFreq
-  window.__gtHighFreq = function () {
-    var fx = window.__gtAudioEnergy;
-    if (!fx || !fx.analyser) return 0;
-    try {
-      var data = new Uint8Array(fx.analyser.frequencyBinCount);
-      fx.analyser.getByteFrequencyData(data);
-      var hi = 0, count = Math.floor(data.length * 0.7); // 高频段 70%+
-      for (var i = count; i < data.length; i++) hi += data[i];
-      return Math.min(1, (hi / (data.length - count) / 255) * 2.5);
-    } catch (e) { return 0; }
-  };
+  /* ===== 高音星点爆发（高频 energy → 背景粒子生成速率） =====
+   * 减法优化: 缓存结果 + 每 4 帧更新一次（AnalyserNode + 70% loop 每帧跑太重）
+   */
+  window.__gtHighFreq = (function () {
+    var _cache = 0, _frame = 0, _freqData = null;
+    return function () {
+      var fx = window.__gtAudioEnergy;
+      if (!fx || !fx.analyser) return 0;
+      _frame++;
+      if (_frame % 4 !== 0) return _cache; // 缓存命中，零开销
+      if (document.hidden || document.documentElement.hasAttribute('data-perf')) return 0;
+      try {
+        if (!_freqData || _freqData.length !== fx.analyser.frequencyBinCount) {
+          _freqData = new Uint8Array(fx.analyser.frequencyBinCount);
+        }
+        fx.analyser.getByteFrequencyData(_freqData);
+        var hi = 0, count = Math.floor(_freqData.length * 0.7);
+        for (var i = count; i < _freqData.length; i++) hi += _freqData[i];
+        _cache = Math.min(1, (hi / (_freqData.length - count) / 255) * 2.5);
+      } catch (e) { _cache = 0; }
+      return _cache;
+    };
+  })();
 
   /* ===== 3D 歌词时间晶体（Three.js, 进沉浸式创建 / 退出 dispose） ===== */
   window.__gtLyricCrystal = (function () {
