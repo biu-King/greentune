@@ -1818,7 +1818,126 @@
       // classic 模式清理（防止残留变量意外影响）
       document.documentElement.classList.remove('gt-playing');
     }
+
+    /* ===== 黑洞烟花爆喷（只在 concept + immersive 模式下运行） ===== */
+    var F = window.__gtFireworks;
+    if (F && document.documentElement.getAttribute('data-mode') === 'concept') {
+      var imm = document.getElementById('immersive');
+      var inImm = imm && !imm.hidden;
+      if (inImm && audioFx.playing && !document.hidden && !document.documentElement.hasAttribute('data-perf')) {
+        // beat 触发爆点（降低阈值让更多歌曲能爆, 并发控制: 粒子数 < 120）
+        if (bt > 0.2 && e > 0.15 && F.particles.length < 120) {
+          F.burst(Math.floor(10 + e * 18)); // 10~28 个粒子 / beat
+        } else if (e > 0.5 && F.particles.length < 30) {
+          // 高潮时即使没 beat 也持续冒粒子（少量）
+          F.burst(3);
+        }
+        F.frame(e);
+      } else {
+        // 非 immersive / 暂停 / 隐藏 / 性能模式 → 淡出粒子
+        if (F.particles.length) F.frame(0);
+      }
+    }
   }
+
+  /* ===== 黑洞烟花爆喷系统（纯 Canvas 2D，零依赖） ===== */
+  window.__gtFireworks = (function () {
+    var F = {
+      cv: null, ctx: null, particles: [],
+      W: 0, H: 0, cx: 0, cy: 0,
+      palette: ['#ffb347', '#ff7a59', '#b7a2ff', '#5fffd4', '#ffffff'],
+      lastResize: 0,
+      init: function () {
+        if (this.cv) return;
+        var imm = document.getElementById('immersive');
+        if (!imm) return;
+        var c = document.createElement('canvas');
+        c.id = 'blackholeFireworks';
+        c.setAttribute('aria-hidden', 'true');
+        imm.appendChild(c);
+        this.cv = c; this.ctx = c.getContext('2d');
+        this.resize();
+        var self = this;
+        window.addEventListener('resize', function () { self.resize(); });
+      },
+      resize: function () {
+        if (!this.cv) return;
+        var r = this.cv.getBoundingClientRect();
+        var dpr = Math.min(2, window.devicePixelRatio || 1);
+        this.W = r.width; this.H = r.height;
+        this.cv.width = Math.round(this.W * dpr);
+        this.cv.height = Math.round(this.H * dpr);
+        this.cx = this.W / 2; this.cy = this.H / 2;
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      },
+      burst: function (n) {
+        for (var i = 0; i < n; i++) {
+          var ang = Math.random() * Math.PI * 2;
+          var spd = 2 + Math.random() * 5;
+          this.particles.push({
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            x: this.cx, y: this.cy,
+            life: 1,
+            decay: 0.008 + Math.random() * 0.012,
+            size: 1 + Math.random() * 2.5,
+            color: this.palette[Math.floor(Math.random() * this.palette.length)],
+            glow: 12 + Math.random() * 16
+          });
+        }
+        // 并发守卫
+        if (this.particles.length > 100) this.particles.splice(0, this.particles.length - 100);
+      },
+      frame: function (energy) {
+        var ctx = this.ctx;
+        if (!ctx) return;
+        // Fade trail（不用 clearRect，用黑色半透明遮罩）
+        ctx.fillStyle = 'rgba(5, 7, 20, 0.22)';
+        ctx.fillRect(0, 0, this.W, this.H);
+        ctx.globalCompositeOperation = 'lighter'; // 叠加发光
+        for (var i = this.particles.length - 1; i >= 0; i--) {
+          var p = this.particles[i];
+          p.x += p.vx; p.y += p.vy;
+          p.vy += 0.02; // 微重力
+          p.vx *= 0.99; p.vy *= 0.99; // 摩擦
+          p.life -= p.decay;
+          if (p.life <= 0) { this.particles.splice(i, 1); continue; }
+          var a = Math.max(0, p.life);
+          // 发光圆点
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = p.glow * a;
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = a;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * (0.6 + a * 0.4), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.shadowBlur = 0; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+        // 播放状态：粒子能量增强时给中心加一层闪烁
+        if (energy > 0.4) {
+          ctx.fillStyle = 'rgba(255, 179, 71, ' + (energy * 0.08) + ')';
+          ctx.beginPath();
+          ctx.arc(this.cx, this.cy, 60 + energy * 40, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    };
+    // enter immersive 时触发 init（由外部 MutationObserver 或 showImmersive 调用）
+    var _oldShow = window.showImmersive;
+    window.addEventListener('click', function (e) {
+      // 任何点击 enter immersive 后延迟 100ms init 烟花（确保 DOM 已挂载）
+      if (e.target && (e.target.closest('.cover--mini') || e.target.closest('#nowCover') || e.target.closest('.immersive-btn'))) {
+        setTimeout(function () {
+          F.init(); F.resize();
+          // 进入沉浸式立即爆一批粒子（兜底，不等 beat）
+          if (document.documentElement.getAttribute('data-mode') === 'concept') {
+            F.burst(40); F.burst(30);
+          }
+        }, 150);
+      }
+    }, true);
+    return F;
+  })();
 
   function startEnergyLoop() {
     if (audioFx.raf) return;
