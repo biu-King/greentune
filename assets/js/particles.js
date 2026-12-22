@@ -529,8 +529,13 @@
 
   ParticleSystem.prototype._buildGeometry = function () {
     var n = Math.max(200, Math.round(this.params.particleCount * QUALITY * densityFactor() * (this._perf ? 0.55 : 1)));
-    // 手机端上限保护: 防止 DIY 把粒子数拉到 10 万导致重建缓冲卡顿/闪频
-    if (isSmallScreen()) n = Math.min(n, 9000);
+    // 减法优化: 粒子数硬上限 1500 (9000 太多 → 1500 足够好看又不卡顿)
+    n = Math.min(n, 1500);
+    // concept 模式下额外降级 (同时跑烟花+时间晶体+黑洞 → 粒子减半)
+    if (document.documentElement.getAttribute('data-mode') === 'concept') {
+      n = Math.min(n, 900);
+    }
+    if (isSmallScreen()) n = Math.min(n, 900); // 移动端也跟着降
     if (this.params.wave) {
       // 按视口宽高比分配行列: 竖屏多行少列 / 宽屏多列少行 → 屏幕点距横纵一致, 不糊也不空
       var vpAspect = (window.innerWidth || 1280) / Math.max(1, window.innerHeight || 800);
