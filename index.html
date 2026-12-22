@@ -60,9 +60,9 @@
 <link rel="dns-prefetch" href="https://p1.music.126.net">
 <link rel="dns-prefetch" href="https://p2.music.126.net">
 <!-- preload 关键 CSS/JS → LCP 提速 -->
-<link rel="preload" as="style" href="assets/css/style.css?v=20261222d">
-<link rel="preload" as="style" href="assets/css/theme-light.css?v=20261222d">
-<link rel="preload" as="script" href="assets/js/fx.js?v=20261222d">
+<link rel="preload" as="style" href="assets/css/style.css?v=20261222e">
+<link rel="preload" as="style" href="assets/css/theme-light.css?v=20261222e">
+<link rel="preload" as="script" href="assets/js/fx.js?v=20261222e">
 <title>绿音音乐 GreenTune — 发现好音乐，听见每一句歌词</title>
 <meta name="description" content="绿音音乐 GreenTune — 海量在线音乐与沉浸式 3D 粒子歌词，支持关怀模式与自定义主题皮肤，逐句歌词与播放进度实时对齐。">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
@@ -72,20 +72,20 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="assets/css/style.css?v=20261222d">
-<link rel="stylesheet" href="assets/css/fx2.css?v=20261222d">
-<link rel="stylesheet" href="assets/css/theme-light.css?v=20261222d">
-<link rel="stylesheet" href="assets/css/stage.css?v=20261222d">
-<link rel="stylesheet" href="assets/css/ins-2026.css?v=20261222d">
-<link rel="stylesheet" href="assets/css/particle-panel.css?v=20261222d">
-<link rel="stylesheet" href="assets/css/v9.css?v=20261222d">
+<link rel="stylesheet" href="assets/css/style.css?v=20261222e">
+<link rel="stylesheet" href="assets/css/fx2.css?v=20261222e">
+<link rel="stylesheet" href="assets/css/theme-light.css?v=20261222e">
+<link rel="stylesheet" href="assets/css/stage.css?v=20261222e">
+<link rel="stylesheet" href="assets/css/ins-2026.css?v=20261222e">
+<link rel="stylesheet" href="assets/css/particle-panel.css?v=20261222e">
+<link rel="stylesheet" href="assets/css/v9.css?v=20261222e">
 <!-- 开源播放器皮肤: APlayer (MIT) 基础样式 + 本项目概念版悬浮舱适配层 -->
-<link rel="stylesheet" href="assets/vendor/aplayer/APlayer.min.css?v=20261222d">
-<link rel="stylesheet" href="assets/css/player-concept.css?v=20261222d">
-<link rel="stylesheet" href="assets/css/concept.css?v=20261222d">
+<link rel="stylesheet" href="assets/vendor/aplayer/APlayer.min.css?v=20261222e">
+<link rel="stylesheet" href="assets/css/player-concept.css?v=20261222e">
+<link rel="stylesheet" href="assets/css/concept.css?v=20261222e">
 <!-- 用户自定义主题皮肤层 (最后加载, 覆盖强调色/光晕/播放器配色) -->
-<link rel="stylesheet" href="assets/css/skins.css?v=20261222d">
-<link rel="stylesheet" href="assets/css/interactions.css?v=20261222d">
+<link rel="stylesheet" href="assets/css/skins.css?v=20261222e">
+<link rel="stylesheet" href="assets/css/interactions.css?v=20261222e">
 </head>
 <body>
 <!-- DIY 粒子层容器（三个页面共用，默认 wave 波浪点阵 + 泛光） -->
@@ -1078,7 +1078,7 @@
       <button class="ctrl" id="prevBtn" type="button" title="上一首" aria-label="上一首">
         <svg aria-hidden="true"><use href="#i-skip-back"></use></svg>
       </button>
-      <button class="ctrl ctrl--play" id="playBtn" type="button" title="播放/暂停" aria-label="播放或暂停">
+      <button class="ctrl ctrl--play" id="playBtn" data-magnet="1" type="button" title="播放/暂停" aria-label="播放或暂停">
         <svg id="playIcon" aria-hidden="true"><use href="#i-play"></use></svg>
       </button>
       <button class="ctrl" id="nextBtn" type="button" title="下一首" aria-label="下一首">
@@ -1130,7 +1130,7 @@
   <div class="note-layer" id="noteLayer" aria-hidden="true"></div>
 </footer>
 <!-- APlayer mini 模式概念: 收起后的悬浮黑胶唱片 (点击展开播放器) -->
-<button class="player-orb" id="playerMiniOrb" type="button" title="展开播放器" aria-label="展开播放器">
+<button class="player-orb" id="playerMiniOrb" data-magnet="1" type="button" title="展开播放器" aria-label="展开播放器">
   <img id="playerMiniCover" alt="">
   <span class="player-orb__ring" aria-hidden="true"></span>
   <span class="player-orb__hole" aria-hidden="true"></span>
@@ -1224,14 +1224,14 @@
 <script src="assets/vendor/three/UnrealBloomPass.js"></script>
 <script src="assets/vendor/vissonance.umd.js"></script>
 <script src="assets/vendor/Lyrica.umd.js"></script>
-<script src="assets/js/particles.js?v=20261222d"></script>
-<script src="assets/js/particle-panel.js?v=20261222d"></script>
+<script src="assets/js/particles.js?v=20261222e"></script>
+<script src="assets/js/particle-panel.js?v=20261222e"></script>
 <script src="assets/js/lyrics.js"></script>
-<script src="assets/js/sources.js?v=20261222d"></script>
+<script src="assets/js/sources.js?v=20261222e"></script>
 <script src="assets/js/align.js"></script>
 <script src="assets/js/local.js"></script>
-<script src="assets/js/fx.js?v=20261222d"></script>
-<script src="assets/js/player.js?v=20261222d"></script>
+<script src="assets/js/fx.js?v=20261222e"></script>
+<script src="assets/js/player.js?v=20261222e"></script>
 <script>
 /* 公网部署接线：GitHub Pages 与 Sealos 一体域固定连接 24 小时在线的公网后端；
    本地 localhost 开发不设置，仍走 localhost:9090 / 同源自动探测。 */
@@ -1242,13 +1242,13 @@
   }
 })();
 </script>
-<script src="assets/js/api.js?v=20261222d"></script>
-<script src="assets/js/online.js?v=20261222d"></script>
-<script src="assets/js/stage.js?v=20261222d"></script>
-<script src="assets/js/app.js?v=20261222d"></script>
-<script src="assets/js/aurora-stage.js?v=20261222d"></script>
-<script src="assets/js/scene-fx.js?v=20261222d"></script>
-<script src="assets/js/interactions.js?v=20261222d"></script>
+<script src="assets/js/api.js?v=20261222e"></script>
+<script src="assets/js/online.js?v=20261222e"></script>
+<script src="assets/js/stage.js?v=20261222e"></script>
+<script src="assets/js/app.js?v=20261222e"></script>
+<script src="assets/js/aurora-stage.js?v=20261222e"></script>
+<script src="assets/js/scene-fx.js?v=20261222e"></script>
+<script src="assets/js/interactions.js?v=20261222e"></script>
 <!-- 吞掉无意义的跨域 Script error, 让控制台干净 -->
 <script>
   // Script error 是浏览器对跨域脚本错误的安全匿名化, 无法获取堆栈 → 直接吞
