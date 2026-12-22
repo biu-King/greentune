@@ -1795,6 +1795,12 @@
     audioFx.beat *= 0.9;
     window.__gtAudioEnergy = audioFx;
 
+    // 磁性播放键（每帧更新位移, 只在 concept 模式下启用）
+    if (document.documentElement.getAttribute('data-mode') === 'concept' && audioFx.playing) {
+      var hk = window.__gtMagnetAttach;
+      if (hk) hk();
+    }
+
     /* === 概念版：声波即是引力（零成本——复用单一 AnalyserNode） === */
     if (document.documentElement.getAttribute('data-mode') === 'concept') {
       var e = audioFx.energy, b = audioFx.bass, bt = audioFx.beat;
@@ -1938,6 +1944,205 @@
     }, true);
     return F;
   })();
+
+  /* ===== 磁性播放键（鼠标靠近 → 被吸位移, bass 调吸力强度） ===== */
+  (function () {
+    var mouseX = 0, mouseY = 0;
+    var activated = false;
+    document.addEventListener('mousemove', function (e) {
+      mouseX = e.clientX; mouseY = e.clientY; activated = true;
+    }, { passive: true });
+    // 接进 sampleEnergy 现有 RAF, 统一 60fps 更新
+    var _origSamplePost = window.__gtMagnetAttach; // 避免重复 hook
+    window.__gtMagnetAttach = function () {
+      var els = document.querySelectorAll('[data-magnet]');
+      els.forEach(function (el) {
+        if (!activated) { el.style.transform = ''; return; }
+        var r = el.getBoundingClientRect();
+        var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        var dx = mouseX - cx, dy = mouseY - cy;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        var range = 140; // 吸引范围 px
+        if (dist < range) {
+          var e = (window.__gtAudioEnergy || {}).energy || 0;
+          var b = (window.__gtAudioEnergy || {}).bass || 0;
+          var pull = (1 - dist / range) * (6 + b * 10); // bass 越重视力越强
+          var tx = (dx / dist) * pull;
+          var ty = (dy / dist) * pull;
+          el.style.transform = 'translate(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px) scale(' + (1 + b * 0.05).toFixed(3) + ')';
+          el.style.setProperty('--magnet-glow', 'rgba(255, 179, 71, ' + (0.2 + pull / 20) + ')');
+        } else {
+          el.style.transform = '';
+        }
+      });
+    };
+  })();
+
+  /* ===== 高音星点爆发（高频 energy → 背景粒子生成速率） ===== */
+  // 暴露给 particles.js 的 hook 接口：particles.js 里检查 window.__gtHighFreq
+  window.__gtHighFreq = function () {
+    var fx = window.__gtAudioEnergy;
+    if (!fx || !fx.analyser) return 0;
+    try {
+      var data = new Uint8Array(fx.analyser.frequencyBinCount);
+      fx.analyser.getByteFrequencyData(data);
+      var hi = 0, count = Math.floor(data.length * 0.7); // 高频段 70%+
+      for (var i = count; i < data.length; i++) hi += data[i];
+      return Math.min(1, (hi / (data.length - count) / 255) * 2.5);
+    } catch (e) { return 0; }
+  };
+
+  /* ===== 3D 歌词时间晶体（Three.js, 进沉浸式创建 / 退出 dispose） ===== */
+  window.__gtLyricCrystal = (function () {
+    var C = {
+      renderer: null, scene: null, camera: null, points: null,
+      raf: 0, disposed: true, lyricObs: null, curIdx: -1, paletteIdx: 0,
+      palette: [
+        new THREE.Color('#ffb347'), // 吸积盘金
+        new THREE.Color('#ff7a59'), // 等离子红
+        new THREE.Color('#b7a2ff'), // 星云紫
+        new THREE.Color('#5fffd4'), // 引力绿
+        new THREE.Color('#ffffff')  // 亮白
+      ]
+    };
+    function buildGeom(n) {
+      var geo = new THREE.BufferGeometry();
+      var pos = new Float32Array(n * 3);
+      var col = new Float32Array(n * 3);
+      var off = new Float32Array(n);
+      for (var i = 0; i < n; i++) {
+        // 双螺旋环形分布（时间晶体的螺旋感）
+        var ang = (i / n) * Math.PI * 20;     // 10 圈螺旋
+        var ringR = 2.8 + Math.sin(i * 0.3) * 0.6; // 起伏环半径
+        var y = ((i / n) - 0.5) * 3.6;        // 上下分布
+        pos[i * 3] = Math.cos(ang) * ringR;
+        pos[i * 3 + 1] = y;
+        pos[i * 3 + 2] = Math.sin(ang) * ringR;
+        // 默认金色，后续歌词 change 时切换
+        col[i * 3] = 1.0; col[i * 3 + 1] = 0.70; col[i * 3 + 2] = 0.28;
+        off[i] = Math.random() * Math.PI * 2;
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      geo.setAttribute('aSeed', new THREE.BufferAttribute(off, 1));
+      return geo;
+    }
+    function colorByIndex(idx) {
+      var p = C.palette[idx % C.palette.length];
+      var arr = C.points.geometry.attributes.color.array;
+      for (var i = 0; i < arr.length; i += 3) {
+        var s = 0.55 + Math.random() * 0.45;
+        arr[i] = p.r * s; arr[i + 1] = p.g * s; arr[i + 2] = p.b * s;
+      }
+      C.points.geometry.attributes.color.needsUpdate = true;
+    }
+    C.init = function () {
+      if (C.renderer) return;
+      var imm = document.getElementById('immersive');
+      if (!imm || !window.THREE) return;
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      var w = imm.clientWidth, h = imm.clientHeight;
+
+      // Scene / Camera
+      C.scene = new THREE.Scene();
+      C.camera = new THREE.PerspectiveCamera(55, w / h, 0.1, 100);
+      C.camera.position.set(0, 0, 7);
+
+      // Renderer
+      C.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      C.renderer.setPixelRatio(dpr);
+      C.renderer.setSize(w, h, false);
+      C.renderer.setClearColor(0x000000, 0);
+      var el = C.renderer.domElement;
+      el.id = 'lyricCrystal';
+      el.setAttribute('aria-hidden', 'true');
+      el.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:4;mix-blend-mode:screen;';
+      imm.appendChild(el);
+
+      // Points (256 粒子双螺旋时间晶体)
+      var n = 256;
+      var mat = new THREE.PointsMaterial({
+        size: 0.09, vertexColors: true, transparent: true, opacity: 0.85,
+        blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true
+      });
+      C.points = new THREE.Points(buildGeom(n), mat);
+      C.scene.add(C.points);
+
+      // Resize
+      var ro = new ResizeObserver(function () {
+        if (!C.renderer) return;
+        var w2 = imm.clientWidth, h2 = imm.clientHeight;
+        C.renderer.setSize(w2, h2, false);
+        C.camera.aspect = w2 / h2; C.camera.updateProjectionMatrix();
+      });
+      ro.observe(imm);
+
+      // 歌词 change 监听（is-current class 切换 → 换色 + 脉冲）
+      C.lyricObs = new MutationObserver(function () {
+        var cur = document.querySelector('.lyric__line.is-current');
+        if (!cur) return;
+        var idx = +(cur.getAttribute('data-i') || '0');
+        if (idx !== C.curIdx) {
+          C.curIdx = idx;
+          C.paletteIdx = idx;
+          colorByIndex(idx);
+        }
+      });
+      setTimeout(function () {
+        C.lyricObs.observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
+      }, 200);
+
+      C.disposed = false;
+      C._startLoop();
+    };
+    C._startLoop = function () {
+      function tick() {
+        if (C.disposed || !C.renderer) return;
+        C.raf = requestAnimationFrame(tick);
+        if (document.hidden) return;
+        // 能量驱动呼吸 + 旋转
+        var ae = window.__gtAudioEnergy || {};
+        var e = ae.energy || 0, b = ae.bass || 0;
+        var t = performance.now() / 1000;
+        C.points.rotation.y = t * (0.15 + b * 0.6);        // 低音越快转越快
+        C.points.rotation.x = Math.sin(t * 0.4) * 0.22;
+        var scale = 0.85 + e * 0.3 + b * 0.2;
+        C.points.scale.setScalar(scale);
+        if (C.renderer) C.renderer.render(C.scene, C.camera);
+      }
+      tick();
+    };
+    C.dispose = function () {
+      C.disposed = true;
+      if (C.raf) { cancelAnimationFrame(C.raf); C.raf = 0; }
+      if (C.lyricObs) { C.lyricObs.disconnect(); C.lyricObs = null; }
+      if (C.points) { C.points.geometry.dispose(); C.points.material.dispose(); C.points = null; }
+      if (C.renderer) {
+        C.renderer.dispose();
+        if (C.renderer.domElement && C.renderer.domElement.parentNode) {
+          C.renderer.domElement.parentNode.removeChild(C.renderer.domElement);
+        }
+        C.renderer = null;
+      }
+      C.scene = null; C.camera = null;
+    };
+    return C;
+  })();
+
+  // 进沉浸式自动 init 时间晶体
+  document.addEventListener('click', function (e) {
+    var tgt = e.target;
+    if (tgt && (tgt.closest('.cover--mini') || tgt.closest('#nowCover') || tgt.closest('.immersive-btn'))) {
+      setTimeout(function () {
+        var M = window.__gtLyricCrystal;
+        if (M && document.documentElement.getAttribute('data-mode') === 'concept') M.init();
+      }, 180);
+    }
+    if (tgt && tgt.closest('.immersive-close, .close-immersive')) {
+      var M2 = window.__gtLyricCrystal;
+      if (M2) M2.dispose();
+    }
+  }, true);
 
   function startEnergyLoop() {
     if (audioFx.raf) return;
