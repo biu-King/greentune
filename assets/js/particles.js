@@ -132,6 +132,7 @@
       'uniform float uWave;',
       'uniform float uAudio;', // 音乐能量 (0..1): 音量越大, 律动越强
       'uniform float uBass;',  // 低频节拍脉冲 (0..1): 鼓点驱动
+      'uniform float uHighFreq;', // 高频爆发 (0..1): 高音驱动星点闪烁
       'varying vec3 vColor;',
       'varying float vAlpha;',
       'varying float vSeed;',
@@ -162,10 +163,10 @@
       '',
       '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
       '  float dist = -mv.z;',
-      '  gl_PointSize = aSize * (1.0 + uEnergy * 0.32 + uAudio * 0.25 + uBass * 0.35) * (300.0 / max(10.0, dist)) * uPixelRatio;',
+      '  gl_PointSize = aSize * (1.0 + uEnergy * 0.32 + uAudio * 0.25 + uBass * 0.35 + uHighFreq * 0.5) * (300.0 / max(10.0, dist)) * uPixelRatio;',
       '  gl_Position = projectionMatrix * mv;',
       '  // wave 时亮度稳定不闪烁 (闪烁会破坏点阵规则感); 节拍脉冲温和提亮 (避免刺眼)',
-      '  vAlpha = mix(0.68 + 0.22 * sin(t * 1.2 + s), 0.72, uWave) + uBass * 0.12 + uAudio * 0.05;',
+      '  vAlpha = mix(0.68 + 0.22 * sin(t * 1.2 + s), 0.72, uWave) + uBass * 0.12 + uAudio * 0.05 + uHighFreq * 0.18;',
       '}'
     ].join('\n');
   }
@@ -653,6 +654,7 @@
         uWave: { value: this.params.wave ? 1 : 0 },
         uAudio: { value: 0 },
         uBass: { value: 0 },
+        uHighFreq: { value: 0 },
         uOpacity: { value: this.params.opacity },
         uEdgeSoftness: { value: this.params.edgeSoftness },
         uTwinkle: { value: this.params.wave ? 0 : 1 }
@@ -693,6 +695,11 @@
       if (u.uWave) u.uWave.value = p.wave ? 1 : 0;
       if (u.uAudio) u.uAudio.value = self._audio;
       if (u.uBass) u.uBass.value = self._bass;
+      if (u.uHighFreq) {
+        var hf = typeof window.__gtHighFreq === 'function' ? window.__gtHighFreq() : 0;
+        self._hi += (hf - self._hi) * 0.12; // 低频更新防抖动
+        u.uHighFreq.value = self._hi;
+      }
       if (u.uTwinkle) u.uTwinkle.value = p.wave ? 0 : 1;
 
       // 3D 指针视差: 相机与点阵缓慢跟随 (指数平滑, 无突变; 性能模式关闭视差)
