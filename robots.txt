@@ -1,0 +1,10 @@
+# GreenTune 爬虫协议
+# https://biu-king.github.io/greentune/
+
+User-agent: *
+Allow: /
+Disallow: /server/
+Disallow: /tools/
+Disallow: /assets/audio/
+
+Sitemap: https://biu-king.github.io/greentune/sitemap.xml
