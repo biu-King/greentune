@@ -3437,17 +3437,7 @@
     { id: 9017, name: '韩素妍', alias: 'Han Suyeon', area: 4, initial: 'H', musicSize: 52, albumSize: 6, mvSize: 13, briefDesc: '韩系抒情与舞曲双栖歌手，舞台表现力出众。' },
     { id: 9018, name: '朴志勋', alias: 'Park Jihun', area: 4, initial: 'P', musicSize: 46, albumSize: 5, mvSize: 10, briefDesc: 'R&B 创作歌手，擅长细腻的转音与和声编排。' }
   ];
-  /* 给离线演示歌手注入真实人物头像 (Unsplash Source, 按 id 确定性取图) */
-  LOCAL_ARTIST_DEFS.forEach(function (a) {
-    a.cover = 'https://images.unsplash.com/photo-' +
-      { 9001:'1507003211169-0a1dd7228f2d', 9002:'1500648763717-b048d10f72ad', 9003:'1494790108377-be9c29b29330',
-        9004:'1519085532392-2b2b0edd30e7', 9005:'1534528741636-e09f68b1f4cf', 9006:'1492568447140-3ad0c16a150d',
-        9007:'1463453117230-84206bcadf02', 9008:'1544005313-94b9beaafc43', 9009:'1508211785762-46ae3d1170cd',
-        9010:'1507003211169-0a1dd7228f2d', 9011:'1544005313-94b9beaafc43', 9012:'1519085532392-2b2b0edd30e7',
-        9013:'1534528741636-e09f68b1f4cf', 9014:'1492568447140-3ad0c16a150d', 9015:'1463453117230-84206bcadf02',
-        9016:'1508211785762-46ae3d1170cd', 9017:'1539571167254-a05924c0662d', 9018:'1500648763717-b048d10f72ad'
-      }[a.id] + '?auto=format&fit=crop&w=200&h=200&q=80';
-  });
+  /* 离线演示歌手使用本地 SVG 渐变头像 fallback (coverImg 自动处理 onerror) */
 
   var LOCAL_PLAYLIST_DEFS = [
     { id: 7001, name: '深夜独处：把世界调成静音', tags: ['流行', '轻音乐'], playCount: 1286000, creator: '绿音编辑部', desc: '给深夜还醒着的人，一小时的温柔缓冲。' },
