@@ -1215,30 +1215,61 @@
     });
   }
 
+  /* ===== 本地歌词 fallback（后端无歌词时从 lyrics.json 取） ===== */
+  var _gtLyricsCache = null;
+  function loadLocalLyrics() {
+    if (_gtLyricsCache) return Promise.resolve(_gtLyricsCache);
+    return fetch('assets/data/lyrics.json?v=20261222j')
+      .then(function (r) { return r.json(); })
+      .then(function (db) { _gtLyricsCache = db; return db; })
+      .catch(function () { _gtLyricsCache = {}; return _gtLyricsCache; });
+  }
   function applyLyrics(res) {
-    if (!res || !res.timeline) {
-      lyricState.timeline = null;
-      setLyricHTML('<p class="lyric__pending">暂无歌词</p>');
-      $('#lyricBadge').textContent = '无歌词';
+    // 后端有歌词 → 直接用
+    if (res && res.timeline) {
+      lyricState.timeline = res.timeline;
+      lyricState.curLine = -1;
+      lyricState.curWord = -1;
+      if (res.translation && !res.timeline._transMapped) {
+        res.timeline._transMapped = true;
+        res.timeline.lines.forEach(function (l) {
+          var best = null, bd = 2.2;
+          res.translation.forEach(function (x) {
+            var d = Math.abs(x.time - l.time);
+            if (d < bd) { bd = d; best = x; }
+          });
+          if (best) l.trans = best.text;
+        });
+      }
+      $('#lyricBadge').textContent = res.wordSync ? '逐字歌词' : (res.translation ? '逐行+译文' : '逐行歌词');
+      renderLyricLines();
       return;
     }
-    lyricState.timeline = res.timeline;
-    lyricState.curLine = -1;
-    lyricState.curWord = -1;
-    // 翻译对照: 按时间就近挂到每一行
-    if (res.translation && !res.timeline._transMapped) {
-      res.timeline._transMapped = true;
-      res.timeline.lines.forEach(function (l) {
-        var best = null, bd = 2.2;
-        res.translation.forEach(function (x) {
-          var d = Math.abs(x.time - l.time);
-          if (d < bd) { bd = d; best = x; }
-        });
-        if (best) l.trans = best.text;
-      });
-    }
-    $('#lyricBadge').textContent = res.wordSync ? '逐字歌词' : (res.translation ? '逐行+译文' : '逐行歌词');
-    renderLyricLines();
+    // 后端无歌词 → 从本地 lyrics.json 取
+    var cur = P.currentTrack();
+    if (!cur) { setLyricHTML('<p class="lyric__pending">暂无歌词</p>'); return; }
+    loadLocalLyrics().then(function (db) {
+      var key = (cur.title || '') + '|' + (cur.artist || '');
+      var entry = db[key];
+      if (entry && entry.lines && entry.lines.length) {
+        // 转成 timeline 格式
+        var timeline = {
+          lines: entry.lines.map(function (l) {
+            return { time: l.t, text: l.text, words: null };
+          })
+        };
+        lyricState.timeline = timeline;
+        lyricState.curLine = -1;
+        lyricState.curWord = -1;
+        $('#lyricBadge').textContent = '本地歌词';
+        renderLyricLines();
+        toast('📝 已加载本地歌词: ' + entry.song);
+      } else {
+        lyricState.timeline = null;
+        setLyricHTML('<p class="lyric__pending">暂无歌词（试试 python tools/fetch_lyrics.py "' + cur.title + '" "' + cur.artist + '"）</p>');
+        $('#lyricBadge').textContent = '无歌词';
+      }
+    });
   }
 
   function renderLyricLines() {
