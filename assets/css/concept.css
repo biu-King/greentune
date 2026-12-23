@@ -222,3 +222,74 @@ html[data-svip="on"] .ctrl--play::before {
     display: none;
   }
 }
+
+/* ================================================================
+ * 17. SVIP 极致华丽 V3 (v=20261222z)
+ * ================================================================ */
+/* SVIP 播放进度条：金色流光 */
+html[data-svip="on"] .seek-bar,
+html[data-svip="on"] .progress-bar {
+  background: linear-gradient(90deg, #ffd700, #ff6b9d, #b7a2ff);
+  background-size: 200% 100%;
+  animation: svip-bar-flow 3s linear infinite;
+}
+@keyframes svip-bar-flow {
+  0% { background-position: 0% 0; }
+  100% { background-position: 200% 0; }
+}
+/* SVIP 已播放进度头：金色光点 */
+html[data-svip="on"] .seek-thumb,
+html[data-svip="on"] .bar-thumb {
+  background: radial-gradient(circle, #fff3b0, #ffd700);
+  box-shadow: 0 0 12px rgba(255, 215, 0, .9), 0 0 24px rgba(255, 215, 0, .5);
+}
+/* SVIP 音量条 */
+html[data-svip="on"] .volume-fill,
+html[data-svip="on"] .vol-bar {
+  background: linear-gradient(90deg, #ffd700, #ffb347) !important;
+}
+/* SVIP 滚动条金色 */
+html[data-svip="on"] ::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #ffd700, #ff6b9d);
+  border-radius: 8px;
+}
+html[data-svip="on"] ::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #fff3b0, #ffd700);
+}
+/* SVIP 搜索框：金色聚焦发光 */
+html[data-svip="on"] .search-input:focus,
+html[data-svip="on"] input[type="search"]:focus,
+html[data-svip="on"] input:focus {
+  border-color: rgba(255, 215, 0, .6) !important;
+  box-shadow: 0 0 0 3px rgba(255, 215, 0, .15), 0 0 16px rgba(255, 215, 0, .25) !important;
+}
+/* SVIP 歌词当前行：金色高亮 */
+html[data-svip="on"] .lyric__line.is-current {
+  background: linear-gradient(90deg, transparent, rgba(255, 215, 0, .15), transparent);
+  color: #ffd700 !important;
+  text-shadow: 0 0 14px rgba(255, 215, 0, .6);
+}
+/* SVIP 歌单/歌曲卡片：金色 hover 上浮 */
+html[data-svip="on"] .pl-item,
+html[data-svip="on"] .song-item {
+  transition: transform .25s ease, box-shadow .25s ease, background .25s ease;
+  border-radius: 10px;
+}
+html[data-svip="on"] .pl-item:hover,
+html[data-svip="on"] .song-item:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(90deg, rgba(255, 215, 0, .08), transparent);
+  box-shadow: 0 4px 18px rgba(255, 215, 0, .12);
+}
+/* SVIP 主区域滚动高亮分隔线 */
+html[data-svip="on"] .player {
+  background-image: linear-gradient(90deg,
+    rgba(255, 215, 0, .05), transparent 30%, transparent 70%, rgba(255, 107, 157, .05)) !important;
+}
+/* 移动端降级 */
+@media (max-width: 620px) {
+  html[data-svip="on"] .song-item:hover,
+  html[data-svip="on"] .pl-item:hover {
+    transform: none;
+  }
+}
