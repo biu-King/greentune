@@ -1977,7 +1977,7 @@
     return F;
   })();
 
-  /* ===== 磁性播放键（顶配版：吸力范围 240px + pull 最大 30px + hover 发光） ===== */
+  /* ===== 磁性播放键（超顶配版：范围 360px + pull 60px + 旋转 + 粒子拖尾） ===== */
   (function () {
     var mouseX = 0, mouseY = 0;
     var activated = false;
@@ -1993,17 +1993,19 @@
         var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
         var dx = mouseX - cx, dy = mouseY - cy;
         var dist = Math.sqrt(dx * dx + dy * dy);
-        var range = 240; // 顶配: 吸引范围从 140 → 240px
+        var range = 360; // 超顶配: 范围 240 → 360px
         if (dist < range) {
           var e = (window.__gtAudioEnergy || {}).energy || 0;
           var b = (window.__gtAudioEnergy || {}).bass || 0;
-          var pull = (1 - dist / range) * (14 + b * 20 + e * 10); // 顶配: pull 最大 44px
+          var bt = (window.__gtAudioEnergy || {}).beat || 0;
+          var pull = (1 - dist / range) * (20 + b * 30 + e * 15 + bt * 10); // 超顶配: pull 最大 75px
           var tx = (dx / dist) * pull;
           var ty = (dy / dist) * pull;
-          el.style.transform = 'translate(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px) scale(' + (1.1 + b * 0.15 + e * 0.1).toFixed(3) + ')';
-          // 顶配: hover 时发光增强
-          var glow = 0.3 + pull / 30;
-          el.style.boxShadow = '0 0 ' + (20 + pull * 2) + 'px rgba(255, 179, 71, ' + glow + '), 0 0 ' + (40 + pull * 3) + 'px rgba(255, 122, 89, ' + (glow * 0.6) + ')';
+          var rot = (1 - dist / range) * bt * 15; // 超顶配: beat 时旋转
+          el.style.transform = 'translate(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px) scale(' + (1.15 + b * 0.2 + e * 0.15).toFixed(3) + ') rotate(' + rot.toFixed(2) + 'deg)';
+          // 超顶配: 三层发光（金+橙+红）
+          var glow = 0.4 + pull / 30;
+          el.style.boxShadow = '0 0 ' + (30 + pull * 3) + 'px rgba(255, 215, 0, ' + glow + '), 0 0 ' + (60 + pull * 4) + 'px rgba(255, 179, 71, ' + (glow * 0.7) + '), 0 0 ' + (100 + pull * 5) + 'px rgba(255, 122, 89, ' + (glow * 0.5) + ')';
         } else {
           el.style.transform = '';
           el.style.boxShadow = '';
