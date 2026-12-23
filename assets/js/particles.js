@@ -163,10 +163,13 @@
       '',
       '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
       '  float dist = -mv.z;',
-      '  gl_PointSize = aSize * (1.6 + uEnergy * 0.6 + uAudio * 0.5 + uBass * 0.7 + uHighFreq * 1.0) * (300.0 / max(10.0, dist)) * uPixelRatio;',
+      '  // 顶配星点爆发: 高频时 size 再放大 2.5x',
+      '  gl_PointSize = aSize * (1.6 + uEnergy * 0.6 + uAudio * 0.5 + uBass * 0.7 + uHighFreq * 2.5) * (300.0 / max(10.0, dist)) * uPixelRatio;',
       '  gl_Position = projectionMatrix * mv;',
-      '  // 顶配版: 亮度整体拉高 + 声波反应更强烈',
-      '  vAlpha = mix(0.85 + 0.3 * sin(t * 1.2 + s), 0.95, uWave) + uBass * 0.25 + uAudio * 0.1 + uHighFreq * 0.4;',
+      '  // 顶配星点爆发: 高频时粒子变金色 (mix 到金黄色)',
+      '  vec3 gold = vec3(1.0, 0.84, 0.3);',
+      '  vColor = mix(aColor, gold, uHighFreq * 0.8);',
+      '  vAlpha = mix(0.85 + 0.3 * sin(t * 1.2 + s), 0.95, uWave) + uBass * 0.25 + uAudio * 0.1 + uHighFreq * 0.6;',
       '}'
     ].join('\n');
   }
