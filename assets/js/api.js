@@ -9,7 +9,7 @@
   'use strict';
   var GT = global.GT = global.GT || {};
   var DEFAULT_BASE = 'http://localhost:9091/api';
-  var PROBE_TIMEOUT = 4000;
+  var PROBE_TIMEOUT = 1500;  // 快速失败 (原 4000ms → 1500ms)
 
   // 候选后端 (用户可通过 GT_API_BASE 或 localStorage gt_api_base 覆盖)
   // 候选顺序: 覆盖值 → 同域/api → Java localhost:9090 → Go localhost:9091 → cpolar 穿透
@@ -23,10 +23,7 @@
     list.push('http://localhost:9090/api');
     // Go Fiber 后端 (备选)
     list.push(DEFAULT_BASE.replace(/\/+$/, ''));
-    // cpolar 穿透公网 (需要本地 cpolar 守护进程 + Java 后端)
-    // 以后 cpolar URL 固定后加在这里
-    list.push('https://4e936375.r8.vip.cpolar.cn/api');
-    list.push('https://11a0724c.r8.vip.cpolar.cn/api');
+    // cpolar 穿透公网 (已过期, 移除)
     return list;
   }
 
@@ -175,24 +172,31 @@
       return true;
     },
 
-    /** 依次探活后端候选, 全挂则 online=false cors=true */
+    /** 并行探活后端候选, 全挂则 online=false cors=true */
     probe: function (force) {
       if (!force && Api._probePromise) return Api._probePromise;
       if (!force && Api.probed) return Promise.resolve(Api.online);
       var list = candidates();
-      var tryOne = function (i) {
-        if (i >= list.length) { Api.online = false; Api.cors = true; Api.probed = true; return false; }
-        var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        var timer = setTimeout(function () { if (controller) controller.abort(); }, PROBE_TIMEOUT);
-        return fetch(list[i] + '/banners', { signal: controller ? controller.signal : undefined })
-          .then(function (res) {
-            clearTimeout(timer);
-            var ct = res.headers.get('content-type') || '';
-            if (res.ok && ct.indexOf('json') >= 0) { resolvedBase = list[i]; Api.online = true; Api.cors = false; Api.probed = true; return true; }
-            return tryOne(i + 1);
-          }).catch(function () { clearTimeout(timer); return tryOne(i + 1); });
-      };
-      Api._probePromise = tryOne(0);
+      // 并行探测所有候选, 谁先成功就用谁
+      Api._probePromise = Promise.race(list.map(function (base) {
+        return new Promise(function (resolve) {
+          var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          var timer = setTimeout(function () { if (controller) controller.abort(); resolve(null); }, PROBE_TIMEOUT);
+          fetch(base + '/banners', { signal: controller ? controller.signal : undefined })
+            .then(function (res) {
+              clearTimeout(timer);
+              var ct = res.headers.get('content-type') || '';
+              if (res.ok && ct.indexOf('json') >= 0) { resolvedBase = base; resolve(base); }
+              else resolve(null);
+            })
+            .catch(function () { clearTimeout(timer); resolve(null); });
+        });
+      })).then(function (winner) {
+        if (winner) { Api.online = true; Api.cors = false; }
+        else { Api.online = false; Api.cors = true; }
+        Api.probed = true;
+        return Api.online;
+      });
       return Api._probePromise;
     },
 
