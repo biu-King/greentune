@@ -293,3 +293,281 @@ html[data-svip="on"] .player {
     transform: none;
   }
 }
+
+/* ================================================================
+ * 18. SVIP 极致华丽 V4 (本地内测 v=20261223a)
+ * ================================================================ */
+/* SVIP VIP 徽章卡片：金框 + 渐变光晕 */
+html[data-svip="on"] .vip-badge,
+html[data-svip="on"] .svip-badge {
+  border: 1px solid rgba(255, 215, 0, .5);
+}
+/* SVIP 弹窗：金色边框 */
+html[data-svip="on"] .modal,
+html[data-svip="on"] .vip-modal,
+html[data-svip="on"] [class*="modal"] {
+  border: 1px solid rgba(255, 215, 0, .3);
+  box-shadow:
+    0 0 40px rgba(255, 215, 0, .15),
+    0 20px 60px rgba(0, 0, 0, .5) !important;
+}
+/* SVIP 弹窗头部：金色渐变标题条 */
+html[data-svip="on"] .modal h2,
+html[data-svip="on"] .modal-title {
+  background: linear-gradient(90deg, #ffd700, #fff3b0);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+/* SVIP 统计数字：金色发光 */
+html[data-svip="on"] .stat-num,
+html[data-svip="on"] .count-num,
+html[data-svip="on"] .hero-num {
+  color: #ffd700 !important;
+  text-shadow: 0 0 12px rgba(255, 215, 0, .5);
+}
+/* SVIP 排行榜/榜单行：前三名金色 */
+html[data-svip="on"] .rank-item:nth-child(1) .rank-num,
+html[data-svip="on"] .song-item:nth-child(1) .idx {
+  color: #ffd700 !important;
+  text-shadow: 0 0 10px rgba(255, 215, 0, .6);
+}
+html[data-svip="on"] .rank-item:nth-child(2) .rank-num,
+html[data-svip="on"] .song-item:nth-child(2) .idx {
+  color: #e0e0e0 !important;
+  text-shadow: 0 0 8px rgba(255, 255, 255, .3);
+}
+html[data-svip="on"] .rank-item:nth-child(3) .rank-num,
+html[data-svip="on"] .song-item:nth-child(3) .idx {
+  color: #cd7f32 !important;
+}
+/* SVIP 顶栏整体：金色底部描边 */
+html[data-svip="on"] header {
+  border-bottom: 1px solid rgba(255, 215, 0, .15) !important;
+}
+/* SVIP 按钮组（登录/设置）：金色 hover */
+html[data-svip="on"] .icon-btn:hover {
+  color: #ffd700 !important;
+  box-shadow: 0 0 14px rgba(255, 215, 0, .4);
+}
+/* SVIP 主内容区：左上角金色角标 */
+html[data-svip="on"] .main-content,
+html[data-svip="on"] main {
+  position: relative;
+}
+html[data-svip="on"] .main-content::before,
+html[data-svip="on"] main::before {
+  content: '✦ SVIP';
+  position: fixed;
+  top: 70px; right: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: rgba(255, 215, 0, .5);
+  pointer-events: none;
+  z-index: 50;
+}
+/* SVIP 主播放按钮（大 orb）：双层金晕 */
+html[data-svip="on"] .player-orb,
+html[data-svip="on"] #playerMiniOrb {
+  box-shadow:
+    0 0 24px rgba(255, 215, 0, .5),
+    0 0 48px rgba(255, 107, 157, .3) !important;
+}
+/* 移动端降级 */
+@media (max-width: 620px) {
+  html[data-svip="on"] .main-content::before,
+  html[data-svip="on"] main::before {
+    display: none;
+  }
+}
+
+/* ================================================================
+ * 19. SVIP 极致华丽 V5 (本地内测 v=20261223b)
+ * ================================================================ */
+/* SVIP Toast 通知：金色边框 */
+html[data-svip="on"] .toast,
+html[data-svip="on"] .gt-toast,
+html[data-svip="on"] [class*="toast"] {
+  border: 1px solid rgba(255, 215, 0, .4);
+  background: linear-gradient(135deg, rgba(40, 30, 10, .95), rgba(20, 15, 30, .95)) !important;
+  box-shadow: 0 8px 30px rgba(255, 215, 0, .18) !important;
+  color: #fff3b0 !important;
+}
+/* SVIP 四角金光晕 (角落 vignette, 不覆盖星云) */
+html[data-svip="on"] .main-content,
+html[data-svip="on"] main {
+  background-image:
+    radial-gradient(300px 200px at 0% 0%, rgba(255, 215, 0, .06), transparent),
+    radial-gradient(300px 200px at 100% 100%, rgba(255, 107, 157, .05), transparent) !important;
+}
+/* SVIP 歌曲操作按钮（收藏/下载/更多）金色 hover */
+html[data-svip="on"] .song-actions button:hover,
+html[data-svip="on"] .act-btn:hover,
+html[data-svip="on"] .row-actions button:hover {
+  color: #ffd700 !important;
+  text-shadow: 0 0 10px rgba(255, 215, 0, .6);
+}
+/* SVIP 分隔线/分割条 */
+html[data-svip="on"] .divider,
+html[data-svip="on"] hr,
+html[data-svip="on"] [class*="divider"] {
+  background: linear-gradient(90deg, transparent, rgba(255, 215, 0, .3), transparent) !important;
+  border: none !important;
+}
+/* SVIP 标签/Tag：金色微光 */
+html[data-svip="on"] .tag,
+html[data-svip="on"] .badge,
+html[data-svip="on"] [class*="tag"] {
+  border: 1px solid rgba(255, 215, 0, .25);
+  background: rgba(255, 215, 0, .08);
+  color: #ffe9a0 !important;
+}
+/* SVIP 空状态插画文字金色 */
+html[data-svip="on"] .empty-state,
+html[data-svip="on"] .empty-tip {
+  color: rgba(255, 233, 160, .7) !important;
+}
+/* SVIP 键盘焦点金色 ring */
+html[data-svip="on"] button:focus-visible,
+html[data-svip="on"] input:focus-visible,
+html[data-svip="on"] a:focus-visible {
+  outline: 2px solid rgba(255, 215, 0, .6) !important;
+  outline-offset: 2px;
+}
+/* SVIP 迷你播放器文字金色 */
+html[data-svip="on"] .player-title,
+html[data-svip="on"] .player-artist {
+  text-shadow: 0 0 8px rgba(255, 215, 0, .25);
+}
+/* SVIP 时间码数字等宽金色 */
+html[data-svip="on"] .time-code,
+html[data-svip="on"] .duration,
+html[data-svip="on"] .time-current {
+  color: #ffe9a0 !important;
+}
+/* 移动端降级 */
+@media (max-width: 620px) {
+  html[data-svip="on"] .main-content,
+  html[data-svip="on"] main {
+    background-image: none !important;
+  }
+}
+
+/* ================================================================
+ * 20. SVIP 极致华丽 V6-V10 深度动效 (本地内测 v=20261223c)
+ * ================================================================ */
+
+/* ---- V6: 金粉星尘 (body::after 独立层, 不覆盖 body::before 星云) ---- */
+html[data-svip="on"] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(2px 2px at 15% 25%, rgba(255, 215, 0, .9), transparent 60%),
+    radial-gradient(1.5px 1.5px at 35% 65%, rgba(255, 215, 0, .6), transparent 60%),
+    radial-gradient(2px 2px at 55% 15%, rgba(255, 107, 157, .7), transparent 60%),
+    radial-gradient(1px 1px at 70% 80%, rgba(183, 162, 255, .8), transparent 60%),
+    radial-gradient(2px 2px at 85% 35%, rgba(255, 215, 0, .7), transparent 60%),
+    radial-gradient(1.5px 1.5px at 25% 85%, rgba(255, 215, 0, .5), transparent 60%),
+    radial-gradient(1px 1px at 90% 60%, rgba(255, 215, 0, .6), transparent 60%),
+    radial-gradient(2px 2px at 45% 45%, rgba(255, 107, 157, .5), transparent 60%);
+  background-repeat: no-repeat;
+  animation: svip-drift 12s ease-in-out infinite alternate;
+  pointer-events: none;
+  z-index: 1;
+  opacity: .6;
+}
+@keyframes svip-drift {
+  from { transform: translate(0, 0); }
+  to { transform: translate(20px, -15px); }
+}
+
+/* ---- V7: 顶部阅读进度条 (金色) ---- */
+html[data-svip="on"] .main-content,
+html[data-svip="on"] main {
+  scrollbar-width: thin;
+  scrollbar-color: #ffd700 rgba(255, 215, 0, .1);
+}
+
+/* ---- V8: 按钮 active 下压物理感 ---- */
+html[data-svip="on"] .ctrl:active,
+html[data-svip="on"] .btn:active,
+html[data-svip="on"] .icon-btn:active {
+  transform: scale(.92) translateY(1px);
+}
+html[data-svip="on"] .ctrl--play:active {
+  transform: scale(.85);
+}
+
+/* ---- V8: 封面 hover 金环扩散 ---- */
+html[data-svip="on"] .album-cover,
+html[data-svip="on"] .sng-cover,
+html[data-svip="on"] .song-item .cover {
+  overflow: hidden;
+}
+html[data-svip="on"] .album-cover::after,
+html[data-svip="on"] .sng-cover::after {
+  content: '';
+  position: absolute; inset: 0;
+  border-radius: 10px;
+  border: 2px solid rgba(255, 215, 0, .6);
+  opacity: 0;
+  transform: scale(1);
+  transition: opacity .3s ease, transform .5s ease;
+  pointer-events: none;
+}
+html[data-svip="on"] .album-cover:hover::after,
+html[data-svip="on"] .sng-cover:hover::after {
+  opacity: 1;
+  transform: scale(1.08);
+}
+
+/* ---- V9: switch 开关金色 ---- */
+html[data-svip="on"] .switch:checked,
+html[data-svip="on"] .toggle.is-on,
+html[data-svip="on"] input[type="checkbox"]:checked + .switch {
+  background: linear-gradient(90deg, #ffd700, #ffb347) !important;
+  box-shadow: 0 0 10px rgba(255, 215, 0, .5);
+}
+
+/* ---- V9: tab 下划线滑动金色 ---- */
+html[data-svip="on"] .tab,
+html[data-svip="on"] .nav-tab {
+  position: relative;
+}
+html[data-svip="on"] .tab::after,
+html[data-svip="on"] .nav-tab::after {
+  content: '';
+  position: absolute; left: 50%; bottom: -2px;
+  width: 0; height: 2px;
+  background: linear-gradient(90deg, #ffd700, #ff6b9d);
+  transition: width .3s ease, left .3s ease;
+}
+html[data-svip="on"] .tab:hover::after,
+html[data-svip="on"] .nav-tab:hover::after {
+  width: 60%;
+  left: 20%;
+}
+
+/* ---- V10: 播放时背景金色音频波纹 (读 --gt-energy) ---- */
+html[data-svip="on"][data-playing="1"] body::after {
+  animation: svip-drift 12s ease-in-out infinite alternate,
+             svip-pulse calc(4s - var(--gt-energy, 0) * 2s) ease-in-out infinite;
+}
+@keyframes svip-pulse {
+  0%, 100% { opacity: .4; }
+  50% { opacity: .85; }
+}
+
+/* ---- 移动端降级: 关闭星尘漂移 + 按钮物理 ---- */
+@media (max-width: 620px) {
+  html[data-svip="on"] body::after {
+    animation: none;
+    opacity: .35;
+  }
+  html[data-svip="on"] .ctrl:active,
+  html[data-svip="on"] .btn:active {
+    transform: none;
+  }
+}
