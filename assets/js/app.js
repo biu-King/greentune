@@ -5496,8 +5496,62 @@
         toast('回到经典版');
       }
     }
+    // HUD 科技感层初始化
+    if (conceptOn && window.__gtHUD) window.__gtHUD.ensure();
   }
   function toggleConceptMode() { applyMode(!conceptActive, false); }
+
+  /* ============ HUD 科技感层（顶配 h） ============ */
+  window.__gtHUD = (function () {
+    var inited = false, timecodeEl = null;
+    function ensure() {
+      if (inited) return;
+      inited = true;
+      // 扫描光束
+      var beam = document.createElement('div');
+      beam.id = 'scanline-beam';
+      document.body.appendChild(beam);
+      // 顶部状态面板（数据流 + 时间码）
+      var st = document.createElement('div');
+      st.className = 'concept-hud-status';
+      st.innerHTML =
+        '<span class="hud-signal"><span></span><span></span><span></span><span></span></span>' +
+        '<span class="hud-timecode">00:00:00.000</span>' +
+        '<span class="hud-mode">MODE: CONCEPT</span>';
+      document.body.appendChild(st);
+      timecodeEl = st.querySelector('.hud-timecode');
+      // 沉浸式四角标
+      var imm = document.getElementById('immersive');
+      if (imm) {
+        ['tl', 'tr', 'bl', 'br'].forEach(function (p) {
+          var c = document.createElement('div');
+          c.className = 'hud-corner hud-corner--' + p;
+          imm.appendChild(c);
+        });
+        var tag = document.createElement('div');
+        tag.className = 'concept-hud-tag';
+        tag.textContent = '◈ GT-SYS // IMMERSIVE BLACKHOLE v0.2';
+        imm.appendChild(tag);
+      }
+    }
+    function tick() {
+      if (!timecodeEl || document.hidden) return;
+      var d = new Date();
+      var hh = String(d.getHours()).padStart(2, '0');
+      var mm = String(d.getMinutes()).padStart(2, '0');
+      var ss = String(d.getSeconds()).padStart(2, '0');
+      var ms = String(Math.floor(d.getMilliseconds() / 10)).padStart(2, '0');
+      timecodeEl.textContent = hh + ':' + mm + ':' + ss + '.' + ms;
+    }
+    setInterval(function () {
+      if (document.documentElement.getAttribute('data-mode') === 'concept') tick();
+    }, 50);
+    return { ensure: ensure, tick: tick };
+  })();
+  // 首屏若是 concept 也要 init（DOM ready 后）
+  if (document.documentElement.getAttribute('data-mode') === 'concept') {
+    window.addEventListener('DOMContentLoaded', function () { if (window.__gtHUD) window.__gtHUD.ensure(); });
+  }
 
   function savePlayback() {
     if (!P.queue.length) return;
