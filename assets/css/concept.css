@@ -491,3 +491,150 @@ html[data-mode="concept"][data-perf="on"] .concept-skyglass {
   backdrop-filter: none !important;
   background-color: rgba(5, 7, 20, 0.82) !important;
 }
+
+/* ============================================================
+   Section 12 · HUD 科技感层（顶配 h）
+   - 网格底纹 (body::after)
+   - 顶部扫描光束 (body 全屏伪元素)
+   - 沉浸式四角 HUD 角标
+   - 顶部状态面板（数据流 + 时间码 + 音量条）
+   ============================================================ */
+
+/* 12.1 HUD 网格底纹 —— 极细青色网格 + 中央主网格线 */
+html[data-mode="concept"] body::after {
+  content: '';
+  position: fixed; inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    /* 主网格（较大间距） */
+    linear-gradient(rgba(95, 255, 212, .07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(95, 255, 212, .07) 1px, transparent 1px),
+    /* 次网格（较密） */
+    linear-gradient(rgba(183, 162, 255, .04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(183, 162, 255, .04) 1px, transparent 1px),
+    /* 中央十字坐标线 */
+    linear-gradient(rgba(255, 179, 71, .18) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 179, 71, .18) 1px, transparent 1px);
+  background-size:
+    120px 120px, 120px 120px,
+    30px 30px, 30px 30px,
+    100vw 100vh, 100vw 100vh;
+  background-position:
+    0 0, 0 0,
+    0 0, 0 0,
+    center center, center center;
+  mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, #000 30%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, #000 30%, transparent 100%);
+}
+
+/* 12.2 顶部扫描光束 —— 3.2s 一次从顶到底扫过（青色亮线 + 模糊） */
+html[data-mode="concept"] #scanline-beam {
+  position: fixed;
+  left: 0; right: 0;
+  height: 120px;
+  background: linear-gradient(180deg,
+    transparent 0%,
+    rgba(95, 255, 212, .12) 40%,
+    rgba(95, 255, 212, .32) 50%,
+    rgba(95, 255, 212, .12) 60%,
+    transparent 100%);
+  pointer-events: none;
+  z-index: 1;
+  mix-blend-mode: screen;
+  animation: concept-scanline-sweep 3.2s linear infinite;
+}
+@keyframes concept-scanline-sweep {
+  0% { transform: translateY(-150px); opacity: 0; }
+  8% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { transform: translateY(105vh); opacity: 0; }
+}
+
+/* 12.3 沉浸式四角 HUD 角标 —— 四个 L 形霓虹角 */
+html[data-mode="concept"] #immersive::before {
+  content: '';
+  position: absolute; inset: 24px;
+  pointer-events: none;
+  z-index: 5;
+  border: 1px solid rgba(95, 255, 212, .35);
+  box-shadow:
+    inset 0 0 0 1px rgba(95, 255, 212, .08),
+    inset 0 0 40px rgba(95, 255, 212, .06);
+}
+html[data-mode="concept"] #immersive .hud-corner {
+  position: absolute;
+  width: 32px; height: 32px;
+  pointer-events: none;
+  z-index: 5;
+  border: 2px solid rgba(95, 255, 212, .9);
+  filter: drop-shadow(0 0 6px rgba(95, 255, 212, .8));
+}
+html[data-mode="concept"] #immersive .hud-corner--tl { top: 16px; left: 16px; border-right: none; border-bottom: none; }
+html[data-mode="concept"] #immersive .hud-corner--tr { top: 16px; right: 16px; border-left: none; border-bottom: none; }
+html[data-mode="concept"] #immersive .hud-corner--bl { bottom: 16px; left: 16px; border-right: none; border-top: none; }
+html[data-mode="concept"] #immersive .hud-corner--br { bottom: 16px; right: 16px; border-left: none; border-top: none; }
+
+/* 12.4 顶部状态面板（数据流 + 时间码） */
+html[data-mode="concept"] .concept-hud-status {
+  position: fixed;
+  top: 14px; right: 24px;
+  z-index: 7;
+  display: flex; align-items: center; gap: 16px;
+  padding: 6px 14px;
+  background: rgba(5, 7, 20, .55);
+  border: 1px solid rgba(95, 255, 212, .35);
+  border-radius: 6px;
+  backdrop-filter: blur(8px);
+  font-family: 'JetBrains Mono', 'SF Mono', 'Consolas', monospace;
+  font-size: 11px;
+  color: rgba(95, 255, 212, .85);
+  letter-spacing: 1.2px;
+  text-shadow: 0 0 6px rgba(95, 255, 212, .5);
+  pointer-events: none;
+}
+html[data-mode="concept"] .concept-hud-status .hud-timecode::before {
+  content: '◈ ';
+  color: rgba(255, 179, 71, .9);
+}
+html[data-mode="concept"] .concept-hud-status .hud-signal {
+  display: inline-flex; align-items: flex-end; gap: 2px; height: 12px;
+}
+html[data-mode="concept"] .concept-hud-status .hud-signal span {
+  width: 2px;
+  background: rgba(95, 255, 212, .9);
+  box-shadow: 0 0 4px rgba(95, 255, 212, .8);
+  animation: hud-signal-bounce 1s ease-in-out infinite;
+}
+html[data-mode="concept"] .concept-hud-status .hud-signal span:nth-child(1) { height: 4px; animation-delay: 0ms; }
+html[data-mode="concept"] .concept-hud-status .hud-signal span:nth-child(2) { height: 8px; animation-delay: 120ms; }
+html[data-mode="concept"] .concept-hud-status .hud-signal span:nth-child(3) { height: 12px; animation-delay: 240ms; }
+html[data-mode="concept"] .concept-hud-status .hud-signal span:nth-child(4) { height: 6px; animation-delay: 360ms; }
+@keyframes hud-signal-bounce {
+  0%, 100% { transform: scaleY(0.6); opacity: 0.5; }
+  50% { transform: scaleY(1.4); opacity: 1; }
+}
+
+/* 12.5 沉浸式左上角"系统状态"标签 */
+html[data-mode="concept"] .concept-hud-tag {
+  position: absolute;
+  top: 22px; left: 28px;
+  z-index: 5;
+  padding: 4px 10px;
+  background: rgba(0, 0, 0, .45);
+  border-left: 2px solid rgba(95, 255, 212, .9);
+  font-family: 'JetBrains Mono', 'SF Mono', 'Consolas', monospace;
+  font-size: 10px;
+  color: rgba(95, 255, 212, .85);
+  letter-spacing: 1.5px;
+  text-shadow: 0 0 4px rgba(95, 255, 212, .6);
+  pointer-events: none;
+}
+
+/* 12.6 性能模式下关闭所有 HUD 层（节省合成） */
+html[data-mode="concept"][data-perf="on"] body::after,
+html[data-mode="concept"][data-perf="on"] #scanline-beam,
+html[data-mode="concept"][data-perf="on"] .concept-hud-status,
+html[data-mode="concept"][data-perf="on"] .concept-hud-tag {
+  display: none !important;
+}
