@@ -1343,3 +1343,52 @@ html[data-care="1"] .auth-agree { font-size: 14px; }
   transform: translateY(-1px);
 }
 html[data-care="1"] .auth-demo-btn { height: 46px; font-size: 14px; }
+/* ============================================================
+ * 空播放器隐藏 + 防频闪 (v=20261223e)
+ * 无曲目时整个底部播放器滑出屏幕；有曲目时滑入。
+ * 要点：不覆盖 --player-h（否则 #player 自身 height 塌陷，
+ *   translateY 百分比失效、滑入退化为淡入并引发 reflow）；
+ *   只单独收敛 body 底部留白与移动端底栏位置。
+ * 只做 class 切换 + transform/opacity/visibility 过渡，
+ *   不做 display 切换、不做高频 JS 写样式，杜绝频闪/闪卡。
+ * ============================================================ */
+
+/* 桌面：播放器脱离后，body 底部不再留白 */
+body.player-empty { padding-bottom: 0 !important; }
+
+/* 移动端：保留底部导航高度 + 安全区，导航条落底 */
+@media (max-width: 768px) {
+  body.player-empty {
+    padding-bottom: calc(var(--mobile-nav-h, 60px) + 8px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  body.player-empty .sidebar { bottom: 0 !important; }
+}
+
+#player {
+  transition: transform .48s cubic-bezier(.22,.8,.26,1),
+              opacity .34s ease,
+              visibility 0s linear 0s;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+#player.is-empty {
+  transform: translateY(calc(100% + 18px));
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform .48s cubic-bezier(.22,.8,.26,1),
+              opacity .34s ease,
+              visibility 0s linear .48s;
+}
+#player:not(.is-empty) { visibility: visible; }
+
+html body.player-empty .player__ambient { opacity: 0 !important; }
+
+/* 减弱动效偏好：只保留淡入淡出，不做位移 */
+@media (prefers-reduced-motion: reduce) {
+  #player,
+  #player.is-empty {
+    transform: none;
+    transition: opacity .2s ease;
+  }
+}
