@@ -540,7 +540,7 @@ html[data-mode="concept"] #scanline-beam {
     rgba(95, 255, 212, .12) 60%,
     transparent 100%);
   pointer-events: none;
-  z-index: 1;
+  z-index: 9998;
   mix-blend-mode: screen;
   animation: concept-scanline-sweep 3.2s linear infinite;
 }
@@ -578,8 +578,8 @@ html[data-mode="concept"] #immersive .hud-corner--br { bottom: 16px; right: 16px
 /* 12.4 顶部状态面板（数据流 + 时间码） */
 html[data-mode="concept"] .concept-hud-status {
   position: fixed;
-  top: 14px; right: 24px;
-  z-index: 7;
+  top: 64px; right: 24px;
+  z-index: 9999;
   display: flex; align-items: center; gap: 16px;
   padding: 6px 14px;
   background: rgba(5, 7, 20, .55);
