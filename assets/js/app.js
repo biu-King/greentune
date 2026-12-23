@@ -6563,6 +6563,8 @@
     state.user = store.get('user', null);
     state.vip = store.get('vip', true);  // 默认 SVIP（企业内测版）
     state.vipTier = store.get('vipTier', 'SVIP');
+    // SVIP 专属视觉：给 html 加 data-svip="on" 触发金色极光/边框
+    if (state.vip) document.documentElement.setAttribute('data-svip', 'on');
     state.follow = store.get('follow', {});
     state.searchHistory = store.get('searchHistory', []);
     state.qualityIdx = store.get('quality', 0);
