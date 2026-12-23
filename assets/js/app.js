@@ -1831,12 +1831,13 @@
       var imm = document.getElementById('immersive');
       var inImm = imm && !imm.hidden;
       if (inImm && audioFx.playing && !document.hidden && !document.documentElement.hasAttribute('data-perf')) {
-        // beat 触发爆点（降低阈值让更多歌曲能爆, 并发控制: 粒子数 < 120）
-        if (bt > 0.2 && e > 0.15 && F.particles.length < 120) {
-          F.burst(Math.floor(10 + e * 18)); // 10~28 个粒子 / beat
-        } else if (e > 0.5 && F.particles.length < 30) {
-          // 高潮时即使没 beat 也持续冒粒子（少量）
-          F.burst(3);
+        // 顶配版: 触发阈值降低 + 每爆点粒子数翻倍 + 高潮时持续密爆
+        if (bt > 0.12 && e > 0.08 && F.particles.length < 260) {
+          F.burst(Math.floor(22 + e * 38)); // 22~60 个粒子 / beat (顶配翻倍)
+        }
+        if (e > 0.4 && F.particles.length < 200) {
+          // 高潮时持续冒粒子（更密）
+          F.burst(6);
         }
         F.frame(e);
       } else {
@@ -1879,20 +1880,20 @@
       burst: function (n) {
         for (var i = 0; i < n; i++) {
           var ang = Math.random() * Math.PI * 2;
-          var spd = 2 + Math.random() * 5;
+          var spd = 3 + Math.random() * 7;
           this.particles.push({
             vx: Math.cos(ang) * spd,
             vy: Math.sin(ang) * spd,
             x: this.cx, y: this.cy,
             life: 1,
-            decay: 0.008 + Math.random() * 0.012,
-            size: 1 + Math.random() * 2.5,
+            decay: 0.004 + Math.random() * 0.008,
+            size: 2 + Math.random() * 4,
             color: this.palette[Math.floor(Math.random() * this.palette.length)],
-            glow: 12 + Math.random() * 16
+            glow: 24 + Math.random() * 30
           });
         }
-        // 并发守卫
-        if (this.particles.length > 100) this.particles.splice(0, this.particles.length - 100);
+        // 并发守卫（顶配版放宽到 260）
+        if (this.particles.length > 260) this.particles.splice(0, this.particles.length - 260);
       },
       frame: function (energy) {
         var ctx = this.ctx;
@@ -1935,9 +1936,9 @@
       if (e.target && (e.target.closest('.cover--mini') || e.target.closest('#nowCover') || e.target.closest('.immersive-btn'))) {
         setTimeout(function () {
           F.init(); F.resize();
-          // 进入沉浸式立即爆一批粒子（兜底，不等 beat）
+          // 进入沉浸式立即爆三批粒子（顶配兜底 200 粒子，不等 beat）
           if (document.documentElement.getAttribute('data-mode') === 'concept') {
-            F.burst(40); F.burst(30);
+            F.burst(70); F.burst(70); F.burst(60);
           }
         }, 150);
       }
@@ -2069,10 +2070,10 @@
       el.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:4;mix-blend-mode:screen;';
       imm.appendChild(el);
 
-      // Points (256 粒子双螺旋时间晶体)
-      var n = 256;
+      // Points (512 粒子双螺旋时间晶体 —— 顶配翻倍)
+      var n = 512;
       var mat = new THREE.PointsMaterial({
-        size: 0.09, vertexColors: true, transparent: true, opacity: 0.85,
+        size: 0.14, vertexColors: true, transparent: true, opacity: 0.95,
         blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true
       });
       C.points = new THREE.Points(buildGeom(n), mat);
@@ -2114,9 +2115,9 @@
         var ae = window.__gtAudioEnergy || {};
         var e = ae.energy || 0, b = ae.bass || 0;
         var t = performance.now() / 1000;
-        C.points.rotation.y = t * (0.15 + b * 0.6);        // 低音越快转越快
-        C.points.rotation.x = Math.sin(t * 0.4) * 0.22;
-        var scale = 0.85 + e * 0.3 + b * 0.2;
+        C.points.rotation.y = t * (0.35 + b * 1.4);        // 顶配: 旋转速度翻倍
+        C.points.rotation.x = Math.sin(t * 0.7) * 0.3;
+        var scale = 0.95 + e * 0.5 + b * 0.35;             // 顶配: 呼吸幅度更大
         C.points.scale.setScalar(scale);
         if (C.renderer) C.renderer.render(C.scene, C.camera);
       }
