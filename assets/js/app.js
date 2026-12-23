@@ -1946,34 +1946,36 @@
     return F;
   })();
 
-  /* ===== 磁性播放键（鼠标靠近 → 被吸位移, bass 调吸力强度） ===== */
+  /* ===== 磁性播放键（顶配版：吸力范围 240px + pull 最大 30px + hover 发光） ===== */
   (function () {
     var mouseX = 0, mouseY = 0;
     var activated = false;
     document.addEventListener('mousemove', function (e) {
       mouseX = e.clientX; mouseY = e.clientY; activated = true;
     }, { passive: true });
-    // 接进 sampleEnergy 现有 RAF, 统一 60fps 更新
-    var _origSamplePost = window.__gtMagnetAttach; // 避免重复 hook
+    var _origSamplePost = window.__gtMagnetAttach;
     window.__gtMagnetAttach = function () {
       var els = document.querySelectorAll('[data-magnet]');
       els.forEach(function (el) {
-        if (!activated) { el.style.transform = ''; return; }
+        if (!activated) { el.style.transform = ''; el.style.boxShadow = ''; return; }
         var r = el.getBoundingClientRect();
         var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
         var dx = mouseX - cx, dy = mouseY - cy;
         var dist = Math.sqrt(dx * dx + dy * dy);
-        var range = 140; // 吸引范围 px
+        var range = 240; // 顶配: 吸引范围从 140 → 240px
         if (dist < range) {
           var e = (window.__gtAudioEnergy || {}).energy || 0;
           var b = (window.__gtAudioEnergy || {}).bass || 0;
-          var pull = (1 - dist / range) * (6 + b * 10); // bass 越重视力越强
+          var pull = (1 - dist / range) * (14 + b * 20 + e * 10); // 顶配: pull 最大 44px
           var tx = (dx / dist) * pull;
           var ty = (dy / dist) * pull;
-          el.style.transform = 'translate(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px) scale(' + (1 + b * 0.05).toFixed(3) + ')';
-          el.style.setProperty('--magnet-glow', 'rgba(255, 179, 71, ' + (0.2 + pull / 20) + ')');
+          el.style.transform = 'translate(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px) scale(' + (1.1 + b * 0.15 + e * 0.1).toFixed(3) + ')';
+          // 顶配: hover 时发光增强
+          var glow = 0.3 + pull / 30;
+          el.style.boxShadow = '0 0 ' + (20 + pull * 2) + 'px rgba(255, 179, 71, ' + glow + '), 0 0 ' + (40 + pull * 3) + 'px rgba(255, 122, 89, ' + (glow * 0.6) + ')';
         } else {
           el.style.transform = '';
+          el.style.boxShadow = '';
         }
       });
     };
