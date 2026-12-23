@@ -59,3 +59,74 @@ html[data-svip="on"] .player {
   border-top: 1px solid rgba(255, 215, 0, .15) !important;
   box-shadow: 0 -4px 20px rgba(255, 215, 0, .08) !important;
 }
+
+/* ================================================================
+ * 15. SVIP 极致华丽 (v=20261222w)
+ * ================================================================ */
+/* SVIP 按钮：三层金色光晕 + 旋转彩虹边框 */
+.svip-badge {
+  position: relative;
+  background: linear-gradient(135deg, #ffd700, #ff6b9d, #b7a2ff, #00d4ff) !important;
+  background-size: 300% 300% !important;
+  animation: svip-rainbow 3s ease infinite !important;
+  box-shadow:
+    0 0 15px rgba(255, 215, 0, .8),
+    0 0 30px rgba(255, 107, 157, .5),
+    0 0 60px rgba(183, 162, 255, .3),
+    inset 0 1px 0 rgba(255, 255, 255, .4) !important;
+  text-shadow: 0 0 10px rgba(0, 0, 0, .3) !important;
+}
+@keyframes svip-rainbow {
+  0%, 100% { background-position: 0% 50%; }
+  25% { background-position: 50% 100%; }
+  50% { background-position: 100% 50%; }
+  75% { background-position: 50% 0%; }
+}
+/* SVIP 顶栏：双层极光带（金+紫） */
+html[data-svip="on"] header::before {
+  height: 3px;
+  background: linear-gradient(90deg,
+    transparent,
+    #ffd700 20%, #ff6b9d 40%, #b7a2ff 60%, #00d4ff 80%,
+    transparent) !important;
+  background-size: 300% 100% !important;
+  animation: svip-aurora-fast 2s linear infinite !important;
+  box-shadow: 0 0 20px rgba(255, 215, 0, .5) !important;
+}
+@keyframes svip-aurora-fast {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 300% 50%; }
+}
+/* SVIP 侧边栏：金色流光边框 */
+html[data-svip="on"] .sidebar {
+  border-right: 2px solid transparent !important;
+  background: linear-gradient(180deg,
+    rgba(255, 215, 0, .08),
+    rgba(183, 162, 255, .05),
+    rgba(255, 107, 157, .08)) !important;
+  background-size: 100% 200% !important;
+  animation: svip-sidebar-shift 5s ease infinite !important;
+}
+@keyframes svip-sidebar-shift {
+  0%, 100% { background-position: 0% 0%; }
+  50% { background-position: 0% 100%; }
+}
+/* SVIP 播放器：金色呼吸光晕 */
+html[data-svip="on"] .player {
+  background: linear-gradient(90deg,
+    rgba(255, 215, 0, .06),
+    rgba(183, 162, 255, .04),
+    rgba(255, 107, 157, .06)) !important;
+  background-size: 200% 100% !important;
+  animation: svip-player-flow 4s ease infinite !important;
+}
+@keyframes svip-player-flow {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+/* SVIP 播控按钮：金色发光 */
+html[data-svip="on"] .ctrl--play {
+  box-shadow:
+    0 0 20px rgba(255, 215, 0, .6),
+    0 0 40px rgba(255, 107, 157, .4) !important;
+}
