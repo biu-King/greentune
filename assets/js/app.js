@@ -1385,6 +1385,22 @@
 
   /* ============ 当前播放 UI ============ */
 
+  /* 空播放器显隐：无曲目时滑出隐藏，有曲目时滑入。
+     只切换 class（幂等），动效全部交给 CSS transition，避免频闪/闪卡。 */
+  function setPlayerEmpty(empty) {
+    try {
+      var p = document.getElementById('player');
+      if (p) {
+        p.classList.toggle('is-empty', !!empty);
+        if (empty) p.setAttribute('aria-hidden', 'true');
+        else p.removeAttribute('aria-hidden');
+      }
+      document.body.classList.toggle('player-empty', !!empty);
+      var amb = document.getElementById('playerAmbient');
+      if (amb && empty) amb.classList.remove('is-on');
+    } catch (e) {}
+  }
+
   function renderNowPlaying(track) {
     var cover = $('#nowCover');
     var title = $('#nowTitle');
@@ -1406,8 +1422,10 @@
       $('#waveNote').hidden = true;
       $('#immTitle').textContent = '未在播放';
       $('#immArtist').textContent = '';
+      setPlayerEmpty(true);
       return;
     }
+    setPlayerEmpty(false);
     cover.classList.add('has-img');
     var img = $('#nowCoverImg');
     if (!img) {
