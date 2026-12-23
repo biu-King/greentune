@@ -130,3 +130,95 @@ html[data-svip="on"] .ctrl--play {
     0 0 20px rgba(255, 215, 0, .6),
     0 0 40px rgba(255, 107, 157, .4) !important;
 }
+
+/* ================================================================
+ * 16. SVIP 极致华丽 V2 (v=20261222y)
+ * ================================================================ */
+/* SVIP 标题文字：金色渐变流光 */
+html[data-svip="on"] .page-title,
+html[data-svip="on"] .section-title {
+  background: linear-gradient(90deg, #ffd700, #fff3b0, #ffd700, #ffb347);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: svip-text-shine 3s linear infinite;
+}
+@keyframes svip-text-shine {
+  to { background-position: 200% center; }
+}
+/* SVIP 专辑封面：金色流光边框 */
+html[data-svip="on"] .album-cover,
+html[data-svip="on"] .song-item .cover,
+html[data-svip="on"] .sng-cover {
+  position: relative;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 1px rgba(255, 215, 0, .35),
+    0 0 18px rgba(255, 215, 0, .25),
+    0 6px 20px rgba(0, 0, 0, .4);
+  transition: transform .3s ease, box-shadow .3s ease;
+}
+html[data-svip="on"] .album-cover:hover,
+html[data-svip="on"] .song-item .cover:hover,
+html[data-svip="on"] .sng-cover:hover {
+  transform: translateY(-3px) scale(1.03);
+  box-shadow:
+    0 0 0 2px rgba(255, 215, 0, .6),
+    0 0 30px rgba(255, 215, 0, .5),
+    0 10px 30px rgba(0, 0, 0, .5);
+}
+/* SVIP 侧边栏菜单：hover 金色扫光 */
+html[data-svip="on"] .nav-item {
+  position: relative;
+  transition: color .25s ease;
+}
+html[data-svip="on"] .nav-item:hover {
+  color: #ffd700;
+  text-shadow: 0 0 12px rgba(255, 215, 0, .6);
+}
+html[data-svip="on"] .nav-item::after {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
+  background: linear-gradient(180deg, #ffd700, #ff6b9d);
+  transform: scaleY(0);
+  transition: transform .3s ease;
+}
+html[data-svip="on"] .nav-item:hover::after,
+html[data-svip="on"] .nav-item.is-active::after {
+  transform: scaleY(1);
+}
+/* SVIP 播控按钮全部金色 */
+html[data-svip="on"] .ctrl {
+  transition: box-shadow .25s ease, color .25s ease;
+}
+html[data-svip="on"] .ctrl:hover {
+  color: #ffd700;
+  text-shadow: 0 0 10px rgba(255, 215, 0, .7);
+}
+/* SVIP 主播放键：旋转金边光环 */
+html[data-svip="on"] .ctrl--play {
+  position: relative;
+}
+html[data-svip="on"] .ctrl--play::before {
+  content: '';
+  position: absolute; inset: -6px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: #ffd700;
+  border-right-color: #ff6b9d;
+  animation: svip-spin 2.5s linear infinite;
+  pointer-events: none;
+}
+@keyframes svip-spin {
+  to { transform: rotate(360deg); }
+}
+/* SVIP 粒子层已移除 (避免覆盖星云背景 body::before) */
+
+/* 移动端降级：只保留按钮流光，去掉粒子/旋转环 */
+@media (max-width: 620px) {
+  html[data-svip="on"] .ctrl--play::before,
+  html[data-svip="on"] body::before {
+    display: none;
+  }
+}
