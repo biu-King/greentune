@@ -139,27 +139,31 @@ html[data-mode="concept"] #immersive::after {
   position: absolute;
   left: 50%; top: 50%;
   transform: translate(-50%, -50%);
-  width: clamp(300px, 52vmin, 560px);
-  height: clamp(300px, 52vmin, 560px);
+  width: clamp(360px, 72vmin, 720px);
+  height: clamp(360px, 72vmin, 720px);
   border-radius: 50%;
   /* 黑洞吸积盘 —— conic-gradient 旋转, 双层叠加: 外圈亮 + 内圈黑核心压暗 */
   background:
-    radial-gradient(circle at 50% 50%, #000 0%, #000 22%, rgba(0,0,0,.85) 28%, rgba(0,0,0,0) 34%),
+    radial-gradient(circle at 50% 50%, #000 0%, #000 22%, rgba(0,0,0,.9) 30%, rgba(0,0,0,0) 38%),
     conic-gradient(from 0deg,
       transparent 0deg,
-      var(--concept-accretion) 25deg,
-      var(--concept-plasma) 70deg,
-      transparent 130deg,
-      var(--concept-quasar) 190deg,
-      var(--concept-accretion) 270deg,
-      transparent 340deg);
-  filter: blur(var(--gt-accretion-blur, 8px));
-  opacity: var(--gt-accretion-alpha, .7);
+      var(--concept-accretion) 20deg,
+      var(--concept-plasma) 60deg,
+      #5fffd4 110deg,
+      transparent 150deg,
+      var(--concept-quasar) 200deg,
+      var(--concept-accretion) 260deg,
+      #ff7a59 320deg,
+      transparent 350deg);
+  filter: blur(var(--gt-accretion-blur, 6px));
+  opacity: var(--gt-accretion-alpha, .85);
   box-shadow:
-    0 0 var(--gt-accretion-spread, 80px) rgba(255, 179, 71, calc(0.4 + var(--gt-accretion-alpha, .7) * 0.4)),
-    0 0 calc(var(--gt-accretion-spread, 80px) * 2) rgba(255, 122, 89, calc(0.3 + var(--gt-accretion-alpha, .7) * 0.3)),
-    0 0 calc(var(--gt-accretion-spread, 80px) * 3) rgba(183, 162, 255, calc(0.25 + var(--gt-accretion-alpha, .7) * 0.25));
-  animation: concept-accretion-spin 14s linear infinite;
+    0 0 var(--gt-accretion-spread, 140px) rgba(255, 179, 71, calc(0.5 + var(--gt-accretion-alpha, .85) * 0.4)),
+    0 0 calc(var(--gt-accretion-spread, 140px) * 1.6) rgba(255, 122, 89, calc(0.4 + var(--gt-accretion-alpha, .85) * 0.35)),
+    0 0 calc(var(--gt-accretion-spread, 140px) * 2.4) rgba(183, 162, 255, calc(0.35 + var(--gt-accretion-alpha, .85) * 0.3)),
+    0 0 calc(var(--gt-accretion-spread, 140px) * 3.6) rgba(95, 255, 212, calc(0.25 + var(--gt-accretion-alpha, .85) * 0.25)),
+    0 0 calc(var(--gt-accretion-spread, 140px) * 5) rgba(255, 179, 71, .15);
+  animation: concept-accretion-spin 7s linear infinite;
   z-index: 2;
   pointer-events: none;
   mix-blend-mode: screen;
@@ -181,21 +185,37 @@ html[data-mode="concept"] #immersive .immersive__veil {
   position: absolute;
   left: 50%; top: 50%;
   transform: translate(-50%, -50%) scale(var(--gt-pulse-scale, 1));
-  width: clamp(140px, 22vmin, 260px);
-  height: clamp(140px, 22vmin, 260px);
+  width: clamp(170px, 28vmin, 340px);
+  height: clamp(170px, 28vmin, 340px);
   border-radius: 50%;
   background: #000;
   box-shadow:
-    0 0 40px #000,
-    0 0 var(--gt-veil-glow, 80px) rgba(255, 179, 71, .5) inset,
-    0 0 calc(var(--gt-veil-glow, 80px) * 1.5) rgba(183, 162, 255, .3) inset;
+    0 0 60px #000,
+    0 0 var(--gt-veil-glow, 120px) rgba(255, 179, 71, .65) inset,
+    0 0 calc(var(--gt-veil-glow, 120px) * 1.5) rgba(255, 122, 89, .4) inset,
+    0 0 calc(var(--gt-veil-glow, 120px) * 2.4) rgba(183, 162, 255, .35) inset,
+    0 0 calc(var(--gt-veil-glow, 120px) * 3.5) rgba(95, 255, 212, .25) inset;
   z-index: 3;
-  animation: concept-event-horizon 4s ease-in-out infinite;
-  transition: transform 120ms ease-out; /* 让 beat 脉冲柔和不突兀 */
+  animation: concept-event-horizon 2.4s ease-in-out infinite;
+  transition: transform 100ms ease-out;
 }
 @keyframes concept-event-horizon {
-  0%, 100% { box-shadow: 0 0 40px #000, 0 0 var(--gt-veil-glow, 80px) rgba(255, 179, 71, .5) inset, 0 0 calc(var(--gt-veil-glow, 80px) * 1.5) rgba(183, 162, 255, .3) inset; }
-  50% { box-shadow: 0 0 60px #000, 0 0 calc(var(--gt-veil-glow, 80px) * 1.25) rgba(255, 122, 89, .7) inset, 0 0 calc(var(--gt-veil-glow, 80px) * 2) rgba(255, 179, 71, .4) inset; }
+  0%, 100% {
+    box-shadow:
+      0 0 60px #000,
+      0 0 var(--gt-veil-glow, 120px) rgba(255, 179, 71, .65) inset,
+      0 0 calc(var(--gt-veil-glow, 120px) * 1.5) rgba(255, 122, 89, .4) inset,
+      0 0 calc(var(--gt-veil-glow, 120px) * 2.4) rgba(183, 162, 255, .35) inset,
+      0 0 calc(var(--gt-veil-glow, 120px) * 3.5) rgba(95, 255, 212, .25) inset;
+  }
+  50% {
+    box-shadow:
+      0 0 90px #000,
+      0 0 calc(var(--gt-veil-glow, 120px) * 1.4) rgba(255, 122, 89, .9) inset,
+      0 0 calc(var(--gt-veil-glow, 120px) * 2.2) rgba(255, 179, 71, .6) inset,
+      0 0 calc(var(--gt-veil-glow, 120px) * 3.2) rgba(255, 255, 255, .35) inset,
+      0 0 calc(var(--gt-veil-glow, 120px) * 4.6) rgba(183, 162, 255, .4) inset;
+  }
 }
 
 /* 沉浸式 canvas 层在黑洞之上, 作为引力透镜视觉 */
@@ -305,16 +325,18 @@ html[data-mode="concept"].gt-playing .player-orb::after {
 }
 
 html[data-mode="concept"] body::before {
-  /* 给全局背景叠一层星云辐射光晕 —— 声波越震撼漂移越快 */
+  /* 顶配版: 星云光晕从 3 层淡 → 5 层饱和 + 青色第 4 层 */
   content: '';
   position: fixed; inset: 0;
   background:
-    radial-gradient(ellipse 60% 40% at 30% 30%, rgba(183, 162, 255, .12), transparent 70%),
-    radial-gradient(ellipse 50% 35% at 70% 65%, rgba(255, 179, 71, .08), transparent 70%),
-    radial-gradient(ellipse 40% 30% at 50% 90%, rgba(95, 255, 212, .06), transparent 70%);
+    radial-gradient(ellipse 65% 45% at 25% 25%, rgba(183, 162, 255, .32), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 75% 60%, rgba(255, 179, 71, .24), transparent 70%),
+    radial-gradient(ellipse 45% 35% at 50% 95%, rgba(95, 255, 212, .18), transparent 70%),
+    radial-gradient(ellipse 40% 30% at 80% 20%, rgba(255, 122, 89, .16), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 15% 75%, rgba(120, 180, 255, .18), transparent 70%);
   pointer-events: none;
   z-index: 0;
-  animation: concept-nebula-drift var(--gt-nebula-duration, 30s) ease-in-out infinite;
+  animation: concept-nebula-drift var(--gt-nebula-duration, 18s) ease-in-out infinite;
 }
 @keyframes concept-nebula-drift {
   0%, 100% { transform: translate(0, 0) scale(1); }
