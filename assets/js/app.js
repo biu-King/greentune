@@ -30,7 +30,8 @@
     activePlaylist: null,
     lyrOff: {},         // trackId -> 手动歌词偏移(秒)
     user: null,         // 模拟登录用户
-    vip: false,
+    vip: true,          // 默认 SVIP（企业内测版，尊享全部权益）
+    vipTier: 'SVIP',    // VIP 等级：SVIP
     follow: {},         // artistKey -> {name, art, artistId, source}
     searchHistory: [],
     searchType: 'song',
@@ -5298,15 +5299,15 @@
     $('#statFav').textContent = Object.keys(P.liked).length + (serverFavs ? serverFavs.length : 0);
     $('#statHis').textContent = state.history.length + (serverHists ? serverHists.length : 0);
     $('#statFollow').textContent = Object.keys(state.follow).length;
-    $('#statVip').textContent = state.vip ? 'VIP' : '免费版';
+    $('#statVip').textContent = state.vip ? (state.vipTier || 'SVIP') : '免费版';
     // 后端连接状态指示
     if (A) {
       var dot = $('#apiDot');
       var st = $('#apiStatus');
       if (dot) dot.className = 'api-dot ' + (A.online ? 'is-on' : 'is-off');
-      if (st) st.textContent = A.online ? '后端已连接' : (A.probed ? '后端未连接（本地模式）' : '未检测');
+      if (st) st.textContent = A.online ? '✓ 云端已连接' : (A.probed ? '● 离线模式（本地可用）' : '未检测');
       var inp = $('#apiBaseInput');
-      if (inp && document.activeElement !== inp) inp.value = A.getBase();
+      if (inp && document.activeElement !== inp) inp.value = A.getBase().replace(/\/api.*$/, '');  // 隐藏 API 路径，只显示域名
     }
   }
 
@@ -5321,9 +5322,9 @@
   function openVip() {
     $('#vipModal').hidden = false;
     $('#scrim6').hidden = false;
-    $('#vipTip').textContent = state.vip ? '你已是 VIP，尊享全部专属权益 ✦' : '开通后解锁专属主题与 3D 氛围光效（不产生真实扣费）';
+    $('#vipTip').textContent = state.vip ? '✦ SVIP 尊享会员 · 全部权益已解锁 ✦' : '开通后解锁专属主题与 3D 氛围光效（不产生真实扣费）';
     $('#vipBuy').disabled = !!state.vip;
-    $('#vipBuy').textContent = state.vip ? '已开通 VIP' : '立即开通（模拟支付）';
+    $('#vipBuy').textContent = state.vip ? '✦ SVIP 已生效' : '立即开通（模拟支付）';
   }
   function closeVip() {
     $('#vipModal').hidden = true;
@@ -6560,7 +6561,8 @@
 
     // 恢复用户态
     state.user = store.get('user', null);
-    state.vip = store.get('vip', false);
+    state.vip = store.get('vip', true);  // 默认 SVIP（企业内测版）
+    state.vipTier = store.get('vipTier', 'SVIP');
     state.follow = store.get('follow', {});
     state.searchHistory = store.get('searchHistory', []);
     state.qualityIdx = store.get('quality', 0);
