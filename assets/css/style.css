@@ -2126,26 +2126,14 @@ input:focus, textarea:focus, select:focus {
   box-shadow: 0 0 0 3px rgba(183,162,255,.15), 0 0 12px rgba(95,212,255,.2) !important;
 }
 
-/* ---- V15: 全站链接 hover 下划线 ---- */
-a {
-  text-decoration: none;
-  background-image: linear-gradient(currentColor, currentColor);
-  background-size: 0% 1px;
-  background-repeat: no-repeat;
-  background-position: 0 100%;
-  transition: background-size .3s ease;
-}
-a:hover { background-size: 100% 1px; }
+/* ---- V15: 链接动画已移除（全局 a 背景图会覆盖 logo/按钮原有背景，存在破坏风险） ---- */
 
-/* ---- V16: 图片懒加载 shimmer ---- */
-img { background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%); background-size: 200% 100%; }
-img[src] { animation: img-shimmer 1.5s infinite; }
-img:not([src]), img[src=""] { background: #e0e0e0; animation: none; }
+/* ---- V16: 图片 shimmer 已移除（全局 img 无限动画持续占用合成资源，透明 PNG 会显示灰底）；
+             仅保留 keyframes 供 .skeleton 骨架屏使用 ---- */
 @keyframes img-shimmer {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
-img.loaded, img[src*="data:"] { animation: none; background: none; }
 
 /* ---- V17: 骨架屏渐变 ---- */
 .skeleton, [class*="skeleton"] {
@@ -2167,16 +2155,12 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   border-radius: 4px;
 }
 
-/* ---- V20: 全站 transition 统一提速 ---- */
-* {
-  transition-duration: .25s;
-  transition-timing-function: cubic-bezier(.4, 0, .2, 1);
-}
+/* ---- V20: 通配符 * transition 已移除（会覆盖各组件原有精细时长，并可能在 class 切换时
+             对布局属性触发动画，导致卡顿/频闪；各组件保留自己的 transition） ---- */
 
 /* ---- 移动端降级 ---- */
 @media (max-width: 620px) {
   .song-item:hover, .pl-item:hover, .album-card:hover {
     transform: none;
   }
-  a:hover { background-size: 0% 1px; }
 }
