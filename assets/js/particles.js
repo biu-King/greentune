@@ -163,10 +163,10 @@
       '',
       '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
       '  float dist = -mv.z;',
-      '  gl_PointSize = aSize * (1.0 + uEnergy * 0.32 + uAudio * 0.25 + uBass * 0.35 + uHighFreq * 0.5) * (300.0 / max(10.0, dist)) * uPixelRatio;',
+      '  gl_PointSize = aSize * (1.6 + uEnergy * 0.6 + uAudio * 0.5 + uBass * 0.7 + uHighFreq * 1.0) * (300.0 / max(10.0, dist)) * uPixelRatio;',
       '  gl_Position = projectionMatrix * mv;',
-      '  // wave 时亮度稳定不闪烁 (闪烁会破坏点阵规则感); 节拍脉冲温和提亮 (避免刺眼)',
-      '  vAlpha = mix(0.68 + 0.22 * sin(t * 1.2 + s), 0.72, uWave) + uBass * 0.12 + uAudio * 0.05 + uHighFreq * 0.18;',
+      '  // 顶配版: 亮度整体拉高 + 声波反应更强烈',
+      '  vAlpha = mix(0.85 + 0.3 * sin(t * 1.2 + s), 0.95, uWave) + uBass * 0.25 + uAudio * 0.1 + uHighFreq * 0.4;',
       '}'
     ].join('\n');
   }
@@ -529,11 +529,11 @@
 
   ParticleSystem.prototype._buildGeometry = function () {
     var n = Math.max(200, Math.round(this.params.particleCount * QUALITY * densityFactor() * (this._perf ? 0.55 : 1)));
-    // 减法优化: 粒子数硬上限 1500 (9000 太多 → 1500 足够好看又不卡顿)
-    n = Math.min(n, 1500);
-    // concept 模式下额外降级 (同时跑烟花+时间晶体+黑洞 → 粒子减半)
+    // 顶配版: 粒子数上限从 1500 → 2400
+    n = Math.min(n, 2400);
+    // concept 模式下也不降级（顶配全开）
     if (document.documentElement.getAttribute('data-mode') === 'concept') {
-      n = Math.min(n, 900);
+      n = Math.min(n, 2200);
     }
     if (isSmallScreen()) n = Math.min(n, 900); // 移动端也跟着降
     if (this.params.wave) {
