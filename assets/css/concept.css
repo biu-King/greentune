@@ -500,30 +500,30 @@ html[data-mode="concept"][data-perf="on"] .concept-skyglass {
    - 顶部状态面板（数据流 + 时间码 + 音量条）
    ============================================================ */
 
-/* 12.1 HUD 网格底纹 —— 极细青色网格 + 中央主网格线 */
+/* 12.1 HUD 网格底纹 —— 极细青色网格 + 中央主网格线
+   注意: ins-2026.css 的 html[data-theme="dark"] body::after 带 !important,
+   我们必须用同等 !important + 更高特异性 (加 [data-mode="concept"] 双写) 才能覆盖 */
 html[data-mode="concept"] body::after {
-  content: '';
-  position: fixed; inset: 0;
-  pointer-events: none;
-  z-index: 0;
+  content: '' !important;
+  position: fixed !important; inset: 0 !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
   background-image:
-    /* 主网格（较大间距） */
-    linear-gradient(rgba(95, 255, 212, .07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(95, 255, 212, .07) 1px, transparent 1px),
-    /* 次网格（较密） */
-    linear-gradient(rgba(183, 162, 255, .04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(183, 162, 255, .04) 1px, transparent 1px),
-    /* 中央十字坐标线 */
-    linear-gradient(rgba(255, 179, 71, .18) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 179, 71, .18) 1px, transparent 1px);
+    linear-gradient(rgba(95, 255, 212, .12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(95, 255, 212, .12) 1px, transparent 1px),
+    linear-gradient(rgba(183, 162, 255, .06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(183, 162, 255, .06) 1px, transparent 1px),
+    linear-gradient(rgba(255, 179, 71, .22) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 179, 71, .22) 1px, transparent 1px) !important;
   background-size:
     120px 120px, 120px 120px,
     30px 30px, 30px 30px,
-    100vw 100vh, 100vw 100vh;
+    100vw 100vh, 100vw 100vh !important;
   background-position:
     0 0, 0 0,
     0 0, 0 0,
-    center center, center center;
+    center center, center center !important;
+  filter: none !important;
   mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, #000 30%, transparent 100%);
   -webkit-mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, #000 30%, transparent 100%);
 }
