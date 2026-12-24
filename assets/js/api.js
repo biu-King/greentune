@@ -172,30 +172,69 @@
       return true;
     },
 
-    /** 并行探活后端候选, 全挂则 online=false cors=true */
+    /** 并行探活后端候选：任一成功即采用；快速失败的候选（如同源 404 / 端口未监听）
+     *  不会再像旧版 Promise.race 那样用 null 杀死整个探测。
+     *  成功结果本会话缓存；失败结果只缓存 PROBE_NEG_TTL ms（后端可能正在启动），到期自动复测。 */
+    PROBE_NEG_TTL: 8000,
     probe: function (force) {
-      if (!force && Api._probePromise) return Api._probePromise;
-      if (!force && Api.probed) return Promise.resolve(Api.online);
+      var now = Date.now();
+      if (!force && Api.probed && Api.online) return Api._probePromise || Promise.resolve(true);
+      if (!force && Api.probed && !Api.online && Api._probeAt &&
+          now - Api._probeAt < Api.PROBE_NEG_TTL) {
+        return Promise.resolve(false);
+      }
+      Api._probeAt = now;
       var list = candidates();
-      // 并行探测所有候选, 谁先成功就用谁
-      Api._probePromise = Promise.race(list.map(function (base) {
-        return new Promise(function (resolve) {
+      Api._probePromise = new Promise(function (resolve) {
+        // 并行探测全部候选，但【按候选顺序选第一个成功的】而不是谁快选谁：
+        // 同域 /api（线上一体后端）> Java 9090（完整 /netease/* 曲库）> Go 9091（旧版部分路由，
+        // 未实现的 /api/netease/artists 会被 SPA 兜底成 200 HTML，不能仅看状态码）。
+        var winners = new Array(list.length).fill(false);
+        var remaining = list.length;
+        var settled = false;
+
+        function elect() {
+          for (var i = 0; i < list.length; i++) {
+            if (winners[i]) { resolvedBase = list[i]; return list[i]; }
+          }
+          return null;
+        }
+        function finish() {
+          if (settled) return;
+          settled = true;
+          var picked = elect();
+          Api.online = !!picked;
+          Api.cors = !picked;
+          Api.probed = true;
+          Api._probeAt = Date.now();
+          Api._probeResults = list.map(function (b, idx) { return { base: b, ok: winners[idx] }; });
+          resolve(Api.online);
+        }
+        list.forEach(function (base, idx) {
           var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-          var timer = setTimeout(function () { if (controller) controller.abort(); resolve(null); }, PROBE_TIMEOUT);
-          fetch(base + '/banners', { signal: controller ? controller.signal : undefined })
-            .then(function (res) {
-              clearTimeout(timer);
-              var ct = res.headers.get('content-type') || '';
-              if (res.ok && ct.indexOf('json') >= 0) { resolvedBase = base; resolve(base); }
-              else resolve(null);
-            })
-            .catch(function () { clearTimeout(timer); resolve(null); });
+          var done = false;
+          var timer = setTimeout(function () {
+            if (controller) controller.abort();
+            finishOne(false);
+          }, PROBE_TIMEOUT);
+          function finishOne(ok) {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            winners[idx] = !!ok;
+            remaining -= 1;
+            // 全部落定后统一按优先级选举；首个候选（同域）若已成功可立即结束，
+            // 因为它就是最高优先级，无需再等本机候选。
+            if (remaining <= 0 || (idx === 0 && ok)) finish();
+          }
+          fetch(base + '/banners', {
+            signal: controller ? controller.signal : undefined,
+            cache: 'no-store'
+          }).then(function (res) {
+            var ct = res.headers.get('content-type') || '';
+            finishOne(res.ok && ct.indexOf('json') >= 0);
+          }).catch(function () { finishOne(false); });
         });
-      })).then(function (winner) {
-        if (winner) { Api.online = true; Api.cors = false; }
-        else { Api.online = false; Api.cors = true; }
-        Api.probed = true;
-        return Api.online;
       });
       return Api._probePromise;
     },
