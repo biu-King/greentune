@@ -2087,19 +2087,28 @@
   window.__gtHighFreq = (function () {
     var _cache = 0, _frame = 0, _freqData = null;
     return function () {
-      var fx = window.__gtAudioEnergy;
-      if (!fx || !fx.analyser) return 0;
+      // 分析器在 __gtAudioEngine (viz) 上, __gtAudioEnergy (audioFx) 只有能量/低频/节拍数值
+      var eng = window.__gtAudioEngine;
+      var an = eng && eng.analyser;
+      if (!an) return 0;
       _frame++;
       if (_frame % 4 !== 0) return _cache; // 缓存命中，零开销
       if (document.hidden || document.documentElement.hasAttribute('data-perf')) return 0;
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { _cache = 0; return 0; }
       try {
-        if (!_freqData || _freqData.length !== fx.analyser.frequencyBinCount) {
-          _freqData = new Uint8Array(fx.analyser.frequencyBinCount);
+        if (!_freqData || _freqData.length !== an.frequencyBinCount) {
+          _freqData = new Uint8Array(an.frequencyBinCount);
         }
-        fx.analyser.getByteFrequencyData(_freqData);
-        var hi = 0, count = Math.floor(_freqData.length * 0.7);
-        for (var i = count; i < _freqData.length; i++) hi += _freqData[i];
-        _cache = Math.min(1, (hi / (_freqData.length - count) / 255) * 2.5);
+        an.getByteFrequencyData(_freqData);
+        // 高频段取 2kHz–8kHz (镲片/齿音区): bin 宽 = sampleRate / fftSize
+        var sr = (eng.ac && eng.ac.sampleRate) || 48000;
+        var binHz = sr / (an.fftSize || 256);
+        var lo = Math.max(1, Math.round(2000 / binHz));
+        var hiIdx = Math.min(_freqData.length, Math.round(8000 / binHz));
+        if (hiIdx <= lo) { _cache = 0; return 0; }
+        var sum = 0;
+        for (var i = lo; i < hiIdx; i++) sum += _freqData[i];
+        _cache = Math.min(1, (sum / (hiIdx - lo) / 255) * 2.2);
       } catch (e) { _cache = 0; }
       return _cache;
     };

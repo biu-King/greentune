@@ -163,13 +163,11 @@
       '',
       '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
       '  float dist = -mv.z;',
-      '  // 超顶配星点爆发: 高频时 size 再放大 3.5x',
-      '  gl_PointSize = aSize * (1.6 + uEnergy * 0.6 + uAudio * 0.5 + uBass * 0.7 + uHighFreq * 3.5) * (300.0 / max(10.0, dist)) * uPixelRatio;',
+      '  // 高频轻微放大: wave 点阵保持规则感 (0.12), 非 wave 预设略明显 (0.35)',
+      '  gl_PointSize = aSize * (1.0 + uEnergy * 0.32 + uAudio * 0.25 + uBass * 0.35 + uHighFreq * mix(0.35, 0.12, uWave)) * (300.0 / max(10.0, dist)) * uPixelRatio;',
       '  gl_Position = projectionMatrix * mv;',
-      '  // 超顶配星点爆发: 高频时粒子变金白色 (mix 到亮金)',
-      '  vec3 gold = vec3(1.0, 0.95, 0.5);',
-      '  vColor = mix(aColor, gold, uHighFreq * 0.9);',
-      '  vAlpha = mix(0.85 + 0.3 * sin(t * 1.2 + s), 0.95, uWave) + uBass * 0.25 + uAudio * 0.1 + uHighFreq * 0.8;',
+      '  // wave 时亮度稳定不闪烁 (闪烁会破坏点阵规则感); 节拍/高频脉冲温和提亮 (避免刺眼, 保持低饱和)',
+      '  vAlpha = mix(0.68 + 0.22 * sin(t * 1.2 + s), 0.72, uWave) + uBass * 0.12 + uAudio * 0.05 + uHighFreq * mix(0.18, 0.06, uWave);',
       '}'
     ].join('\n');
   }
@@ -270,9 +268,10 @@
     this._rafId = null;
     this._resizeHandler = null;
     this._visibilityHandler = null;
-    // 音频律动平滑值 (由 app.js 的 __gtAudioEnergy 驱动)
+    // 音频律动平滑值 (由 app.js 的 __gtAudioEnergy / __gtHighFreq 驱动)
     this._audio = 0;
     this._bass = 0;
+    this._hi = 0; // 高频平滑值: 必须初始化, 否则 undefined 参与运算 → NaN 污染 shader 导致粒子整体不渲染
     // 自适应性能降级状态
     this._degraded = false;
     this._frames = 0;
@@ -532,13 +531,8 @@
 
   ParticleSystem.prototype._buildGeometry = function () {
     var n = Math.max(200, Math.round(this.params.particleCount * QUALITY * densityFactor() * (this._perf ? 0.55 : 1)));
-    // 顶配版: 粒子数上限从 1500 → 2400
-    n = Math.min(n, 2400);
-    // concept 模式下也不降级（顶配全开）
-    if (document.documentElement.getAttribute('data-mode') === 'concept') {
-      n = Math.min(n, 2200);
-    }
-    if (isSmallScreen()) n = Math.min(n, 900); // 移动端也跟着降
+    // 手机端上限保护: 防止 DIY 把粒子数拉到 10 万导致重建缓冲卡顿/闪频
+    if (isSmallScreen()) n = Math.min(n, 9000);
     if (this.params.wave) {
       // 按视口宽高比分配行列: 竖屏多行少列 / 宽屏多列少行 → 屏幕点距横纵一致, 不糊也不空
       var vpAspect = (window.innerWidth || 1280) / Math.max(1, window.innerHeight || 800);
@@ -704,8 +698,10 @@
       if (u.uAudio) u.uAudio.value = self._audio;
       if (u.uBass) u.uBass.value = self._bass;
       if (u.uHighFreq) {
-        var hf = typeof window.__gtHighFreq === 'function' ? window.__gtHighFreq() : 0;
-        self._hi += (hf - self._hi) * 0.12; // 低频更新防抖动
+        // 减少动效 / 性能模式: 高频驱动关闭, 保持静态点阵
+        var hf = (reducedMotion || self._perf) ? 0
+               : (typeof window.__gtHighFreq === 'function' ? window.__gtHighFreq() : 0);
+        self._hi += (hf - self._hi) * 0.12; // 指数平滑防抖动
         u.uHighFreq.value = self._hi;
       }
       if (u.uTwinkle) u.uTwinkle.value = p.wave ? 0 : 1;
