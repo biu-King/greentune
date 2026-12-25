@@ -2751,3 +2751,37 @@ html:not([data-theme="dark"]) .gt-sched__bar { background: rgba(30, 58, 110, .10
 @media (max-width: 768px) {
   .gt-cal__linepane #gtSched { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* === x-batch mobile UX fix (audit 2026-12-25, 390x760 DPR2) === */
+/* P0: topbar content bleed-through. Scrolling headings showed through the translucent
+   topbar (rgba .82 + blur was not enough on mobile). Raise opacity, keep blur. */
+.topbar {
+  background: rgba(12, 14, 18, .94) !important;
+  backdrop-filter: blur(22px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(150%) !important;
+}
+html:not([data-theme="dark"]) .topbar { background: rgba(250, 251, 253, .95) !important; }
+
+/* P1: touch target. .section__more measured 37x21px (worst offender, below 44px HIG).
+   Expand hit area via pseudo-element only; visual size unchanged. */
+@media (hover: none), (pointer: coarse) {
+  .section__more { position: relative; }
+  .section__more::after {
+    content: ''; position: absolute; left: 0; right: 0;
+    top: 50%; height: 44px; transform: translateY(-50%);
+  }
+}
+
+/* === x-batch P1 touch targets, round 2 (position-verified 2026-12-25) ===
+   Verified via CDP: .gt-cal__nav=static/parent visible, .icon-btn=relative,
+   .trow__act=static/parent absolute. All safe for pseudo-element hit expansion.
+   .pcard__play intentionally EXCLUDED: position=absolute inside parent
+   overflow:hidden, so an expanded hit area would be clipped and have no effect. */
+@media (hover: none), (pointer: coarse) {
+  .gt-cal__nav, .trow__act { position: relative; }
+  .gt-cal__nav::after, .trow__act::after, .icon-btn::after {
+    content: ''; position: absolute; left: 50%; top: 50%;
+    width: max(100%, 44px); height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
