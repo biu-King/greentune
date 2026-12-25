@@ -49,41 +49,37 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <!-- 首屏轮播 LCP 图本地预加载（v20261224j 起 banner 图全部本地化，与 slide 0 同 URL 命中缓存） -->
-<link rel="preload" as="image" href="assets/img/slides/s1.jpg?v=20261225h">
+<link rel="preload" as="image" href="assets/img/slides/s1.jpg?v=20261225i">
+<!-- 首屏CDN预连接(v20261225i精简: 同一域名不再重复preconnect+dns-prefetch, preconnect已含DNS+TLS握手) -->
 <link rel="preconnect" href="https://music.163.com" crossorigin>
 <link rel="preconnect" href="https://p1.music.126.net" crossorigin>
 <link rel="preconnect" href="https://p2.music.126.net" crossorigin>
 <link rel="preconnect" href="https://music-api.gdstudio.xyz" crossorigin>
+<!-- 仅对未preconnect的备用源做DNS预解析, 减少首屏握手争抢 -->
 <link rel="dns-prefetch" href="https://api.injahow.cn">
-<link rel="dns-prefetch" href="https://music.163.com">
-<link rel="dns-prefetch" href="https://music.126.net">
 <link rel="dns-prefetch" href="https://www.yinyueku.cn">
-<link rel="dns-prefetch" href="https://p1.music.126.net">
-<link rel="dns-prefetch" href="https://p2.music.126.net">
-<!-- preload 关键 CSS/JS → LCP 提速 -->
-<link rel="preload" as="style" href="assets/css/style.css?v=20261225h">
-<link rel="preload" as="style" href="assets/css/theme-light.css?v=20261225h">
-<link rel="preload" as="script" href="assets/js/fx.js?v=20261225h">
 <title>绿音音乐 GreenTune — 发现好音乐，听见每一句歌词</title>
 <meta name="description" content="绿音音乐 GreenTune — 海量在线音乐与沉浸式 3D 粒子歌词，支持关怀模式与自定义主题皮肤，逐句歌词与播放进度实时对齐。">
-<link rel="icon" href="assets/img/favicon.svg?v=20261225h" type="image/svg+xml">
+<link rel="icon" href="assets/img/favicon.svg?v=20261225i" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=20261225h">
-<link rel="stylesheet" href="assets/css/fx2.css?v=20261225h">
-<link rel="stylesheet" href="assets/css/theme-light.css?v=20261225h">
-<link rel="stylesheet" href="assets/css/stage.css?v=20261225h">
-<link rel="stylesheet" href="assets/css/ins-2026.css?v=20261225h">
-<link rel="stylesheet" href="assets/css/particle-panel.css?v=20261225h">
-<link rel="stylesheet" href="assets/css/v9.css?v=20261225h">
+<!-- Google Fonts 异步加载(v20261225i: 解除对首屏CSS渲染的阻塞; 先渲染系统字体兜底, 字体就绪后无感替换, CSS font-family 已含 PingFang/YaHei fallback) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@500;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="assets/css/style.css?v=20261225i">
+<link rel="stylesheet" href="assets/css/fx2.css?v=20261225i">
+<link rel="stylesheet" href="assets/css/theme-light.css?v=20261225i">
+<link rel="stylesheet" href="assets/css/stage.css?v=20261225i">
+<link rel="stylesheet" href="assets/css/ins-2026.css?v=20261225i">
+<link rel="stylesheet" href="assets/css/particle-panel.css?v=20261225i">
+<link rel="stylesheet" href="assets/css/v9.css?v=20261225i">
 <!-- 开源播放器皮肤: APlayer (MIT) 基础样式 + 本项目概念版悬浮舱适配层 -->
-<link rel="stylesheet" href="assets/vendor/aplayer/APlayer.min.css?v=20261225h">
-<link rel="stylesheet" href="assets/css/player-concept.css?v=20261225h">
-<link rel="stylesheet" href="assets/css/concept.css?v=20261225h">
+<link rel="stylesheet" href="assets/vendor/aplayer/APlayer.min.css?v=20261225i">
+<link rel="stylesheet" href="assets/css/player-concept.css?v=20261225i">
+<link rel="stylesheet" href="assets/css/concept.css?v=20261225i">
 <!-- 用户自定义主题皮肤层 (最后加载, 覆盖强调色/光晕/播放器配色) -->
-<link rel="stylesheet" href="assets/css/skins.css?v=20261225h">
-<link rel="stylesheet" href="assets/css/interactions.css?v=20261225h">
+<link rel="stylesheet" href="assets/css/skins.css?v=20261225i">
+<link rel="stylesheet" href="assets/css/interactions.css?v=20261225i">
 <!-- trigger: re-run Pages deploy -->
 </head>
 <body class="player-empty">
@@ -395,7 +391,7 @@
       </button>
       <div class="banner__track" id="bannerTrack">
         <article class="slide is-active" data-slide="0">
-          <div class="slide__img" style="background-image:url('assets/img/slides/s1.jpg?v=20261225h')"></div>
+          <div class="slide__img" style="background-image:url('assets/img/slides/s1.jpg?v=20261225i')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
@@ -412,7 +408,7 @@
           </div>
         </article>
         <article class="slide" data-slide="1">
-          <div class="slide__img" style="background-image:url('assets/img/slides/s2.jpg?v=20261225h')"></div>
+          <div class="slide__img" style="background-image:url('assets/img/slides/s2.jpg?v=20261225i')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
@@ -429,7 +425,7 @@
           </div>
         </article>
         <article class="slide" data-slide="2">
-          <div class="slide__img" style="background-image:url('assets/img/slides/s3.jpg?v=20261225h')"></div>
+          <div class="slide__img" style="background-image:url('assets/img/slides/s3.jpg?v=20261225i')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
@@ -446,7 +442,7 @@
           </div>
         </article>
         <article class="slide" data-slide="3">
-          <div class="slide__img" data-gen="1" data-fallback="assets/img/slides/s3.jpg?v=20261225h" style="background-image:url('assets/img/banners/b1.jpg?v=20261225h')"></div>
+          <div class="slide__img" data-gen="1" data-fallback="assets/img/slides/s3.jpg?v=20261225i" style="background-image:url('assets/img/banners/b1.jpg?v=20261225i')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
@@ -463,7 +459,7 @@
           </div>
         </article>
         <article class="slide" data-slide="4">
-          <div class="slide__img" data-gen="1" data-fallback="assets/img/slides/s1.jpg?v=20261225h" style="background-image:url('assets/img/banners/b2.jpg?v=20261225h')"></div>
+          <div class="slide__img" data-gen="1" data-fallback="assets/img/slides/s1.jpg?v=20261225i" style="background-image:url('assets/img/banners/b2.jpg?v=20261225i')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
@@ -481,10 +477,10 @@
         </article>
         <article class="slide" data-slide="5">
           <div class="slide__mosaic" aria-hidden="true">
-            <i style="background-image:url('assets/img/banners/m4.jpg?v=20261225h')"></i>
-            <i style="background-image:url('assets/img/banners/m1.jpg?v=20261225h')"></i>
-            <i style="background-image:url('assets/img/banners/m5.jpg?v=20261225h')"></i>
-            <i style="background-image:url('assets/img/banners/m6.jpg?v=20261225h')"></i>
+            <i style="background-image:url('assets/img/banners/m4.jpg?v=20261225i')"></i>
+            <i style="background-image:url('assets/img/banners/m1.jpg?v=20261225i')"></i>
+            <i style="background-image:url('assets/img/banners/m5.jpg?v=20261225i')"></i>
+            <i style="background-image:url('assets/img/banners/m6.jpg?v=20261225i')"></i>
           </div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
@@ -502,7 +498,7 @@
           </div>
         </article>
         <article class="slide" data-slide="6">
-          <div class="slide__img" style="background-image:url('assets/img/slides/s4.jpg?v=20261225h')"></div>
+          <div class="slide__img" style="background-image:url('assets/img/slides/s4.jpg?v=20261225i')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
@@ -520,10 +516,10 @@
         </article>
         <article class="slide" data-slide="7">
           <div class="slide__mosaic" aria-hidden="true">
-            <i style="background-image:url('assets/img/banners/m2.jpg?v=20261225h')"></i>
-            <i style="background-image:url('assets/img/banners/m3.jpg?v=20261225h')"></i>
-            <i style="background-image:url('assets/img/banners/m7.jpg?v=20261225h')"></i>
-            <i style="background-image:url('assets/img/banners/m8.jpg?v=20261225h')"></i>
+            <i style="background-image:url('assets/img/banners/m2.jpg?v=20261225i')"></i>
+            <i style="background-image:url('assets/img/banners/m3.jpg?v=20261225i')"></i>
+            <i style="background-image:url('assets/img/banners/m7.jpg?v=20261225i')"></i>
+            <i style="background-image:url('assets/img/banners/m8.jpg?v=20261225i')"></i>
           </div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
@@ -541,7 +537,7 @@
           </div>
         </article>
         <article class="slide" data-slide="8">
-          <div class="slide__img" data-gen="1" data-fallback="assets/img/slides/s5.jpg?v=20261225h" style="background-image:url('assets/img/banners/b3.jpg?v=20261225h')"></div>
+          <div class="slide__img" data-gen="1" data-fallback="assets/img/slides/s5.jpg?v=20261225i" style="background-image:url('assets/img/banners/b3.jpg?v=20261225i')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
@@ -559,10 +555,10 @@
         </article>
         <article class="slide" data-slide="9">
           <div class="slide__mosaic" aria-hidden="true">
-            <i style="background-image:url('assets/img/banners/m9.jpg?v=20261225h')"></i>
-            <i style="background-image:url('assets/img/banners/m10.jpg?v=20261225h')"></i>
-            <i style="background-image:url('assets/img/banners/m11.jpg?v=20261225h')"></i>
-            <i style="background-image:url('assets/img/banners/m12.jpg?v=20261225h')"></i>
+            <i style="background-image:url('assets/img/banners/m9.jpg?v=20261225i')"></i>
+            <i style="background-image:url('assets/img/banners/m10.jpg?v=20261225i')"></i>
+            <i style="background-image:url('assets/img/banners/m11.jpg?v=20261225i')"></i>
+            <i style="background-image:url('assets/img/banners/m12.jpg?v=20261225i')"></i>
           </div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
@@ -580,7 +576,7 @@
           </div>
         </article>
         <article class="slide" data-slide="10">
-          <div class="slide__img" style="background-image:url('assets/img/slides/s5.jpg?v=20261225h')"></div>
+          <div class="slide__img" style="background-image:url('assets/img/slides/s5.jpg?v=20261225i')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
@@ -1217,7 +1213,7 @@
 </footer>
 <!-- APlayer mini 模式概念: 收起后的悬浮黑胶唱片 (点击展开播放器) -->
 <button class="player-orb" id="playerMiniOrb" data-magnet="1" type="button" title="展开播放器" aria-label="展开播放器">
-  <img id="playerMiniCover" alt="" src="assets/img/favicon.svg?v=20261225h" referrerpolicy="no-referrer">
+  <img id="playerMiniCover" alt="" src="assets/img/favicon.svg?v=20261225i" referrerpolicy="no-referrer">
   <span class="player-orb__ring" aria-hidden="true"></span>
   <span class="player-orb__hole" aria-hidden="true"></span>
 </button>
@@ -1295,35 +1291,35 @@
   </div>
 </div>
 
-<script defer src="assets/vendor/wavesurfer.min.js?v=20261225h"></script>
+<script defer src="assets/vendor/wavesurfer.min.js?v=20261225i"></script>
 <!-- Howler 改为按需延迟加载（v20261224h：仅首次列表试听时由 player.js 注入，首屏省去 AudioContext 初始化约 0.6s） -->
-<script defer src="assets/vendor/Sortable.min.js?v=20261225h"></script>
+<script defer src="assets/vendor/Sortable.min.js?v=20261225i"></script>
 <!-- Mineradio 同款核心库：Three.js r128 本地 vendor 化（v20261224g 去 jsdelivr 外链依赖；未使用的 GSAP 外链已移除） -->
-<script defer src="assets/vendor/three/three.min.js?v=20261225h"></script>
+<script defer src="assets/vendor/three/three.min.js?v=20261225i"></script>
 <!-- 开源增强组件 (MIT): three.js 官方 UnrealBloomPass 泛光后处理 / Vissonance 音乐可视化 / Lyrica 歌词解析 -->
-<script defer src="assets/vendor/three/CopyShader.js?v=20261225h"></script>
-<script defer src="assets/vendor/three/LuminosityHighPassShader.js?v=20261225h"></script>
-<script defer src="assets/vendor/three/EffectComposer.js?v=20261225h"></script>
-<script defer src="assets/vendor/three/RenderPass.js?v=20261225h"></script>
-<script defer src="assets/vendor/three/ShaderPass.js?v=20261225h"></script>
-<script defer src="assets/vendor/three/UnrealBloomPass.js?v=20261225h"></script>
-<script defer src="assets/vendor/vissonance.umd.js?v=20261225h"></script>
-<script defer src="assets/vendor/Lyrica.umd.js?v=20261225h"></script>
-<script defer src="assets/js/particles.js?v=20261225h"></script>
-<script defer src="assets/js/particle-panel.js?v=20261225h"></script>
-<script defer src="assets/js/lyrics.js?v=20261225h"></script>
-<script defer src="assets/js/sources.js?v=20261225h"></script>
-<script defer src="assets/js/align.js?v=20261225h"></script>
-<script defer src="assets/js/local.js?v=20261225h"></script>
-<script defer src="assets/js/fx.js?v=20261225h"></script>
-<script defer src="assets/js/player.js?v=20261225h"></script>
-<script defer src="assets/js/api.js?v=20261225h"></script>
-<script defer src="assets/js/online.js?v=20261225h"></script>
-<script defer src="assets/js/stage.js?v=20261225h"></script>
-<script defer src="assets/js/app.js?v=20261225h"></script>
-<script defer src="assets/js/aurora-stage.js?v=20261225h"></script>
-<script defer src="assets/js/scene-fx.js?v=20261225h"></script>
-<script defer src="assets/js/interactions.js?v=20261225h"></script>
+<script defer src="assets/vendor/three/CopyShader.js?v=20261225i"></script>
+<script defer src="assets/vendor/three/LuminosityHighPassShader.js?v=20261225i"></script>
+<script defer src="assets/vendor/three/EffectComposer.js?v=20261225i"></script>
+<script defer src="assets/vendor/three/RenderPass.js?v=20261225i"></script>
+<script defer src="assets/vendor/three/ShaderPass.js?v=20261225i"></script>
+<script defer src="assets/vendor/three/UnrealBloomPass.js?v=20261225i"></script>
+<script defer src="assets/vendor/vissonance.umd.js?v=20261225i"></script>
+<script defer src="assets/vendor/Lyrica.umd.js?v=20261225i"></script>
+<script defer src="assets/js/particles.js?v=20261225i"></script>
+<script defer src="assets/js/particle-panel.js?v=20261225i"></script>
+<script defer src="assets/js/lyrics.js?v=20261225i"></script>
+<script defer src="assets/js/sources.js?v=20261225i"></script>
+<script defer src="assets/js/align.js?v=20261225i"></script>
+<script defer src="assets/js/local.js?v=20261225i"></script>
+<script defer src="assets/js/fx.js?v=20261225i"></script>
+<script defer src="assets/js/player.js?v=20261225i"></script>
+<script defer src="assets/js/api.js?v=20261225i"></script>
+<script defer src="assets/js/online.js?v=20261225i"></script>
+<script defer src="assets/js/stage.js?v=20261225i"></script>
+<script defer src="assets/js/app.js?v=20261225i"></script>
+<script defer src="assets/js/aurora-stage.js?v=20261225i"></script>
+<script defer src="assets/js/scene-fx.js?v=20261225i"></script>
+<script defer src="assets/js/interactions.js?v=20261225i"></script>
 <!-- 吞掉无意义的跨域 Script error, 让控制台干净 -->
 <script>
   // Script error 是浏览器对跨域脚本错误的安全匿名化, 无法获取堆栈 → 直接吞
