@@ -41,13 +41,8 @@
 <meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<!-- 加载速度优化：preconnect + preload 关键资源 -->
-<link rel="preconnect" href="https://images.unsplash.com" crossorigin>
-<link rel="dns-prefetch" href="https://images.unsplash.com">
-<link rel="preconnect" href="https://images.pexels.com" crossorigin>
-<link rel="dns-prefetch" href="https://images.pexels.com">
-<!-- 首屏轮播 LCP 图预加载 (与 slide 0 同 URL, 命中缓存) -->
-<link rel="preload" as="image" href="https://images.pexels.com/photos/2681751/pexels-photo-2681751.jpeg?auto=compress&cs=tinysrgb&w=2560">
+<!-- 首屏轮播 LCP 图本地预加载（v20261224j 起 banner 图全部本地化，与 slide 0 同 URL 命中缓存） -->
+<link rel="preload" as="image" href="assets/img/slides/s1.jpg?v=20261224j">
 <link rel="preconnect" href="https://music.163.com" crossorigin>
 <link rel="preconnect" href="https://p1.music.126.net" crossorigin>
 <link rel="preconnect" href="https://p2.music.126.net" crossorigin>
@@ -60,29 +55,29 @@
 <link rel="dns-prefetch" href="https://p1.music.126.net">
 <link rel="dns-prefetch" href="https://p2.music.126.net">
 <!-- preload 关键 CSS/JS → LCP 提速 -->
-<link rel="preload" as="style" href="assets/css/style.css?v=20261224b">
-<link rel="preload" as="style" href="assets/css/theme-light.css?v=20261224b">
-<link rel="preload" as="script" href="assets/js/fx.js?v=20261224b">
+<link rel="preload" as="style" href="assets/css/style.css?v=20261224j">
+<link rel="preload" as="style" href="assets/css/theme-light.css?v=20261224j">
+<link rel="preload" as="script" href="assets/js/fx.js?v=20261224j">
 <title>绿音音乐 GreenTune — 发现好音乐，听见每一句歌词</title>
 <meta name="description" content="绿音音乐 GreenTune — 海量在线音乐与沉浸式 3D 粒子歌词，支持关怀模式与自定义主题皮肤，逐句歌词与播放进度实时对齐。">
-<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/img/favicon.svg?v=20261224j" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=20261224b">
-<link rel="stylesheet" href="assets/css/fx2.css?v=20261224b">
-<link rel="stylesheet" href="assets/css/theme-light.css?v=20261224b">
-<link rel="stylesheet" href="assets/css/stage.css?v=20261224b">
-<link rel="stylesheet" href="assets/css/ins-2026.css?v=20261224b">
-<link rel="stylesheet" href="assets/css/particle-panel.css?v=20261224b">
-<link rel="stylesheet" href="assets/css/v9.css?v=20261224b">
+<link rel="stylesheet" href="assets/css/style.css?v=20261224j">
+<link rel="stylesheet" href="assets/css/fx2.css?v=20261224j">
+<link rel="stylesheet" href="assets/css/theme-light.css?v=20261224j">
+<link rel="stylesheet" href="assets/css/stage.css?v=20261224j">
+<link rel="stylesheet" href="assets/css/ins-2026.css?v=20261224j">
+<link rel="stylesheet" href="assets/css/particle-panel.css?v=20261224j">
+<link rel="stylesheet" href="assets/css/v9.css?v=20261224j">
 <!-- 开源播放器皮肤: APlayer (MIT) 基础样式 + 本项目概念版悬浮舱适配层 -->
-<link rel="stylesheet" href="assets/vendor/aplayer/APlayer.min.css?v=20261224b">
-<link rel="stylesheet" href="assets/css/player-concept.css?v=20261224b">
-<link rel="stylesheet" href="assets/css/concept.css?v=20261224b">
+<link rel="stylesheet" href="assets/vendor/aplayer/APlayer.min.css?v=20261224j">
+<link rel="stylesheet" href="assets/css/player-concept.css?v=20261224j">
+<link rel="stylesheet" href="assets/css/concept.css?v=20261224j">
 <!-- 用户自定义主题皮肤层 (最后加载, 覆盖强调色/光晕/播放器配色) -->
-<link rel="stylesheet" href="assets/css/skins.css?v=20261224b">
-<link rel="stylesheet" href="assets/css/interactions.css?v=20261224b">
+<link rel="stylesheet" href="assets/css/skins.css?v=20261224j">
+<link rel="stylesheet" href="assets/css/interactions.css?v=20261224j">
 <!-- trigger: re-run Pages deploy -->
 </head>
 <body class="player-empty">
@@ -394,7 +389,7 @@
       </button>
       <div class="banner__track" id="bannerTrack">
         <article class="slide is-active" data-slide="0">
-          <div class="slide__img" style="background-image:url('https://images.pexels.com/photos/2681751/pexels-photo-2681751.jpeg?auto=compress&cs=tinysrgb&w=2560')"></div>
+          <div class="slide__img" style="background-image:url('assets/img/slides/s1.jpg?v=20261224j')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
@@ -411,7 +406,7 @@
           </div>
         </article>
         <article class="slide" data-slide="1">
-          <div class="slide__img" style="background-image:url('https://images.pexels.com/photos/462118/pexels-photo-462118.jpeg?auto=compress&cs=tinysrgb&w=2560')"></div>
+          <div class="slide__img" style="background-image:url('assets/img/slides/s2.jpg?v=20261224j')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
@@ -428,7 +423,7 @@
           </div>
         </article>
         <article class="slide" data-slide="2">
-          <div class="slide__img" style="background-image:url('https://images.pexels.com/photos/931177/pexels-photo-931177.jpeg?auto=compress&cs=tinysrgb&w=2560')"></div>
+          <div class="slide__img" style="background-image:url('assets/img/slides/s3.jpg?v=20261224j')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
@@ -445,13 +440,13 @@
           </div>
         </article>
         <article class="slide" data-slide="3">
-          <div class="slide__img" style="background-image:url('https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=2560&q=90&fm=jpg&fit=crop')"></div>
+          <div class="slide__img" data-gen="1" data-fallback="assets/img/slides/s3.jpg?v=20261224j" style="background-image:url('assets/img/banners/b1.jpg?v=20261224j')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
-            <span class="slide__tag">AMBIENT</span>
-            <h2 class="slide__title">沉浸每一段<br/>独处时光</h2>
-            <p class="slide__desc">ins 氛围感视觉 · 柔光粒子 · 深夜治愈电台</p>
+            <span class="slide__tag">SCENE RADIO</span>
+            <h2 class="slide__title">场景电台<br/>随心切换此刻</h2>
+            <p class="slide__desc">通勤 · 学习 · 运动 · 雨夜，八种心情频道一键开播</p>
             <div class="slide__actions">
               <button class="btn btn--neon" data-play-album="3">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
@@ -462,13 +457,13 @@
           </div>
         </article>
         <article class="slide" data-slide="4">
-          <div class="slide__img" style="background-image:url('https://images.unsplash.com/photo-1519681393784-d120267933ba?w=2560&q=90&fm=jpg&fit=crop')"></div>
+          <div class="slide__img" data-gen="1" data-fallback="assets/img/slides/s1.jpg?v=20261224j" style="background-image:url('assets/img/banners/b2.jpg?v=20261224j')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
-            <span class="slide__tag">NIGHT SKY</span>
-            <h2 class="slide__title">在星空下<br/>听见宇宙</h2>
-            <p class="slide__desc">星空银河粒子 · 沉浸式 3D 舞台 · 视觉与听觉共振</p>
+            <span class="slide__tag">DAILY MIX</span>
+            <h2 class="slide__title">每日精选<br/>天天都有新听感</h2>
+            <p class="slide__desc">按日期为你挑歌 · 今天的专属歌单每天自动更新</p>
             <div class="slide__actions">
               <button class="btn btn--neon" data-play-album="4">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
@@ -480,10 +475,10 @@
         </article>
         <article class="slide" data-slide="5">
           <div class="slide__mosaic" aria-hidden="true">
-            <i style="background-image:url('https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=900&q=80&fm=jpg&fit=crop')"></i>
-            <i style="background-image:url('https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=900&q=80&fm=jpg&fit=crop')"></i>
-            <i style="background-image:url('https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=900&q=80&fm=jpg&fit=crop')"></i>
-            <i style="background-image:url('https://images.unsplash.com/photo-1517841905240-472988babdf9?w=900&q=80&fm=jpg&fit=crop')"></i>
+            <i style="background-image:url('assets/img/banners/m4.jpg?v=20261224j')"></i>
+            <i style="background-image:url('assets/img/banners/m1.jpg?v=20261224j')"></i>
+            <i style="background-image:url('assets/img/banners/m5.jpg?v=20261224j')"></i>
+            <i style="background-image:url('assets/img/banners/m6.jpg?v=20261224j')"></i>
           </div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
@@ -501,7 +496,7 @@
           </div>
         </article>
         <article class="slide" data-slide="6">
-          <div class="slide__img" style="background-image:url('https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=2560&q=90&fm=jpg&fit=crop')"></div>
+          <div class="slide__img" style="background-image:url('assets/img/slides/s4.jpg?v=20261224j')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
@@ -519,10 +514,10 @@
         </article>
         <article class="slide" data-slide="7">
           <div class="slide__mosaic" aria-hidden="true">
-            <i style="background-image:url('https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=900&q=80&fm=jpg&fit=crop')"></i>
-            <i style="background-image:url('https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?w=900&q=80&fm=jpg&fit=crop')"></i>
-            <i style="background-image:url('https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=900&q=80&fm=jpg&fit=crop')"></i>
-            <i style="background-image:url('https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=900&q=80&fm=jpg&fit=crop')"></i>
+            <i style="background-image:url('assets/img/banners/m2.jpg?v=20261224j')"></i>
+            <i style="background-image:url('assets/img/banners/m3.jpg?v=20261224j')"></i>
+            <i style="background-image:url('assets/img/banners/m7.jpg?v=20261224j')"></i>
+            <i style="background-image:url('assets/img/banners/m8.jpg?v=20261224j')"></i>
           </div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
@@ -540,13 +535,13 @@
           </div>
         </article>
         <article class="slide" data-slide="8">
-          <div class="slide__img" style="background-image:url('https://images.unsplash.com/photo-1521119989659-a83eee488004?w=2560&q=90&fm=jpg&fit=crop')"></div>
+          <div class="slide__img" data-gen="1" data-fallback="assets/img/slides/s5.jpg?v=20261224j" style="background-image:url('assets/img/banners/b3.jpg?v=20261224j')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
-            <span class="slide__tag">LIFESTYLE</span>
-            <h2 class="slide__title">把生活<br/>调成喜欢的频道</h2>
-            <p class="slide__desc">松弛感日常 · 慢节奏歌单 · 此刻刚刚好</p>
+            <span class="slide__tag">FRESH DAILY</span>
+            <h2 class="slide__title">新鲜感<br/>每天打开都不同</h2>
+            <p class="slide__desc">时段问候 · 每日精选 · 场景电台 · 更多玩法持续上新</p>
             <div class="slide__actions">
               <button class="btn btn--neon" data-play-album="8">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
@@ -558,10 +553,10 @@
         </article>
         <article class="slide" data-slide="9">
           <div class="slide__mosaic" aria-hidden="true">
-            <i style="background-image:url('https://images.pexels.com/photos/415829/pexels-photo-415829.jpeg?auto=compress&cs=tinysrgb&w=900')"></i>
-            <i style="background-image:url('https://images.pexels.com/photos/774909/pexels-photo-774909.jpeg?auto=compress&cs=tinysrgb&w=900')"></i>
-            <i style="background-image:url('https://images.pexels.com/photos/1239291/pexels-photo-1239291.jpeg?auto=compress&cs=tinysrgb&w=900')"></i>
-            <i style="background-image:url('https://images.pexels.com/photos/1130626/pexels-photo-1130626.jpeg?auto=compress&cs=tinysrgb&w=900')"></i>
+            <i style="background-image:url('assets/img/banners/m9.jpg?v=20261224j')"></i>
+            <i style="background-image:url('assets/img/banners/m10.jpg?v=20261224j')"></i>
+            <i style="background-image:url('assets/img/banners/m11.jpg?v=20261224j')"></i>
+            <i style="background-image:url('assets/img/banners/m12.jpg?v=20261224j')"></i>
           </div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
@@ -579,7 +574,7 @@
           </div>
         </article>
         <article class="slide" data-slide="10">
-          <div class="slide__img" style="background-image:url('https://images.pexels.com/photos/457882/pexels-photo-457882.jpeg?auto=compress&cs=tinysrgb&w=2560')"></div>
+          <div class="slide__img" style="background-image:url('assets/img/slides/s5.jpg?v=20261224j')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
@@ -611,6 +606,21 @@
       </div>
     </section>
 
+    <!-- ================ v20261224c 每日新鲜：时段问候 + 每日精选 ================ -->
+    <section class="section daily-rail" id="dailyRail" aria-label="每日精选">
+      <div class="daily-rail__inner">
+        <div class="daily-rail__text">
+          <span class="daily-rail__date" id="dailyDate"></span>
+          <h2 class="daily-rail__hi" id="dailyHi">你好，欢迎回来</h2>
+          <p class="daily-rail__line" id="dailyLine"></p>
+        </div>
+        <button class="daily-rail__btn" id="dailyMixBtn" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span>播放今日精选</span>
+        </button>
+      </div>
+    </section>
+
     <!-- ================ 歌单广场横滑（QQ音乐推荐歌单轮播风格） ================ -->
     <section class="section section--playlists" id="playlist">
       <div class="section__head">
@@ -618,6 +628,15 @@
         <a class="section__more" href="#playlists">更多 ›</a>
       </div>
       <div class="hs-card-grid" id="playlistGrid"></div>
+    </section>
+
+    <!-- ================ v20261224c 场景电台（心情/场景胶囊） ================ -->
+    <section class="section scene-rail" id="sceneRail">
+      <div class="section__head">
+        <h2 class="section__title">场景电台</h2>
+        <span class="section__hint">八种心情频道 · 点一下就开播</span>
+      </div>
+      <div class="scene-rail__row" id="sceneRow" role="tablist" aria-label="场景电台频道"></div>
     </section>
 
     <!-- ================ 活动 Banner 横滑（QQ音乐活动位） ================ -->
@@ -734,6 +753,27 @@
         <div class="mstat"><b id="statHis">0</b><span>播放记录</span></div>
         <div class="mstat"><b id="statFollow">0</b><span>关注歌手</span></div>
         <div class="mstat"><b id="statVip">免费版</b><span>会员等级</span></div>
+      </div>
+      <button class="annual-entry" id="annualReportEntry" type="button" aria-haspopup="dialog">
+        <span class="annual-entry__glow" aria-hidden="true"></span>
+        <span class="annual-entry__badge">2026</span>
+        <span class="annual-entry__text">
+          <b>年度听歌报告</b>
+          <em>你的年度歌手、专属音乐颜色与听歌节律，一键开启</em>
+        </span>
+        <svg class="annual-entry__arrow" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <!-- v20261224i 听歌足迹：每日签到 + 成就徽章 -->
+      <div class="me-achv" id="meAchv">
+        <div class="me-achv__head">
+          <div class="me-achv__headtext">
+            <h3 class="me-achv__title">听歌足迹</h3>
+            <p class="me-achv__sub" id="achvSub">每天来签个到，连续打卡点亮徽章</p>
+          </div>
+          <button class="me-achv__btn" type="button" id="achvCheckinBtn">今日签到</button>
+        </div>
+        <div class="me-achv__week" id="achvWeek" aria-label="近 7 天签到"></div>
+        <div class="me-achv__badges" id="achvBadges"></div>
       </div>
       <div class="me-settings">
         <h3 class="section__title" style="font-size:16px">偏好设置</h3>
@@ -1207,44 +1247,35 @@
   </div>
 </div>
 
-<script defer src="assets/vendor/wavesurfer.min.js"></script>
-<script defer src="assets/vendor/howler.min.js"></script>
-<script defer src="assets/vendor/Sortable.min.js"></script>
-<!-- Mineradio 同款核心库：Three.js r128 (WebGL 3D) + GSAP 3 (动画) -->
-<script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+<script defer src="assets/vendor/wavesurfer.min.js?v=20261224j"></script>
+<!-- Howler 改为按需延迟加载（v20261224h：仅首次列表试听时由 player.js 注入，首屏省去 AudioContext 初始化约 0.6s） -->
+<script defer src="assets/vendor/Sortable.min.js?v=20261224j"></script>
+<!-- Mineradio 同款核心库：Three.js r128 本地 vendor 化（v20261224g 去 jsdelivr 外链依赖；未使用的 GSAP 外链已移除） -->
+<script defer src="assets/vendor/three/three.min.js?v=20261224j"></script>
 <!-- 开源增强组件 (MIT): three.js 官方 UnrealBloomPass 泛光后处理 / Vissonance 音乐可视化 / Lyrica 歌词解析 -->
-<script defer src="assets/vendor/three/CopyShader.js"></script>
-<script defer src="assets/vendor/three/LuminosityHighPassShader.js"></script>
-<script defer src="assets/vendor/three/EffectComposer.js"></script>
-<script defer src="assets/vendor/three/RenderPass.js"></script>
-<script defer src="assets/vendor/three/ShaderPass.js"></script>
-<script defer src="assets/vendor/three/UnrealBloomPass.js"></script>
-<script defer src="assets/vendor/vissonance.umd.js"></script>
-<script defer src="assets/vendor/Lyrica.umd.js"></script>
-<script defer src="assets/js/particles.js?v=20261224b"></script>
-<script defer src="assets/js/particle-panel.js?v=20261224b"></script>
-<script defer src="assets/js/lyrics.js"></script>
-<script defer src="assets/js/sources.js?v=20261224b"></script>
-<script defer src="assets/js/align.js"></script>
-<script defer src="assets/js/local.js"></script>
-<script defer src="assets/js/fx.js?v=20261224b"></script>
-<script defer src="assets/js/player.js?v=20261224b"></script>
-<script>
-/* 公网部署接线：GitHub Pages 与 Sealos 一体域固定连接 24 小时在线的公网后端；
-   本地 localhost 开发不设置，仍走 localhost:9090 / 同源自动探测。 */
-(function () {
-  // 不再硬编码 Sealos 域名 — 让 api.js 走 candidates() 自动探测 + CORS fallback
-  // 如果后端恢复, 用户可在设置面板手动输入地址
-})();
-</script>
-<script defer src="assets/js/api.js?v=20261224b"></script>
-<script defer src="assets/js/online.js?v=20261224b"></script>
-<script defer src="assets/js/stage.js?v=20261224b"></script>
-<script defer src="assets/js/app.js?v=20261224b"></script>
-<script defer src="assets/js/aurora-stage.js?v=20261224b"></script>
-<script defer src="assets/js/scene-fx.js?v=20261224b"></script>
-<script defer src="assets/js/interactions.js?v=20261224b"></script>
+<script defer src="assets/vendor/three/CopyShader.js?v=20261224j"></script>
+<script defer src="assets/vendor/three/LuminosityHighPassShader.js?v=20261224j"></script>
+<script defer src="assets/vendor/three/EffectComposer.js?v=20261224j"></script>
+<script defer src="assets/vendor/three/RenderPass.js?v=20261224j"></script>
+<script defer src="assets/vendor/three/ShaderPass.js?v=20261224j"></script>
+<script defer src="assets/vendor/three/UnrealBloomPass.js?v=20261224j"></script>
+<script defer src="assets/vendor/vissonance.umd.js?v=20261224j"></script>
+<script defer src="assets/vendor/Lyrica.umd.js?v=20261224j"></script>
+<script defer src="assets/js/particles.js?v=20261224j"></script>
+<script defer src="assets/js/particle-panel.js?v=20261224j"></script>
+<script defer src="assets/js/lyrics.js?v=20261224j"></script>
+<script defer src="assets/js/sources.js?v=20261224j"></script>
+<script defer src="assets/js/align.js?v=20261224j"></script>
+<script defer src="assets/js/local.js?v=20261224j"></script>
+<script defer src="assets/js/fx.js?v=20261224j"></script>
+<script defer src="assets/js/player.js?v=20261224j"></script>
+<script defer src="assets/js/api.js?v=20261224j"></script>
+<script defer src="assets/js/online.js?v=20261224j"></script>
+<script defer src="assets/js/stage.js?v=20261224j"></script>
+<script defer src="assets/js/app.js?v=20261224j"></script>
+<script defer src="assets/js/aurora-stage.js?v=20261224j"></script>
+<script defer src="assets/js/scene-fx.js?v=20261224j"></script>
+<script defer src="assets/js/interactions.js?v=20261224j"></script>
 <!-- 吞掉无意义的跨域 Script error, 让控制台干净 -->
 <script>
   // Script error 是浏览器对跨域脚本错误的安全匿名化, 无法获取堆栈 → 直接吞
@@ -1263,10 +1294,11 @@
     };
   })();
 </script>
-<!-- 粒子 DIY 系统初始化 -->
+<!-- 粒子 DIY 系统初始化（v20261224g 修复：defer 脚本晚于内联脚本执行，GT 尚未定义导致整块失效；改为 DOMContentLoaded 后启动） -->
 <script>
 (function () {
   'use strict';
+  function __gtBootParticles() {
   // 全站默认最佳预设: SR-particle 风格 3D 波浪点阵 wave (黑底蓝青发光 + 泛光 + 音乐律动)
   // 用户在个人中心/DIY面板改过背景预设则优先恢复其偏好
   var layer = document.getElementById('gtParticlesLayer');
@@ -1380,6 +1412,9 @@
       }
     });
   }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', __gtBootParticles);
+  else __gtBootParticles();
 })();
 </script>
 </body>

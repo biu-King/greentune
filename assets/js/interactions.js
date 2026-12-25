@@ -96,11 +96,12 @@
     btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>';
     document.body.appendChild(btn);
     var ticking = false;
+    var tb = document.querySelector('.topbar');
     function update() {
       ticking = false;
       var y = window.scrollY || window.pageYOffset || 0;
       btn.classList.toggle('is-show', y > 520);
-      var tb = document.querySelector('.topbar');
+      if (!tb) tb = document.querySelector('.topbar');
       if (tb) tb.classList.toggle('is-scrolled', y > 8);
     }
     window.addEventListener('scroll', function () {

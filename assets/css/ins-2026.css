@@ -815,19 +815,19 @@ html[data-theme="dark"] .sng-hero, html[data-theme="dark"] .artists-hero, html[d
 /* 照片 + 底部暗色渐变保证白字可读 */
 .promo-card--blue {
   background: linear-gradient(180deg, rgba(16, 20, 34, .10) 0%, rgba(16, 20, 34, .68) 100%),
-    url('https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=1200&q=85&fm=jpg&fit=crop') center/cover no-repeat !important;
+    url('../img/covers/fb1.jpg') center/cover no-repeat !important;
 }
 .promo-card--pink {
   background: linear-gradient(180deg, rgba(30, 16, 26, .10) 0%, rgba(30, 16, 26, .68) 100%),
-    url('https://images.unsplash.com/photo-1506157786151-b8491531f063?w=1200&q=85&fm=jpg&fit=crop') center/cover no-repeat !important;
+    url('../img/covers/fb3.jpg') center/cover no-repeat !important;
 }
 .promo-card--violet {
   background: linear-gradient(180deg, rgba(20, 16, 40, .10) 0%, rgba(20, 16, 40, .68) 100%),
-    url('https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1200&q=85&fm=jpg&fit=crop') center/cover no-repeat !important;
+    url('../img/covers/fb2.jpg') center/cover no-repeat !important;
 }
 .promo-card--amber {
   background: linear-gradient(180deg, rgba(36, 24, 12, .10) 0%, rgba(36, 24, 12, .68) 100%),
-    url('https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1200&q=85&fm=jpg&fit=crop') center/cover no-repeat !important;
+    url('../img/covers/fb4.jpg') center/cover no-repeat !important;
 }
 .promo-card__inner { color: #fff !important; text-shadow: 0 2px 10px rgba(0, 0, 0, .45) !important; }
 .promo-card__tag {
@@ -840,19 +840,19 @@ html[data-theme="dark"] .sng-hero, html[data-theme="dark"] .artists-hero, html[d
 .promo-card:hover h3 { text-shadow: 0 0 24px rgba(255, 255, 255, .55) !important; }
 html[data-theme="dark"] .promo-card--blue {
   background: linear-gradient(180deg, rgba(8, 10, 18, .18) 0%, rgba(8, 10, 18, .76) 100%),
-    url('https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=1200&q=85&fm=jpg&fit=crop') center/cover no-repeat !important;
+    url('../img/covers/fb1.jpg') center/cover no-repeat !important;
 }
 html[data-theme="dark"] .promo-card--pink {
   background: linear-gradient(180deg, rgba(18, 8, 14, .18) 0%, rgba(18, 8, 14, .76) 100%),
-    url('https://images.unsplash.com/photo-1506157786151-b8491531f063?w=1200&q=85&fm=jpg&fit=crop') center/cover no-repeat !important;
+    url('../img/covers/fb3.jpg') center/cover no-repeat !important;
 }
 html[data-theme="dark"] .promo-card--violet {
   background: linear-gradient(180deg, rgba(10, 8, 22, .18) 0%, rgba(10, 8, 22, .76) 100%),
-    url('https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1200&q=85&fm=jpg&fit=crop') center/cover no-repeat !important;
+    url('../img/covers/fb2.jpg') center/cover no-repeat !important;
 }
 html[data-theme="dark"] .promo-card--amber {
   background: linear-gradient(180deg, rgba(18, 12, 6, .18) 0%, rgba(18, 12, 6, .76) 100%),
-    url('https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1200&q=85&fm=jpg&fit=crop') center/cover no-repeat !important;
+    url('../img/covers/fb4.jpg') center/cover no-repeat !important;
 }
 html[data-theme="dark"] .promo-card__inner { color: #f6efe6 !important; }
 html[data-theme="dark"] .promo-card__tag { background: rgba(255, 246, 235, .14) !important; color: #f1e5d7 !important; border-color: rgba(255, 246, 235, .18); }

@@ -115,6 +115,21 @@
     return '<svg class="' + (cls || 'ic') + '" aria-hidden="true"><use href="#i-' + name + '"></use></svg>';
   }
 
+  /* ============ v20261224f 播放行状态图层（均衡器/播放/暂停三态，CSS 按 body.is-playing + .is-playing 切换） ============ */
+  function rowEqHTML(extraCls) {
+    // 柱体必须用 span：旧 CSS 存在 .trow.is-playing .trow__idx b{display:none}，用 b 会被误杀
+    return '<i class="row-eq' + (extraCls ? ' ' + extraCls : '') + '" aria-hidden="true"><span></span><span></span><span></span><span></span></i>';
+  }
+  function rowIconLayersHTML() {
+    // 同一格内叠三层：动态均衡器（播放中）、播放三角（暂停/非当前）、暂停图标（播放中 hover）
+    return rowEqHTML() +
+      '<i class="row-ic row-ic--play" aria-hidden="true">' + icon('play') + '</i>' +
+      '<i class="row-ic row-ic--pause" aria-hidden="true">' + icon('pause') + '</i>';
+  }
+  function rowIndexPlayHTML(i) {
+    return '<div class="trow__idx"><b>' + (i + 1) + '</b><span class="trow__play">' + rowIconLayersHTML() + '</span></div>';
+  }
+
   function coverStyle(el, track) {
     el.style.background = 'linear-gradient(135deg,' + (track.c1 || '#31c27c') + ',' + (track.c2 || '#0d6b47') + ')';
   }
@@ -562,7 +577,7 @@
       row.className = 'trow';
       row.setAttribute('data-id', t.id);
       row.innerHTML =
-        '<div class="trow__idx"><b>' + (i + 1) + '</b><span class="trow__play">' + icon('play') + '</span></div>' +
+        rowIndexPlayHTML(i) +
         '<div class="cover trow__cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
           (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="">' : '') +
         '</div>' +
@@ -611,14 +626,14 @@
   function homeFallbackCollections() {
     // 2026-12-19: 歌单封面改为 ins 氛围感 Unsplash 图（用户要求"ins 氛围感设计化"）
     var ins = [
-      'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=800&q=85&fm=jpg&fit=crop',
-      'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=800&q=85&fm=jpg&fit=crop',
-      'https://images.unsplash.com/photo-1506157786151-b8491531f063?w=800&q=85&fm=jpg&fit=crop',
-      'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=800&q=85&fm=jpg&fit=crop',
-      'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&q=85&fm=jpg&fit=crop',
-      'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=800&q=85&fm=jpg&fit=crop',
-      'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=800&q=85&fm=jpg&fit=crop',
-      'https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=800&q=85&fm=jpg&fit=crop'
+      'assets/img/covers/fb1.jpg',
+      'assets/img/covers/fb2.jpg',
+      'assets/img/covers/fb3.jpg',
+      'assets/img/covers/fb4.jpg',
+      'assets/img/covers/fb5.jpg',
+      'assets/img/covers/fb6.jpg',
+      'assets/img/covers/fb7.jpg',
+      'assets/img/covers/fb8.jpg'
     ];
     return [
       { id: 'pl_electronic',  name: '电子氛围',     artist: '电子精选',   art: ins[0], genre: 'electronic' },
@@ -770,7 +785,7 @@
         li.className = 'rank-item';
         li.setAttribute('data-id', t.id);
         li.innerHTML =
-          '<span class="rank-item__no">' + (i + 1) + '</span>' +
+          '<span class="rank-item__no"><b class="rank-item__num">' + (i + 1) + '</b>' + rowEqHTML('row-eq--rank') + '</span>' +
           '<div class="cover rank-item__cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
             (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="">' : '') + '</div>' +
           '<div class="rank-item__meta"><p class="rank-item__name"></p><p class="rank-item__artist"></p></div>' +
@@ -824,7 +839,7 @@
       li.className = 'rank-item';
         li.setAttribute('data-id', t.id);
       li.innerHTML =
-        '<span class="rank-item__no">' + (i + 1) + '</span>' +
+        '<span class="rank-item__no"><b class="rank-item__num">' + (i + 1) + '</b>' + rowEqHTML('row-eq--rank') + '</span>' +
         '<div class="cover rank-item__cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
           (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="">' : '') + '</div>' +
         '<div class="rank-item__meta"><p class="rank-item__name"></p><p class="rank-item__artist"></p></div>' +
@@ -856,7 +871,7 @@
       li.className = 'rank-item';
         li.setAttribute('data-id', t.id);
       li.innerHTML =
-        '<span class="rank-item__no">' + it.rank + '</span>' +
+        '<span class="rank-item__no"><b class="rank-item__num">' + it.rank + '</b>' + rowEqHTML('row-eq--rank') + '</span>' +
         '<div class="cover rank-item__cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
           (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="">' : '') + '</div>' +
         '<div class="rank-item__meta"><p class="rank-item__name"></p><p class="rank-item__artist"></p></div>' +
@@ -871,7 +886,8 @@
   function highlightCurrent() {
     var cur = P.currentTrack();
     var id = cur ? cur.id : null;
-    $$('.trow, .drow, .onl-row, .onl-sp-row').forEach(function (r) {
+    // v20261224f：rank-item（巅峰榜）也纳入当前播放行同步，行内均衡器才有状态来源
+    $$('.trow, .drow, .onl-row, .onl-sp-row, .rank-item').forEach(function (r) {
       r.classList.toggle('is-playing', r.getAttribute('data-id') === id);
     });
   }
@@ -920,8 +936,9 @@
       reg.forEach(function (t, i) {
         var row = document.createElement('div');
         row.className = 'trow trow--compact';
+        row.setAttribute('data-id', t.id);
         row.innerHTML =
-          '<div class="trow__idx"><b>' + (i + 1) + '</b></div>' +
+          rowIndexPlayHTML(i) +
           '<div class="trow__name"><b class="trow__title"></b></div>' +
           '<div class="trow__artist"></div>' +
           '<div class="trow__dur"></div>';
@@ -1017,7 +1034,7 @@
       row.className = 'trow trow--compact';
       row.setAttribute('data-id', t.id);
       row.innerHTML =
-        '<div class="trow__idx"><b>' + (i + 1) + '</b></div>' +
+        rowIndexPlayHTML(i) +
         '<div class="trow__name"><b class="trow__title"></b><span class="trow__album"></span></div>' +
         '<div class="trow__genre"></div>' +
         '<div class="trow__dur"></div>';
@@ -1330,8 +1347,16 @@
       var target = sc.scrollTop + (lr.top - sr.top) - (sr.height - lr.height) / 2;
       target = Math.max(0, Math.min(target, sc.scrollHeight - sc.clientHeight));
       if (Math.abs(target - sc.scrollTop) < 2) return;
-      if (sc.scrollTo) sc.scrollTo({ top: target, behavior: 'smooth' });
-      else sc.scrollTop = target;
+      // 第四批：scroll-snap mandatory 会与程序化 smooth scroll 互抢，
+      // 程序定位期间临时关 snap，结束后恢复（用户手滚时仍保留吸附）
+      if (sc.scrollTo) {
+        try {
+          sc.style.scrollSnapType = 'none';
+          sc.scrollTo({ top: target, behavior: 'smooth' });
+          clearTimeout(sc.__gtSnapTimer);
+          sc.__gtSnapTimer = setTimeout(function () { sc.style.scrollSnapType = ''; }, 620);
+        } catch (eScroll) { sc.scrollTop = target; }
+      } else sc.scrollTop = target;
     } catch (e) { /* 滚动失败不影响歌词高亮与播放 */ }
   }
 
@@ -1434,19 +1459,23 @@
       img.className = 'cover__img';
       cover.appendChild(img);
     }
-    img.src = track.art || '';
+    // 第四批：封面永远有值——空 art 直接用站内 SVG 封面，远程图 onerror 再兜底，
+    // 避免 src='' 被解析成当前页地址导致 alt 穿透（沉浸黑胶白底 bug 同源）
+    var artFallback = coverFor(track.id || track.title, track.title);
+    var artMain = track.art || artFallback;
+    img.onerror = function () { this.onerror = null; if (this.src !== artFallback) this.src = artFallback; };
+    img.src = artMain;
     // 迷你悬浮唱片封面同步 (APlayer mini 概念)
     var orbCover = $('#playerMiniCover');
-    if (orbCover) orbCover.src = track.art || '';
-    // 播放器氛围光晕跟随当前封面
+    if (orbCover) {
+      orbCover.onerror = function () { this.onerror = null; if (this.src !== artFallback) this.src = artFallback; };
+      orbCover.src = artMain;
+    }
+    // 播放器氛围光晕跟随当前封面（无远程封面时用生成封面，氛围层永不空）
     var ambEl = $('#playerAmbient');
     if (ambEl) {
-      if (track.art) {
-        ambEl.style.backgroundImage = 'url("' + track.art + '")';
-        ambEl.classList.add('is-on');
-      } else {
-        ambEl.classList.remove('is-on');
-      }
+      ambEl.style.backgroundImage = 'url("' + String(track.art || artFallback).replace(/"/g, '%22') + '")';
+      ambEl.classList.add('is-on');
     }
     title.textContent = track.title;
     artist.textContent = track.artist + (track.album ? ' · ' + track.album : '');
@@ -1492,6 +1521,7 @@
     state.history = state.history.slice(0, 40);
     store.set('history', state.history);
     renderHistory();
+    try { arRecordPlay(track); } catch (e) {}
   }
 
   var serverHists = null;   // 后端播放记录缓存 (null=未拉取)
@@ -1561,7 +1591,7 @@
       li.className = 'drow';
       li.setAttribute('data-id', id);
       li.innerHTML =
-        '<div class="cover drow__cover">' + (t.art ? '<img class="cover__img" src="' + t.art + '" loading="lazy" decoding="async" alt="">' : '') + '</div>' +
+        '<div class="cover drow__cover">' + (t.art ? '<img class="cover__img" src="' + t.art + '" loading="lazy" decoding="async" alt="">' : '') + '<span class="drow__eq">' + rowEqHTML() + '</span></div>' +
         '<div class="drow__meta"><p class="drow__name"></p><p class="drow__artist"></p></div>' +
         '<span class="drow__dur">' + fmtTime(t.duration) + '</span>' +
         '<button class="drow__del" aria-label="移除">' + icon('x') + '</button>';
@@ -1844,6 +1874,15 @@
     }
     audioFx.beat *= 0.9;
     window.__gtAudioEnergy = audioFx;
+
+    // 第四批氛围三件套：能量/低频/节拍写入 :root CSS 变量，
+    // 供封面光晕、旋转彩胶、沉浸歌词随动（不依赖 data-mode=concept；无 Analyser 时走合成心跳降级）
+    try {
+      var ambRs = document.documentElement.style;
+      ambRs.setProperty('--amb-e', audioFx.energy.toFixed(3));
+      ambRs.setProperty('--amb-b', audioFx.bass.toFixed(3));
+      ambRs.setProperty('--amb-beat', audioFx.beat.toFixed(3));
+    } catch (eAmb) { /* 样式变量失败不影响播放 */ }
 
     // 磁性播放键（每帧更新位移, 只在 concept 模式下启用）
     if (document.documentElement.getAttribute('data-mode') === 'concept' && audioFx.playing) {
@@ -2226,6 +2265,10 @@
     audioFx.raf = 0;
     audioFx.energy = 0; audioFx.bass = 0; audioFx.beat = 0; audioFx.bassAvg = 0;
     window.__gtAudioEnergy = audioFx;
+    try {
+      var ambRs0 = document.documentElement.style;
+      ambRs0.setProperty('--amb-e', '0'); ambRs0.setProperty('--amb-b', '0'); ambRs0.setProperty('--amb-beat', '0');
+    } catch (eAmb0) {}
   }
 
   document.addEventListener('visibilitychange', function () {
@@ -2250,19 +2293,35 @@
   };
 
   var vizColorCache = { t: 0, v: '#4f9dff' };
-  function vizColor() {
+  function vizColor(cv) {
     var now = Date.now();
-    if (now - vizColorCache.t < 1500) return vizColorCache.v;
-    vizColorCache.t = now;
+    var insideImm = !!(cv && cv.closest && cv.closest('.immersive'));
+    if (insideImm) {
+      if (vizColorCache.immV && now - (vizColorCache.immT || 0) < 1500) return vizColorCache.immV;
+    } else if (vizColorCache.v && now - vizColorCache.t < 1500) {
+      return vizColorCache.v;
+    }
+    var col = '';
     try {
-      var c = (getComputedStyle(document.documentElement).getPropertyValue('--accent') || '').trim();
-      if (c) vizColorCache.v = c;
+      // 第四批：先取 canvas 自身/祖先的 --amb-spectrum（沉浸深底与浅色面板可分别配色）
+      if (cv) col = (getComputedStyle(cv).getPropertyValue('--amb-spectrum') || '').trim();
+      if (!col) {
+        col = (getComputedStyle(document.documentElement).getPropertyValue('--amb-spectrum') || '').trim()
+          || (getComputedStyle(document.documentElement).getPropertyValue('--accent') || '').trim();
+      }
     } catch (e) { /* 保持默认蓝色系 */ }
-    return vizColorCache.v;
+    if (insideImm) {
+      vizColorCache.immT = now;
+      if (col) vizColorCache.immV = col;
+      return vizColorCache.immV || '#aecbff';
+    }
+    vizColorCache.t = now;
+    if (col) vizColorCache.v = col;
+    return vizColorCache.v || '#5f8dff';
   }
 
   function drawBars(cv, mirror) {
-    if (!cv || !cv.clientWidth || !viz.analyser || !viz.data) return;
+    if (!cv || !cv.clientWidth || !cv.clientHeight) return;
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     var w = cv.clientWidth, h = cv.clientHeight;
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
@@ -2271,11 +2330,21 @@
     var ctx = cv.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    viz.analyser.getByteFrequencyData(viz.data);
-    var col = vizColor();
+    var hasAnalyser = !!(viz.analyser && viz.data);
+    if (hasAnalyser) viz.analyser.getByteFrequencyData(viz.data);
+    var col = vizColor(cv);
     var n = mirror ? 56 : 44, bw = w / n;
+    var nowMs = Date.now();
+    var fx = window.__gtAudioEnergy || null;
     for (var i = 0; i < n; i++) {
-      var v = viz.data[Math.floor(i * viz.data.length / n / 1.6)] / 255;
+      var v;
+      if (hasAnalyser) {
+        v = viz.data[Math.floor(i * viz.data.length / n / 1.6)] / 255;
+      } else {
+        // 第四批降级：Analyser 不可用时用能量环驱动合成波浪，频谱位永不空白
+        var wave = 0.5 + 0.5 * Math.sin(nowMs / 420 + i * (mirror ? 0.42 : 0.55));
+        v = Math.max(0.06, wave * (fx && fx.energy ? 0.22 + fx.energy * 0.9 : 0.3));
+      }
       var bh = Math.max(2, v * h * 0.94);
       ctx.fillStyle = col;
       ctx.globalAlpha = Math.min(1, 0.22 + v * 0.75);
@@ -2300,7 +2369,7 @@
   function startVizLoop() {
     if (viz.raf) return;
     if (!viz.analyser) initViz();
-    if (!viz.analyser) return;
+    // 第四批：即使 Analyser 建不起来也保留循环（drawBars 内置合成波浪降级）
     var step = function () {
       var panelOpen = !$('#lyricPanel').hidden;
       var immOpen = !$('#immersive').hidden;
@@ -2365,6 +2434,14 @@
     // 粒子切换交给 index.html 的 onViewChange (自定义配置优先); 这里不再强制覆盖 wave,
     // 否则每次打开沉浸页都会重建几何体/覆盖用户 DIY 参数, 造成闪频
     showImmersiveUI();
+    // 第四批：沉浸打开瞬间立即把当前歌词行居中（容器由 hidden 恢复，双 rAF 等布局完成）
+    try {
+      requestAnimationFrame(function () { requestAnimationFrame(function () {
+        var immRoot = $('#immLyrics');
+        var immCur = immRoot && immRoot.querySelector('.lyric__line.is-current');
+        if (immCur) scrollLyricLineInRoot(immRoot, immCur);
+      }); });
+    } catch (eImmScroll) { /* 定位失败不阻塞沉浸页 */ }
   }
   function closeImmersive() {
     var el = $('#immersive');
@@ -2392,12 +2469,15 @@
     $('#immMeta').innerHTML = tags.map(function (x) {
       return '<span class="imm-tag">' + escapeHTML(String(x)) + '</span>';
     }).join('');
-    if (track.art) {
-      var immImg = $('#immCoverImg');
-      immImg.onerror = function () { this.onerror = null; try { this.src = coverFor(track.id, track.title); } catch (e) {} };
-      immImg.src = track.artLarge || track.art;
+    // 第四批：art 为空也必须给值（空 src 不保证触发 error，alt「专辑封面」会直接穿在黑胶中心）
+    var immFallback = coverFor(track.id || track.title, track.title);
+    var immImg = $('#immCoverImg');
+    if (immImg) {
+      immImg.onerror = function () { this.onerror = null; try { if (this.src !== immFallback) this.src = immFallback; } catch (e) {} };
+      immImg.src = track.artLarge || track.art || immFallback;
     }
-    $('#immBg').style.backgroundImage = track.art ? 'url(' + (track.artLarge || track.art) + ')' : '';
+    // 沉浸氛围底永远有图：大图优先，缺省用站内生成封面做模糊背景，杜绝纯黑
+    $('#immBg').style.backgroundImage = 'url("' + String(track.artLarge || track.art || immFallback).replace(/"/g, '%22') + '")';
     $('#immLike').classList.toggle('is-liked', P.isLiked(track.id));
   }
 
@@ -3076,7 +3156,7 @@
     row.className = 'trow';
     row.setAttribute('data-id', t.id);
     row.innerHTML =
-      '<div class="trow__idx"><b>' + (i + 1) + '</b><span class="trow__play">' + icon('play') + '</span></div>' +
+      rowIndexPlayHTML(i) +
       '<div class="cover trow__cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
         (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="">' : '') +
       '</div>' +
@@ -3619,7 +3699,7 @@
     play.type = 'button';
     play.className = 'onl-row__play';
     play.setAttribute('aria-label', '播放 ' + t.title);
-    play.innerHTML = icon('play');
+    play.innerHTML = rowIconLayersHTML();
     play.addEventListener('click', function (e) {
       e.stopPropagation();
       if (opts.onPlay) opts.onPlay(index);
@@ -5318,6 +5398,7 @@
     $('#statHis').textContent = state.history.length + (serverHists ? serverHists.length : 0);
     $('#statFollow').textContent = Object.keys(state.follow).length;
     $('#statVip').textContent = state.vip ? (state.vipTier || 'SVIP') : '免费版';
+    renderAchievements();
     // 后端连接状态指示
     if (A) {
       var dot = $('#apiDot');
@@ -5945,6 +6026,16 @@
       panel.hidden = !open;
       $('#lyricBtn').classList.toggle('is-on', open);
       if (open && P.ws.isPlaying()) { initViz(); startVizLoop(); }
+      if (open) {
+        // 第四批：面板打开立即把当前歌词行居中，避免停留在上次滚动位置/顶部
+        try {
+          requestAnimationFrame(function () {
+            var lr = $('#lyricLines');
+            var lc = lr && lr.querySelector('.lyric__line.is-current');
+            if (lc) scrollLyricLineInRoot(lr, lc);
+          });
+        } catch (ePanelScroll) { /* 忽略 */ }
+      }
       if (window.GT && GT.Stage) GT.Stage.sync();
     }
     $('#lyricBtn').addEventListener('click', function () {
@@ -6601,6 +6692,9 @@
     renderFollows();
 
     initBanner();
+    initDailyRefresh();
+    initAnnualReport();
+    initAchievements();
     renderQueue();
     renderHistory();
     renderFavorites();
@@ -6661,6 +6755,812 @@
       clearTimeout(t);
       t = setTimeout(function () { fn.apply(c, a); }, ms);
     };
+  }
+
+  /* ============ v20261224c 每日新鲜：时段问候 / 每日精选 / 场景电台 / 生成图兜底 ============ */
+  var DAILY_LINES = [
+    '今天也要让喜欢的旋律，陪你把平凡的日子过得闪闪发光。',
+    '生活偶尔忙乱，但耳机里的世界永远为你留一盏灯。',
+    '每一首随机播放，都是生活偷偷塞给你的小惊喜。',
+    '把今天的心情交给旋律，让节拍替你说出那些没说出口的话。',
+    '愿你此刻听到的歌，恰好唱着你的故事。',
+    '新的一天，从一段对味的节奏开始，好音乐永远在线。',
+    '不必追赶时间，给耳朵三分钟，让自己慢下来。',
+    '今日份治愈已就位：戴上耳机，世界与你无关。',
+    '音乐是最便宜的奢侈，也是最随时的陪伴。',
+    '让熟悉的旋律带你去某个温柔的时刻，今天也辛苦啦。',
+    '如果心情有形状，它大概就是此刻这首歌的样子。',
+    '切歌就像翻页，愿你今天遇到的下一首就是单曲循环。',
+    '把音量调大一点，把烦恼调小一点，欢迎来到你的音乐领地。',
+    '无论通勤路上还是深夜独处，总有人懂你的歌单。',
+    '日子有起有伏，歌单有慢有快，这就是真实又可爱的生活。',
+    '今天的专属精选已生成，愿第一句歌词就击中你。'
+  ];
+
+  var SCENES = [
+    { key: 'commute', label: '通勤路上', tone: 'blue', seed: 11, icon: '<path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11"/><path d="M3 11h18v5H3z"/><circle cx="7.5" cy="16.5" r="1.5"/><circle cx="16.5" cy="16.5" r="1.5"/>', words: ['通勤', '路上', '旅行', '公路', '出发', 'city', 'live', '轻快', '流行'] },
+    { key: 'study', label: '学习专注', tone: 'mint', seed: 23, icon: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>', words: ['钢琴', '轻音乐', '纯音乐', '专注', '学习', '安静', 'instrumental', 'lofi', '古典'] },
+    { key: 'sport', label: '运动燃脂', tone: 'amber', seed: 37, icon: '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>', words: ['电子', '摇滚', 'dj', 'dance', '运动', '燃', '节奏', 'rock', 'power'] },
+    { key: 'rain', label: '雨夜独处', tone: 'indigo', seed: 41, icon: '<line x1="16" y1="13" x2="16" y2="21"/><line x1="8" y1="13" x2="8" y2="21"/><line x1="12" y1="15" x2="12" y2="23"/><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/>', words: ['雨', '夜', '深夜', '治愈', '孤独', '民谣', '抒情', '安静'] },
+    { key: 'sleep', label: '睡前助眠', tone: 'violet', seed: 53, icon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>', words: ['助眠', '催眠', '轻音乐', '钢琴', '晚安', 'sleep', 'ambient', '白噪'] },
+    { key: 'coffee', label: '咖啡午后', tone: 'peach', seed: 67, icon: '<path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/>', words: ['咖啡', '爵士', 'jazz', '午后', '慵懒', 'chill', 'acoustic', 'bossa'] },
+    { key: 'party', label: '电子律动', tone: 'cyan', seed: 71, icon: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>', words: ['电子', 'dj', 'dance', 'edm', 'club', '电音', '律动', 'house'] },
+    { key: 'love', label: '华语情歌', tone: 'rose', seed: 83, icon: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>', words: ['情歌', '华语', '流行', '浪漫', '甜', 'love', '恋爱'] }
+  ];
+
+  function gtDayKey(d) {
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  function gtDaySeed(d) { return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+  function gtRng(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function gtSeededPick(arr, n, seed) {
+    var a = arr.slice(), rnd = gtRng(seed);
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(rnd() * (i + 1));
+      var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a.slice(0, Math.max(0, Math.min(n, a.length)));
+  }
+  function gtGreet(h) {
+    if (h >= 5 && h < 11) return '早上好';
+    if (h >= 11 && h < 14) return '中午好';
+    if (h >= 14 && h < 18) return '下午好';
+    if (h >= 18 && h < 23) return '晚上好';
+    return '夜深了';
+  }
+  function gtTrackPool() {
+    return (state.tracks || []).filter(function (t) { return t && t.id; });
+  }
+  function gtPlayIds(ids, msg) {
+    if (!ids || !ids.length) { toast('曲库正在热身，请稍后再试'); return false; }
+    P.setQueue(ids, 0);
+    if (msg) toast(msg);
+    return true;
+  }
+  // 曲库可能仍在异步加载：为空时触发 loadOnline 并短轮询，避免新模块变成"点了没反应"的死按钮
+  function gtWithTracks(cb) {
+    var pool = gtTrackPool();
+    if (pool.length) { cb(pool); return; }
+    try { loadOnline(); } catch (e) {}
+    var n = 0;
+    var timer = setInterval(function () {
+      n++;
+      pool = gtTrackPool();
+      if (pool.length) { clearInterval(timer); cb(pool); }
+      else if (n >= 12) { clearInterval(timer); toast('网络较慢，在线曲库还在加载，请稍候再点'); }
+    }, 500);
+  }
+  function gtMatchScene(sc, pool) {
+    function hay(t) {
+      return String((t.title || '') + ' ' + (t.artist || '') + ' ' + (t.genre || '') + ' ' + (t.album || '')).toLowerCase();
+    }
+    var hits = pool.filter(function (t) {
+      var h = hay(t);
+      return sc.words.some(function (w) { return h.indexOf(String(w).toLowerCase()) >= 0; });
+    });
+    var ids = hits.map(function (t) { return t.id; });
+    if (ids.length >= 24) return ids.slice(0, 24);
+    var have = {};
+    ids.forEach(function (id) { have[id] = 1; });
+    var rest = gtSeededPick(pool.filter(function (t) { return !have[t.id]; }), 24 - ids.length, gtDaySeed(new Date()) + sc.seed);
+    return ids.concat(rest.map(function (t) { return t.id; }));
+  }
+
+  function initDailyRail() {
+    var dateEl = $('#dailyDate'), hiEl = $('#dailyHi'), lineEl = $('#dailyLine'), btn = $('#dailyMixBtn');
+    var now = new Date();
+    var week = ['日', '一', '二', '三', '四', '五', '六'][now.getDay()];
+    if (dateEl) dateEl.textContent = (now.getMonth() + 1) + '月' + now.getDate() + '日 · 星期' + week;
+    var hi = gtGreet(now.getHours());
+    if (hiEl) hiEl.textContent = hi + '，今天也有好音乐';
+    var line = DAILY_LINES[gtDaySeed(now) % DAILY_LINES.length];
+    if (lineEl) lineEl.textContent = line;
+    if (btn) btn.addEventListener('click', function () {
+      gtWithTracks(function (pool) {
+        var picks = gtSeededPick(pool, 24, gtDaySeed(now));
+        gtPlayIds(picks.map(function (t) { return t.id; }), '今日精选已开播 · ' + picks.length + ' 首');
+      });
+    });
+    // 每日首次打开给一句问候，同一天内不重复打扰
+    try {
+      var k = 'gt_daily_greet';
+      if (localStorage.getItem(k) !== gtDayKey(now)) {
+        localStorage.setItem(k, gtDayKey(now));
+        setTimeout(function () { toast(hi + '，' + line); }, 1400);
+      }
+    } catch (e) {}
+  }
+
+  function initSceneRail() {
+    var row = $('#sceneRow');
+    if (!row) return;
+    row.innerHTML = SCENES.map(function (sc) {
+      return '<button class="scene-chip scene-chip--' + sc.tone + '" type="button" role="tab" data-scene="' + sc.key + '" aria-selected="false">'
+        + '<svg class="scene-chip__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + sc.icon + '</svg>'
+        + '<span>' + sc.label + '</span></button>';
+    }).join('');
+    row.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('.scene-chip') : null;
+      if (!btn || !row.contains(btn)) return;
+      var key = btn.getAttribute('data-scene'), sc = null;
+      for (var i = 0; i < SCENES.length; i++) { if (SCENES[i].key === key) { sc = SCENES[i]; break; } }
+      if (!sc) return;
+      row.querySelectorAll('.scene-chip').forEach(function (c) {
+        c.classList.remove('is-active');
+        c.setAttribute('aria-selected', 'false');
+      });
+      btn.classList.add('is-active');
+      btn.setAttribute('aria-selected', 'true');
+      gtWithTracks(function (pool) {
+        var ids = gtMatchScene(sc, pool);
+        gtPlayIds(ids, '场景电台 · ' + sc.label + ' · ' + ids.length + ' 首');
+      });
+    });
+  }
+
+  // AI 生成 Banner 图若在当前网络加载失败，自动回退到已验证稳定的 Pexels 图，避免裂图
+  function initGenImageFallback() {
+    $$('.slide__img[data-gen="1"]').forEach(function (el) {
+      var bg = el.getAttribute('data-bg') || el.getAttribute('style') || '';
+      var m = /url\(\s*['"]?([^'")]+)['"]?\s*\)/.exec(bg);
+      var url = m ? m[1] : '';
+      var fb = el.getAttribute('data-fallback') || '';
+      if (!url || !fb) return;
+      var im = new Image();
+      im.onerror = function () {
+        var v = "url('" + fb + "')";
+        el.setAttribute('data-bg', v);
+        el.style.backgroundImage = v;
+      };
+      im.src = url;
+    });
+  }
+
+  function initDailyRefresh() {
+    try { initDailyRail(); } catch (e) {}
+    try { initSceneRail(); } catch (e) {}
+    try { initGenImageFallback(); } catch (e) {}
+  }
+
+  /* ================= 2026 年度听歌报告（真实本地埋点 + H5 幻灯片） ================= */
+  var AR_LOG_KEY = 'gt_play_log_v1';      // 每次切歌的播放日志
+  var AR_DAY_KEY = 'gt_listen_daily_v1';  // 每日真实聆听秒数
+  var AR_MIG_KEY = 'gt_ar_migrated_v1';   // 旧 history 迁移标记
+  var AR_LOG_MAX = 1500;
+
+  function arReadJSON(key, dft) {
+    try { var v = JSON.parse(localStorage.getItem(key)); return (v == null ? dft : v); } catch (e) { return dft; }
+  }
+  function arWriteJSON(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+  function arDayKey(d) {
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  function arFmtDate(ts) {
+    var d = new Date(ts);
+    return d.getFullYear() + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + ('0' + d.getDate()).slice(-2);
+  }
+  function arEsc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  // 切歌成功统一埋点：追加一条真实播放记录
+  function arRecordPlay(track) {
+    if (!track || !track.id) return;
+    var log = arReadJSON(AR_LOG_KEY, []);
+    if (!Array.isArray(log)) log = [];
+    log.push({
+      id: String(track.id),
+      title: String(track.title || '未知歌曲').slice(0, 120),
+      artist: String(track.artist || '未知歌手').slice(0, 80),
+      genre: String(track.genre || '').slice(0, 40),
+      dur: Math.round(track.duration || track.dt || 0) || 0,
+      ts: Date.now()
+    });
+    if (log.length > AR_LOG_MAX) log = log.slice(-AR_LOG_MAX);
+    arWriteJSON(AR_LOG_KEY, log);
+  }
+
+  // 旧版 40 条播放记录一次性迁移为报告种子（时间戳保留，不伪造次数）
+  function arMigrateHistory() {
+    if (localStorage.getItem(AR_MIG_KEY)) return;
+    try {
+      var old = (store.get('history', state.history || []) || []);
+      var log = arReadJSON(AR_LOG_KEY, []);
+      if (!Array.isArray(log)) log = [];
+      var exist = {};
+      log.forEach(function (x) { exist[x.id + '@' + x.ts] = 1; });
+      var add = [];
+      old.forEach(function (h) {
+        var k = String(h.id) + '@' + (h.at || 0);
+        if (!exist[k]) {
+          add.push({ id: String(h.id), title: h.title || '未知歌曲', artist: h.artist || '未知歌手', genre: '', dur: 0, ts: h.at || Date.now() });
+        }
+      });
+      if (add.length) {
+        log = log.concat(add).sort(function (a, b) { return a.ts - b.ts; }).slice(-AR_LOG_MAX);
+        arWriteJSON(AR_LOG_KEY, log);
+      }
+    } catch (e) {}
+    try { localStorage.setItem(AR_MIG_KEY, '1'); } catch (e) {}
+  }
+
+  // 真实聆听时长心跳：仅在播放器处于播放状态时累计 5 秒
+  function arStartHeartbeat() {
+    setInterval(function () {
+      try {
+        var ws = window.GT && GT.Player && GT.Player.ws;
+        if (!ws) return;
+        var playing = false, t = 0;
+        try { playing = (typeof ws.isPlaying === 'function') ? ws.isPlaying() : !!(ws.media && !ws.media.paused); } catch (e1) {}
+        try { t = (typeof ws.getCurrentTime === 'function') ? ws.getCurrentTime() : (ws.media && ws.media.currentTime) || 0; } catch (e2) {}
+        if (playing && t > 0 && isFinite(t)) {
+          var d = arReadJSON(AR_DAY_KEY, {});
+          if (!d || typeof d !== 'object') d = {};
+          var k = arDayKey(new Date());
+          d[k] = (d[k] || 0) + 5;
+          arWriteJSON(AR_DAY_KEY, d);
+        }
+      } catch (e) {}
+    }, 5000);
+  }
+
+  var AR_GENRE_RULES = [
+    ['说唱', /说唱|rap|hip-?hop|trap|饶舌/i],
+    ['摇滚', /摇滚|rock|metal|朋克|punk|乐队|livehouse/i],
+    ['民谣', /民谣|folk|木吉他|弹唱/i],
+    ['电子', /电子|edm|dj|house|techno|trance|dance|电音|remix|电音/i],
+    ['轻音乐', /钢琴|轻音乐|纯音乐|instrumental|bgm|吉他|古筝|二胡|古典|classical|小提琴|大提琴|交响/i],
+    ['R&B', /r&b|r＆b|soul|蓝调|blues|爵士|jazz/i],
+    ['流行', /流行|pop|华语|国语|粤语|情歌/i]
+  ];
+  var AR_COLORS = {
+    '流行':   { name: '雾蓝', c1: '#6ea8ff', c2: '#bcd6ff', word: '温柔共鸣', desc: '流行旋律是你的年度底色，你总在熟悉的副歌里，找到那一刻的安全感。' },
+    '说唱':   { name: '焰橙', c1: '#ff9a5c', c2: '#ffd2a6', word: '锋芒节奏', desc: '节拍与押韵是你的能量来源，越真实的表达，越能点燃你的耳朵。' },
+    '摇滚':   { name: '炽红', c1: '#ff5c7a', c2: '#ffb1c0', word: '热血共振', desc: '吉他声墙里藏着你的热血，那些呐喊替你说出了不甘平凡的话。' },
+    '民谣':   { name: '森绿', c1: '#43ce92', c2: '#b4efd5', word: '故事远方', desc: '一把吉他、一段故事，你在民谣里收集别人的远方，也安顿自己的情绪。' },
+    '电子':   { name: '幻紫', c1: '#9b7bff', c2: '#d8cbff', word: '暗夜电流', desc: '合成器与鼓点构成你的夜色，戴上耳机，世界的节奏由你掌控。' },
+    '轻音乐': { name: '汀青', c1: '#41c7e6', c2: '#b6eef8', word: '平静疗愈', desc: '没有人声的旋律最懂沉默，专注、放空或入眠，都有它温柔托底。' },
+    'R&B':   { name: '霓粉', c1: '#ef7ec4', c2: '#ffd0ea', word: '微醺律动', desc: '慵懒转音与松弛律动是你的情调开关，平凡日常也能听出微醺感。' }
+  };
+  var AR_COLOR_DEFAULT = { name: '星云紫蓝', c1: '#7c8cff', c2: '#b9c4ff', word: '无限可能', desc: '你的曲风如同星云般多元，不被单一标签定义，每一次播放都是新的探索。' };
+
+  function arGenreOf(t) {
+    var hay = [t.genre || '', t.title || '', t.artist || ''].join(' ');
+    for (var i = 0; i < AR_GENRE_RULES.length; i++) {
+      if (AR_GENRE_RULES[i][1].test(hay)) return AR_GENRE_RULES[i][0];
+    }
+    return '流行';
+  }
+
+  function arCompute(log, daily, demo) {
+    var plays = log.length;
+    var seconds = 0, days = 0, dayKeys = Object.keys(daily || {});
+    if (dayKeys.length) {
+      days = dayKeys.length;
+      dayKeys.forEach(function (k) { seconds += daily[k] || 0; });
+    }
+    if (!seconds) log.forEach(function (t) { seconds += t.dur || 210; }); // 无心跳时用曲目时长估算
+    if (!days) {
+      var ds = {};
+      log.forEach(function (t) { ds[arDayKey(new Date(t.ts))] = 1; });
+      days = Object.keys(ds).length;
+    }
+    var totalMin = Math.round(seconds / 60);
+    var amap = {}, smap = {}, gmap = {}, bmap = { late: 0, morn: 0, day: 0, night: 0 }, dmap = {};
+    var minTs = 0, maxTs = 0;
+    log.forEach(function (t) {
+      var a = t.artist || '未知歌手';
+      amap[a] = (amap[a] || 0) + 1;
+      var sk = t.id + '||' + t.title + '||' + a;
+      if (!smap[sk]) smap[sk] = { title: t.title || '未知歌曲', artist: a, n: 0 };
+      smap[sk].n++;
+      var g = arGenreOf(t);
+      gmap[g] = (gmap[g] || 0) + 1;
+      var h = new Date(t.ts).getHours();
+      if (h >= 23 || h < 5) bmap.late++;
+      else if (h < 9) bmap.morn++;
+      else if (h < 18) bmap.day++;
+      else bmap.night++;
+      var dk = arDayKey(new Date(t.ts));
+      dmap[dk] = (dmap[dk] || 0) + 1;
+      if (!minTs || t.ts < minTs) minTs = t.ts;
+      if (t.ts > maxTs) maxTs = t.ts;
+    });
+    function toArr(map) { return Object.keys(map).map(function (k) { return { name: k, n: map[k] }; }); }
+    var artists = toArr(amap).sort(function (x, y) { return y.n - x.n || (x.name < y.name ? -1 : 1); });
+    var songs = Object.keys(smap).map(function (k) { return smap[k]; }).sort(function (x, y) { return y.n - x.n; });
+    var genres = toArr(gmap).sort(function (x, y) { return y.n - x.n; });
+    var topGenre = genres.length ? genres[0].name : '流行';
+    var buckets = [
+      { key: 'late', label: '深夜', span: '23:00 - 05:00', n: bmap.late },
+      { key: 'morn', label: '清晨', span: '05:00 - 09:00', n: bmap.morn },
+      { key: 'day', label: '白天', span: '09:00 - 18:00', n: bmap.day },
+      { key: 'night', label: '夜晚', span: '18:00 - 23:00', n: bmap.night }
+    ];
+    var topBucket = buckets.slice().sort(function (x, y) { return y.n - x.n; })[0] || buckets[0];
+    var busiest = null;
+    Object.keys(dmap).forEach(function (k) { if (!busiest || dmap[k] > busiest.n) busiest = { key: k, n: dmap[k] }; });
+    var range = plays ? (arFmtDate(minTs) + ' — ' + arFmtDate(maxTs)) : (new Date().getFullYear() + '.01.01 — ' + arFmtDate(Date.now()));
+    return {
+      demo: !!demo, plays: plays, totalMin: totalMin,
+      hours: Math.floor(totalMin / 60), mins: totalMin % 60,
+      days: days, avgMin: days ? Math.round(totalMin / days) : totalMin,
+      artists: artists, songs: songs, genres: genres,
+      buckets: buckets, topBucket: topBucket, busiest: busiest,
+      topGenre: topGenre, color: AR_COLORS[topGenre] || AR_COLOR_DEFAULT, range: range
+    };
+  }
+
+  function arBuildStats() {
+    var log = arReadJSON(AR_LOG_KEY, []);
+    if (!Array.isArray(log)) log = [];
+    var daily = arReadJSON(AR_DAY_KEY, {});
+    if (!daily || typeof daily !== 'object' || Array.isArray(daily)) daily = {};
+    return arCompute(log, daily, false);
+  }
+
+  // 明确标注的演示数据（用户数据不足时可预览完整样式）
+  function arDemoStats() {
+    var pool = [
+      ['晴天', '周杰伦', '流行', 269, 9], ['七里香', '周杰伦', '流行', 299, 8], ['夜曲', '周杰伦', '说唱', 233, 6], ['稻香', '周杰伦', '民谣', 223, 7], ['青花瓷', '周杰伦', '流行', 239, 6], ['简单爱', '周杰伦', '流行', 270, 5],
+      ['孤勇者', '陈奕迅', '流行', 256, 8], ['十年', '陈奕迅', '流行', 205, 6], ['富士山下', '陈奕迅', '流行', 259, 5],
+      ['光年之外', 'G.E.M.邓紫棋', '流行', 235, 7], ['泡沫', 'G.E.M.邓紫棋', '流行', 258, 5],
+      ['江南', '林俊杰', '流行', 268, 7], ['修炼爱情', '林俊杰', '流行', 287, 6],
+      ['成都', '赵雷', '民谣', 328, 8], ['理想', '赵雷', '民谣', 313, 5],
+      ['秦皇岛', '万能青年旅店', '摇滚', 423, 5], ['杀死那个石家庄人', '万能青年旅店', '摇滚', 347, 5], ['公路之歌', '痛仰乐队', '摇滚', 235, 4],
+      ['Faded', 'Alan Walker', '电子', 212, 6], ['Alone', 'Marshmello', '电子', 223, 4], ['Get Lucky', 'Daft Punk', '电子', 369, 3],
+      ['Summer', '久石让', '轻音乐', 154, 5], ['Merry Christmas Mr. Lawrence', '坂本龙一', '轻音乐', 308, 4], ['River Flows in You', 'Yiruma', '轻音乐', 189, 4],
+      ['普通朋友', '陶喆', 'R&B', 261, 5], ['爱爱爱', '方大同', 'R&B', 247, 4]
+    ];
+    var totalW = pool.reduce(function (s, p) { return s + p[4]; }, 0);
+    function pick() {
+      var r = Math.random() * totalW;
+      for (var i = 0; i < pool.length; i++) { r -= pool[i][4]; if (r <= 0) return pool[i]; }
+      return pool[0];
+    }
+    var start = new Date(2026, 0, 1).getTime(), end = new Date(2026, 11, 23, 23, 0).getTime();
+    var hourPool = [0, 1, 2, 23, 22, 23, 7, 8, 12, 13, 19, 20, 21, 21, 22, 23, 15, 16, 10];
+    var log = [], daily = {};
+    for (var i = 0; i < 186; i++) {
+      var s = pick();
+      var d = new Date(start + Math.random() * (end - start));
+      d.setHours(hourPool[i % hourPool.length], Math.floor(Math.random() * 60), 0, 0);
+      log.push({ id: 'demo-' + s[0], title: s[0], artist: s[1], genre: s[2], dur: s[3], ts: d.getTime() });
+      var dk = arDayKey(d);
+      daily[dk] = (daily[dk] || 0) + s[3];
+    }
+    return arCompute(log, daily, true);
+  }
+
+  /* ---------- H5 骨架与渲染 ---------- */
+  var AR_SHELL_HTML =
+    '<div class="ar-overlay" id="arOverlay" role="dialog" aria-modal="true" aria-labelledby="arTitle" hidden>' +
+      '<div class="ar-ambient" aria-hidden="true"></div>' +
+      '<section class="ar-shell">' +
+        '<header class="ar-topbar"><span class="ar-topbar__brand">GREENTUNE · 2026</span>' +
+          '<button class="ar-iconbtn" id="arClose" type="button" aria-label="关闭年度报告">' +
+            '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>' +
+          '</button></header>' +
+        '<div class="ar-ribbon" id="arRibbon" hidden>演示数据预览 · 非你的真实听歌记录</div>' +
+        '<div class="ar-deck" id="arDeck"></div>' +
+        '<footer class="ar-footer">' +
+          '<div class="ar-dots" id="arDots" role="tablist" aria-label="报告分页"></div>' +
+          '<div class="ar-nav">' +
+            '<button class="ar-navbtn" id="arPrev" type="button">上一页</button>' +
+            '<span class="ar-page" id="arPage">1 / 1</span>' +
+            '<button class="ar-navbtn ar-navbtn--primary" id="arNext" type="button">开启报告</button>' +
+          '</div>' +
+        '</footer>' +
+      '</section>' +
+    '</div>';
+
+  var arUI = null;
+
+  function arAvatar(name, cls) {
+    var ch = arEsc((name || '?').trim().charAt(0).toUpperCase());
+    return '<span class="ar-avatar ' + (cls || '') + '">' + ch + '</span>';
+  }
+
+  function arCoverHTML(st) {
+    return '<section class="ar-slide ar-slide--cover">' +
+      '<div class="ar-cover__glow" aria-hidden="true"></div>' +
+      '<div class="ar-cover__year">2026</div>' +
+      '<h1 class="ar-cover__title" id="arTitle">年度听歌报告</h1>' +
+      '<p class="ar-cover__sub">旋律走过四季<br>这一份只属于你的音乐记忆</p>' +
+      '<div class="ar-cover__chip"><i aria-hidden="true"></i>' + (st.demo ? '演示模式 · 数据为生成示例' : '基于本机真实播放记录生成') + '</div>' +
+      '<button class="ar-cover__cta" type="button" data-ar-action="start">开启我的报告</button>' +
+      '<button class="ar-cover__demo" type="button" data-ar-action="demo">还没有数据？先看演示样式</button>' +
+      '<div class="ar-cover__hint">上滑或点击按钮翻页</div>' +
+    '</section>';
+  }
+
+  function arEmptyHTML() {
+    return '<section class="ar-slide ar-slide--empty">' +
+      '<div class="ar-disc" aria-hidden="true"><span></span></div>' +
+      '<h2 class="ar-empty__title">报告正在蓄势中</h2>' +
+      '<p class="ar-empty__text">再听几首歌，绿音就能生成你的年度歌手、曲风图谱、听歌节律与专属音乐颜色。<br>报告只统计这台设备上的真实播放，不会编造你的年度数据。</p>' +
+      '<button class="ar-bigbtn" type="button" data-ar-action="discover">去听今日推荐</button>' +
+      '<button class="ar-textbtn" type="button" data-ar-action="demo">先预览演示数据样式</button>' +
+    '</section>';
+  }
+
+  function arOverviewHTML(st) {
+    var sent = st.busiest ? ('最活跃的一天是 <em>' + arEsc(st.busiest.key) + '</em>，那天你播放了 <em>' + st.busiest.n + '</em> 首歌。') : '多听几天，这里会出现你的听歌节奏。';
+    return '<section class="ar-slide">' +
+      '<header class="ar-head"><span class="ar-kicker">OVERVIEW · 年度总览</span><h2>这一年，音乐一直都在</h2></header>' +
+      '<div class="ar-stat-grid">' +
+        '<div class="ar-stat"><b>' + st.plays + '</b><span>次播放</span></div>' +
+        '<div class="ar-stat"><b>' + st.hours + '<i>h</i> ' + st.mins + '<i>m</i></b><span>累计聆听</span></div>' +
+        '<div class="ar-stat"><b>' + st.days + '</b><span>天有音乐相伴</span></div>' +
+      '</div>' +
+      '<p class="ar-lead">平均每天聆听约 <em>' + st.avgMin + '</em> 分钟。' + sent + '</p>' +
+      '<div class="ar-note">统计口径：本机播放日志 + 真实播放时长心跳；所有数据仅保存在当前设备。</div>' +
+    '</section>';
+  }
+
+  function arArtistsHTML(st) {
+    var top = st.artists.slice(0, 3);
+    while (top.length < 3) top.push({ name: '— —', n: 0, ph: true });
+    var order = [top[1], top[0], top[2]];
+    var podium = order.map(function (a, idx) {
+      var realIdx = (a === top[0]) ? 0 : (a === top[1] ? 1 : 2);
+      return '<div class="ar-podium__item ar-podium__item--' + (realIdx + 1) + (a.ph ? ' is-ph' : '') + '">' +
+        (realIdx === 0 ? '<span class="ar-crown"><svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true"><path d="M3.5 8.2l4.2 3.6L12 5.4l4.3 6.4 4.2-3.6-1.5 9.4H5L3.5 8.2z" fill="currentColor"/><rect x="5" y="18.4" width="14" height="2" rx="1" fill="currentColor"/></svg></span>' : '') +
+        arAvatar(a.name, realIdx === 0 ? ' ar-avatar--lg' : '') +
+        '<b>' + arEsc(a.name) + '</b><span>' + a.n + ' 次播放</span></div>';
+    }).join('');
+    var rest = st.artists.slice(3, 7).map(function (a, i) {
+      return '<div class="ar-rankrow"><span class="ar-ranknum">' + (i + 4) + '</span>' + arAvatar(a.name) +
+        '<b class="ar-ellipsis">' + arEsc(a.name) + '</b><em>' + a.n + ' 次</em></div>';
+    }).join('');
+    var lead = st.artists.length ? ('你把最多的播放，给了 <em>' + arEsc(st.artists[0].name) + '</em>') : '继续听歌，年度歌手就会出现';
+    return '<section class="ar-slide">' +
+      '<header class="ar-head"><span class="ar-kicker">ARTISTS · 年度歌手</span><h2>谁占据了你的耳机</h2></header>' +
+      '<div class="ar-podium">' + podium + '</div>' +
+      (rest ? '<div class="ar-ranklist">' + rest + '</div>' : '') +
+      '<p class="ar-lead ar-lead--center">' + lead + '</p>' +
+    '</section>';
+  }
+
+  // 条形宽度：极差归一 + 34% 基线，避免稀疏/并列数据（如每首均 1 次）时所有条都满宽
+  function arBarW(top, n) {
+    if (!top || !top.length) return 8;
+    var max = top[0].n, min = top[top.length - 1].n;
+    if (!(max > min)) return 34;
+    return Math.max(12, Math.round(34 + 66 * (n - min) / (max - min)));
+  }
+
+  function arSongsHTML(st) {
+    var topSongs = st.songs.slice(0, 5);
+    var rows = topSongs.map(function (s, i) {
+      var w = arBarW(topSongs, s.n);
+      return '<div class="ar-song">' +
+        '<div class="ar-song__line"><span class="ar-ranknum ar-ranknum--lg">' + (i + 1) + '</span>' +
+          '<div class="ar-song__meta"><b class="ar-ellipsis">' + arEsc(s.title) + '</b><span class="ar-ellipsis">' + arEsc(s.artist) + '</span></div>' +
+          '<em>' + s.n + ' 次</em></div>' +
+        '<div class="ar-bar"><i style="--w:' + w + '%"></i></div>' +
+      '</div>';
+    }).join('');
+    if (!rows) rows = '<div class="ar-empty-mini">还没有歌曲记录，去播放几首吧。</div>';
+    return '<section class="ar-slide">' +
+      '<header class="ar-head"><span class="ar-kicker">SONGS · 年度歌曲</span><h2>循环最多的旋律</h2></header>' +
+      '<div class="ar-songs">' + rows + '</div>' +
+      '<p class="ar-lead ar-lead--center">有些歌，年度报告替你记住了你重播的次数。</p>' +
+    '</section>';
+  }
+
+  function arGenresHTML(st) {
+    var topGenres = st.genres.slice(0, 7);
+    var rows = topGenres.map(function (g) {
+      var c = (AR_COLORS[g.name] || AR_COLOR_DEFAULT);
+      var w = arBarW(topGenres, g.n);
+      var pct = Math.round(g.n / st.plays * 100);
+      return '<div class="ar-genre"><div class="ar-genre__line"><b>' + arEsc(g.name) + '</b><span>' + g.n + ' 次 · ' + pct + '%</span></div>' +
+        '<div class="ar-bar"><i style="--w:' + w + '%;--c1:' + c.c1 + ';--c2:' + c.c2 + '"></i></div></div>';
+    }).join('');
+    if (!rows) rows = '<div class="ar-empty-mini">曲风图谱将在听歌后点亮。</div>';
+    return '<section class="ar-slide">' +
+      '<header class="ar-head"><span class="ar-kicker">GENRES · 曲风图谱</span><h2>你的耳朵偏爱什么</h2></header>' +
+      '<div class="ar-genres">' + rows + '</div>' +
+      '<p class="ar-lead ar-lead--center">年度主导曲风：<em>' + arEsc(st.topGenre) + '</em> · 关键词「' + arEsc(st.color.word) + '」</p>' +
+    '</section>';
+  }
+
+  function arRhythmHTML(st) {
+    var cards = st.buckets.map(function (b) {
+      var pct = st.plays ? Math.round(b.n / st.plays * 100) : 0;
+      return '<div class="ar-bucket ar-bucket--' + b.key + '"><b>' + pct + '<i>%</i></b><span class="ar-bucket__label">' + b.label + '</span><small>' + b.span + ' · ' + b.n + '次</small></div>';
+    }).join('');
+    return '<section class="ar-slide">' +
+      '<header class="ar-head"><span class="ar-kicker">RHYTHM · 听歌节律</span><h2>你通常什么时候听歌</h2></header>' +
+      '<div class="ar-buckets">' + cards + '</div>' +
+      '<div class="ar-callout">你的音乐高峰在 <b>' + arEsc(st.topBucket.label) + '</b> 时段（' + arEsc(st.topBucket.span) + '），' +
+        (st.topBucket.key === 'late' ? '深夜的旋律，是只属于你的情绪出口。' : '让合适的 BGM 陪你度过这段时光。') + '</div>' +
+    '</section>';
+  }
+
+  function arColorHTML(st) {
+    var c = st.color;
+    return '<section class="ar-slide ar-slide--color">' +
+      '<header class="ar-head ar-head--center"><span class="ar-kicker">COLOR · 年度音乐颜色</span><h2>如果音乐有颜色</h2></header>' +
+      '<div class="ar-orb" style="--c1:' + c.c1 + ';--c2:' + c.c2 + '"><span>' + arEsc(c.name) + '</span></div>' +
+      '<div class="ar-colorword">年度关键词 · <b>' + arEsc(c.word) + '</b></div>' +
+      '<p class="ar-lead ar-lead--center">' + arEsc(c.desc) + '</p>' +
+      '<div class="ar-colormeta">由你今年最常听的「' + arEsc(st.topGenre) + '」曲线调制</div>' +
+    '</section>';
+  }
+
+  function arShareHTML(st) {
+    var topA = st.artists[0] ? st.artists[0].name : '— —';
+    var topS = st.songs[0] ? st.songs[0].title : '— —';
+    var c = st.color;
+    return '<section class="ar-slide ar-slide--share">' +
+      '<header class="ar-head ar-head--center"><span class="ar-kicker">SHARE · 音乐名片</span><h2>收下你的年度名片</h2></header>' +
+      '<div class="ar-card" style="--c1:' + c.c1 + ';--c2:' + c.c2 + '">' +
+        '<div class="ar-card__top"><b>GreenTune 绿音音乐</b><span>2026 ANNUAL REPORT</span></div>' +
+        '<div class="ar-card__year">2026</div>' +
+        '<div class="ar-card__row"><span>年度歌手</span><b>' + arEsc(topA) + '</b></div>' +
+        '<div class="ar-card__row"><span>年度歌曲</span><b class="ar-ellipsis">' + arEsc(topS) + '</b></div>' +
+        '<div class="ar-card__row"><span>聆听时长</span><b>' + st.hours + ' 小时 ' + st.mins + ' 分</b></div>' +
+        '<div class="ar-card__row"><span>音乐颜色</span><b>' + arEsc(c.name) + ' · ' + arEsc(c.word) + '</b></div>' +
+        '<div class="ar-card__foot">' + arEsc(st.range) + ' · 数据仅存于本机</div>' +
+      '</div>' +
+      '<p class="ar-share-tip">可直接截屏，保存或分享你的音乐名片</p>' +
+      '<div class="ar-btnrow"><button class="ar-bigbtn" type="button" data-ar-action="restart">再看一遍</button>' +
+      '<button class="ar-bigbtn ar-bigbtn--ghost" type="button" data-ar-action="close">关闭报告</button></div>' +
+    '</section>';
+  }
+
+  function arSetIdx(i) {
+    if (!arUI || !arUI.slides.length) return;
+    var n = arUI.slides.length;
+    arUI.idx = Math.max(0, Math.min(n - 1, i));
+    var dots = arUI.dotsEl.querySelectorAll('.ar-dot');
+    dots.forEach(function (d, di) { d.classList.toggle('on', di === arUI.idx); });
+    $('#arPage').textContent = (arUI.idx + 1) + ' / ' + n;
+    var prev = $('#arPrev'), next = $('#arNext');
+    prev.disabled = arUI.idx === 0;
+    next.textContent = arUI.idx === 0 ? '开启报告' : (arUI.idx === n - 1 ? '再看一遍' : '下一页');
+  }
+
+  function arGo(i) {
+    if (!arUI || !arUI.slides.length) return;
+    var idx = Math.max(0, Math.min(arUI.slides.length - 1, i));
+    var slide = arUI.slides[idx];
+    try {
+      arUI.deck.scrollTo({ top: slide.offsetTop, behavior: 'smooth' });
+    } catch (e) {
+      arUI.deck.scrollTop = slide.offsetTop;
+    }
+    arSetIdx(idx);
+  }
+
+  function arRender(st) {
+    var deck = arUI.deck;
+    arUI.stats = st;
+    arUI.ov.style.setProperty('--ar-c1', st.color.c1);
+    arUI.ov.style.setProperty('--ar-c2', st.color.c2);
+    $('#arRibbon').hidden = !st.demo;
+    deck.classList.remove('ar-ready');
+    var empty = !st.demo && st.plays < 3;
+    arUI.ov.classList.toggle('is-single', empty);
+    var html;
+    if (empty) {
+      html = arEmptyHTML();
+    } else {
+      html = arCoverHTML(st) + arOverviewHTML(st) + arArtistsHTML(st) + arSongsHTML(st) +
+             arGenresHTML(st) + arRhythmHTML(st) + arColorHTML(st) + arShareHTML(st);
+    }
+    deck.innerHTML = html;
+    arUI.slides = Array.prototype.slice.call(deck.querySelectorAll('.ar-slide'));
+    arUI.dotsEl.innerHTML = arUI.slides.map(function (_, i) {
+      return '<button class="ar-dot" type="button" data-i="' + i + '" aria-label="第 ' + (i + 1) + ' 页"></button>';
+    }).join('');
+    arUI.idx = 0;
+    deck.scrollTop = 0;
+    if (arUI.io) arUI.slides.forEach(function (s) { arUI.io.observe(s); });
+    arSetIdx(0);
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        deck.classList.add('ar-ready');
+        if (arUI.slides[0]) arUI.slides[0].classList.add('in');
+      });
+    });
+  }
+
+  function openAnnual(demo) {
+    if (!arUI) return;
+    var st = demo ? arDemoStats() : arBuildStats();
+    arRender(st);
+    arUI.ov.hidden = false;
+    document.body.style.overflow = 'hidden';
+    setTimeout(function () { var c = $('#arClose'); if (c) try { c.focus({ preventScroll: true }); } catch (e) { c.focus(); } }, 80);
+  }
+
+  function closeAnnual() {
+    if (!arUI) return;
+    arUI.ov.hidden = true;
+    document.body.style.overflow = '';
+    var entry = $('#annualReportEntry');
+    if (entry && document.activeElement && document.activeElement.id === 'arClose') { try { entry.focus({ preventScroll: true }); } catch (e) {} }
+  }
+
+  function arBindShell() {
+    var ov = $('#arOverlay'), deck = $('#arDeck');
+    arUI = { ov: ov, deck: deck, dotsEl: $('#arDots'), slides: [], idx: 0, io: null, stats: null };
+    $('#arClose').addEventListener('click', closeAnnual);
+    $('#arPrev').addEventListener('click', function () { arGo(arUI.idx - 1); });
+    $('#arNext').addEventListener('click', function () {
+      if (arUI.idx === 0) arGo(1);
+      else if (arUI.idx >= arUI.slides.length - 1) arGo(0);
+      else arGo(arUI.idx + 1);
+    });
+    arUI.dotsEl.addEventListener('click', function (e) {
+      var d = e.target.closest ? e.target.closest('[data-i]') : null;
+      if (d) arGo(parseInt(d.getAttribute('data-i'), 10) || 0);
+    });
+    deck.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-ar-action]') : null;
+      if (!b) return;
+      var act = b.getAttribute('data-ar-action');
+      if (act === 'start') arGo(1);
+      else if (act === 'demo') openAnnual(true);
+      else if (act === 'restart') arGo(0);
+      else if (act === 'close') closeAnnual();
+      else if (act === 'discover') {
+        closeAnnual();
+        setTimeout(function () { var m = $('#dailyMixBtn'); if (m) m.click(); else showView('home'); }, 160);
+      }
+    });
+    if ('IntersectionObserver' in window) {
+      arUI.io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) {
+            en.target.classList.add('in');
+            var i = arUI.slides.indexOf(en.target);
+            if (i >= 0) arSetIdx(i);
+          }
+        });
+      }, { root: deck, threshold: 0.55 });
+    } else {
+      arUI.slides.forEach(function (s) { s.classList.add('in'); });
+    }
+    document.addEventListener('keydown', function (e) {
+      if (!ov || ov.hidden) return;
+      if (e.key === 'Escape') { e.preventDefault(); closeAnnual(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); arGo(arUI.idx + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); arGo(arUI.idx - 1); }
+    });
+  }
+
+  function initAnnualReport() {
+    try { arMigrateHistory(); } catch (e) {}
+    try { arStartHeartbeat(); } catch (e) {}
+    var entry = $('#annualReportEntry');
+    if (entry) entry.addEventListener('click', function () { try { openAnnual(false); } catch (e) {} });
+    if (!$('#arOverlay')) {
+      document.body.insertAdjacentHTML('beforeend', AR_SHELL_HTML);
+      arBindShell();
+    }
+    window.GT = window.GT || {};
+    window.GT.AnnualReport = { open: function () { openAnnual(false); }, openDemo: function () { openAnnual(true); }, close: closeAnnual };
+  }
+
+  /* ================= v20261224i 听歌足迹：每日签到 + 成就徽章 ================= */
+  var ACHV_KEY = 'gt_achv_v1';
+
+  function achvRead() {
+    var d = arReadJSON(ACHV_KEY, null);
+    if (!d || typeof d !== 'object') d = {};
+    if (!Array.isArray(d.days)) d.days = [];
+    if (typeof d.best !== 'number') d.best = 0;
+    return d;
+  }
+
+  function achvStreak(days, todayKey) {
+    var set = {};
+    (days || []).forEach(function (k) { set[k] = 1; });
+    var cur = new Date();
+    if (!set[todayKey]) cur.setDate(cur.getDate() - 1);   // 今天未签：从昨天起算连续
+    var n = 0;
+    while (set[arDayKey(cur)]) { n++; cur.setDate(cur.getDate() - 1); }
+    return n;
+  }
+
+  function achvStats() {
+    var log = arReadJSON(AR_LOG_KEY, []);
+    if (!Array.isArray(log)) log = [];
+    var daily = arReadJSON(AR_DAY_KEY, {});
+    var sec = 0;
+    if (daily && typeof daily === 'object') Object.keys(daily).forEach(function (k) { sec += (+daily[k] || 0); });
+    var artists = {};
+    log.forEach(function (x) { if (x && x.artist) artists[x.artist] = 1; });
+    return { plays: log.length, sec: sec, artists: Object.keys(artists).length, liked: Object.keys(P.liked || {}).length };
+  }
+
+  function achvBadges(st, best) {
+    return [
+      { ic: 'music', name: '第一首歌', tip: '完成第一次播放', on: st.plays >= 1, prog: Math.min(st.plays, 1) + '/1' },
+      { ic: 'heart', name: '收藏家', tip: '收藏 10 首歌曲', on: st.liked >= 10, prog: Math.min(st.liked, 10) + '/10' },
+      { ic: 'star', name: '三日不辍', tip: '连续签到 3 天', on: best >= 3, prog: Math.min(best, 3) + '/3' },
+      { ic: 'star', name: '七日之约', tip: '连续签到 7 天', on: best >= 7, prog: Math.min(best, 7) + '/7' },
+      { ic: 'clock', name: '一小时听众', tip: '累计聆听 1 小时', on: st.sec >= 3600, prog: Math.min(Math.floor(st.sec / 60), 60) + '/60 分' },
+      { ic: 'headphones', name: '风格探索者', tip: '听过 8 位不同歌手', on: st.artists >= 8, prog: Math.min(st.artists, 8) + '/8' }
+    ];
+  }
+
+  function renderAchievements() {
+    var week = $('#achvWeek');
+    if (!week) return;
+    var d = achvRead();
+    var today = new Date();
+    var todayKey = arDayKey(today);
+    var signed = d.days.indexOf(todayKey) !== -1;
+    var streak = achvStreak(d.days, todayKey);
+    var best = Math.max(d.best || 0, streak);
+    var btn = $('#achvCheckinBtn');
+    if (btn) {
+      btn.textContent = signed ? '已签到 ✓' : '今日签到';
+      btn.classList.toggle('is-done', signed);
+      btn.disabled = signed;
+    }
+    var sub = $('#achvSub');
+    if (sub) {
+      sub.textContent = signed ? ('已连续签到 ' + streak + ' 天 · 最长连续 ' + best + ' 天') :
+        (streak > 0 ? ('已连续签到 ' + streak + ' 天，今天记得别断签') : '每天来签个到，连续打卡点亮徽章');
+    }
+    var wd = ['日', '一', '二', '三', '四', '五', '六'];
+    var html = '';
+    for (var i = 6; i >= 0; i--) {
+      var dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+      var k = arDayKey(dt);
+      var on = d.days.indexOf(k) !== -1;
+      var isToday = i === 0;
+      html += '<div class="achv-day' + (on ? ' is-done' : '') + (isToday ? ' is-today' : '') + '" title="' + k + '">' +
+        '<i>' + (on ? '✓' : wd[dt.getDay()]) + '</i><span>' + (isToday ? '今天' : wd[dt.getDay()]) + '</span></div>';
+    }
+    week.innerHTML = html;
+
+    var st = achvStats();
+    var list = achvBadges(st, best);
+    var bhtml = '';
+    list.forEach(function (b) {
+      bhtml += '<div class="achv-badge' + (b.on ? ' is-on' : '') + '" title="' + b.tip + (b.on ? ' · 已解锁' : ' · 进度 ' + b.prog) + '">' +
+        '<span class="achv-badge__ic">' + icon(b.ic) + '</span>' +
+        '<span class="achv-badge__meta"><b>' + b.name + '</b><em>' + (b.on ? '已解锁' : b.prog) + '</em></span></div>';
+    });
+    var box = $('#achvBadges');
+    if (box) box.innerHTML = bhtml;
+  }
+
+  function initAchievements() {
+    var btn = $('#achvCheckinBtn');
+    if (btn) btn.addEventListener('click', function () {
+      var d = achvRead();
+      var todayKey = arDayKey(new Date());
+      if (d.days.indexOf(todayKey) !== -1) { toast('今天已经签到过啦'); renderAchievements(); return; }
+      var beforeBest = d.best || 0;
+      d.days.push(todayKey);
+      if (d.days.length > 180) d.days = d.days.slice(-180);
+      var streak = achvStreak(d.days, todayKey);
+      d.best = Math.max(beforeBest, streak);
+      arWriteJSON(ACHV_KEY, d);
+      renderAchievements();
+      toast('签到成功 · 已连续签到 ' + streak + ' 天');
+      if (beforeBest < 7 && d.best >= 7) toast('🏅 解锁成就「七日之约」');
+      else if (beforeBest < 3 && d.best >= 3) toast('🏅 解锁成就「三日不辍」');
+    });
+    renderAchievements();
   }
 
   /* ============ 轮播（QQ音乐风格 —— 进度条 + 方向感知 + Ken Burns） ============ */

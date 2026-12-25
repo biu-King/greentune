@@ -67,15 +67,9 @@
         if (me) me.crossOrigin = 'anonymous';
       } catch (e) { /* 忽略 */ }
 
-      // Howler: 用于"试听"(短片段)与收藏/播放等音效
-      this.howl = new Howl({
-        src: [''],
-        format: ['mp3'],
-        preload: false,
-        html5: true,
-        volume: 0.8,
-        onend: function () { self.emit('preview-end'); }
-      });
+      // v20261224h：Howler 改为首次试听时按需加载（见 preview），首屏不再创建 Howl/AudioContext
+      this.howl = null;
+      this._pv = 0;
     },
 
     autoNext: true,     // 播完自动切下一首（可在个人中心关闭）
@@ -98,8 +92,24 @@
     /* ---------- 队列 ---------- */
 
     setQueue: function (ids, startIndex) {
-      this.queue = (ids || []).slice();
-      this.index = typeof startIndex === 'number' ? startIndex : 0;
+      var list = (ids || []).slice();
+      var idx = typeof startIndex === 'number' ? startIndex : 0;
+      // v20261224f 人性化：点击当前正在播放/已暂停的同一首歌时不重新 load（旧逻辑会重载音源、
+      // 打断播放），改为与主流平台一致的 播放/暂停 切换；队列上下文仍同步为当前列表
+      var targetId = list.length && idx >= 0 && idx < list.length ? list[idx] : null;
+      var cur = this.currentTrack();
+      if (cur && targetId != null && String(targetId) === String(cur.id)) {
+        this.queue = list;
+        this.index = idx;
+        this.emit('queue', this.queue);
+        var media = null;
+        try { media = this.ws && this.ws.getMediaElement ? this.ws.getMediaElement() : null; } catch (e) {}
+        if (media && media.ended) { this.load(this.index, true); return; }
+        this.toggle();
+        return;
+      }
+      this.queue = list;
+      this.index = idx;
       this.emit('queue', this.queue);
       if (this.queue.length) this.load(this.index, true);
     },
@@ -731,24 +741,50 @@
 
     /* ---------- 试听（列表悬停短片段） ---------- */
 
+    /** v20261224h：Howler 按需加载——只在首次试听时注入脚本（版本戳沿用 player.js 当前 ?v=） */
+    ensureHowler: function (cb) {
+      if (window.Howl) { cb(); return; }
+      if (Player._howlerCbs) { Player._howlerCbs.push(cb); return; }
+      Player._howlerCbs = [cb];
+      var tag = document.querySelector('script[src*="assets/js/player.js"]');
+      var m = tag && /[?&]v=([^&]+)/.exec(tag.src || '');
+      var s = document.createElement('script');
+      s.src = 'assets/vendor/howler.min.js' + (m ? '?v=' + m[1] : '');
+      s.onload = function () {
+        var list = Player._howlerCbs || [];
+        Player._howlerCbs = null;
+        list.forEach(function (f) { try { f(); } catch (e) {} });
+      };
+      s.onerror = function () { Player._howlerCbs = null; };
+      document.head.appendChild(s);
+    },
+
     preview: function (src, from) {
       if (!src) return;
       var self = this;
-      try {
-        this.howl.stop();
-        this.howl = new Howl({
-          src: [src],
-          format: ['mp3', 'm4a', 'aac'],
-          preload: true,
-          html5: true,
-          volume: 0.35,
-          onend: function () { self.emit('preview-end'); }
-        });
-        this.howl.play();
-        if (from) this.howl.seek(from);
-      } catch (e) { /* 忽略试听失败 */ }
+      var tok = ++this._pv;
+      this.ensureHowler(function () {
+        if (tok !== self._pv) return;             // 已失焦/切走：放弃迟到的试听
+        if (typeof window.Howl !== 'function') return;
+        try {
+          if (self.howl) { try { self.howl.stop(); } catch (e) {} }
+          self.howl = new Howl({
+            src: [src],
+            format: ['mp3', 'm4a', 'aac'],
+            preload: true,
+            html5: true,
+            volume: 0.35,
+            onend: function () { self.emit('preview-end'); }
+          });
+          self.howl.play();
+          if (from) self.howl.seek(from);
+        } catch (e) { /* 忽略试听失败 */ }
+      });
     },
-    stopPreview: function () { try { this.howl.stop(); } catch (e) {} }
+    stopPreview: function () {
+      this._pv = (this._pv || 0) + 1;             // 作废尚未完成的按需加载回调
+      if (this.howl) { try { this.howl.stop(); } catch (e) {} }
+    }
   };
 
   window.GT = window.GT || {};
