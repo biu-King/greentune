@@ -115,11 +115,54 @@
     update();
   }
 
+  /* 5. 手机端粒子 FAB 滚动智能隐藏：下滑让出内容，上滑/到顶/停稳后恢复；
+        遮罩（沉浸/抽屉/弹窗/年度报告）打开时不干预，交给 CSS :has 规则 */
+  function initFabAutoHide() {
+    if (!isMobile()) return;
+    // 不同视图的滚动主体可能是 window 或内层容器；用 WeakMap 按滚动元素记录上次位置
+    var lastTop = new WeakMap();
+    var ticking = false;
+    var pendingTarget = document;
+    var restoreTimer = 0;
+    function overlayOpen() {
+      return !!(document.querySelector('#drawer.is-open') ||
+        (function () { var i = document.getElementById('immersive'); return i && !i.hidden; })() ||
+        (function () { var a = document.getElementById('arOverlay'); return a && !a.hidden; })() ||
+        document.querySelector('.modal:not([hidden])'));
+    }
+    function apply(target) {
+      ticking = false;
+      var isWin = target === document || target === window || target === document.documentElement || target === document.body;
+      var top = isWin ? (window.scrollY || window.pageYOffset || 0) : (target.scrollTop || 0);
+      var prev = lastTop.has(target) ? lastTop.get(target) : 0;
+      var dy = top - prev;
+      lastTop.set(target, top);
+      if (overlayOpen()) {
+        docEl.classList.remove('fab-scroll-hidden');
+      } else if (top > 140 && dy > 6) {
+        docEl.classList.add('fab-scroll-hidden');
+        clearTimeout(restoreTimer);
+        restoreTimer = setTimeout(function () { docEl.classList.remove('fab-scroll-hidden'); }, 1500);
+      } else if (dy < -3 || top < 80) {
+        docEl.classList.remove('fab-scroll-hidden');
+        clearTimeout(restoreTimer);
+      }
+    }
+    // capture:true —— scroll 不冒泡，document 捕获阶段可收到任意内层滚动容器的事件
+    document.addEventListener('scroll', function (e) {
+      pendingTarget = e.target || document;
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () { apply(pendingTarget); });
+    }, { passive: true, capture: true });
+  }
+
   function boot() {
     try { initReveal(); } catch (e) {}
     try { initTilt(); } catch (e) {}
     try { initRipple(); } catch (e) {}
     try { initBackTop(); } catch (e) {}
+    try { initFabAutoHide(); } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

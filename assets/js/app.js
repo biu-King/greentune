@@ -739,13 +739,22 @@
       var count = c.count != null ? c.count : (c.trackCount || 0);
       // 兜底歌单没有真实曲目数时显示氛围标签, 避免卡片上出现“0 首”的未完成感
       var countLabel = count > 0 ? (count + ' 首') : (c.artist || c.creator || '精选歌单');
+      // m 批：无封面/封面失败时显示稳定色相的音符渐变占位
+      var pcHue = Math.abs(hash('playlist:' + (c.name || c.id || ''))) % 360;
       el.innerHTML =
-        '<div class="pcard__art">' +
+        '<div class="pcard__art pcard__art--ph" style="--pc-hue:' + pcHue + '">' +
+          '<span class="pcard__ph" aria-hidden="true">' + icon('music') + '</span>' +
           (c.art ? '<img class="pcard__img" loading="lazy" src="' + c.art + '" alt="">' : '') +
           '<span class="pcard__count"></span>' +
           '<button class="pcard__play" aria-label="播放歌单 ' + c.name + '">' + icon('play') + '</button>' +
         '</div>' +
         '<div class="pcard__body"><h3 class="pcard__name"></h3><p class="pcard__desc"></p></div>';
+      var pcImg = el.querySelector('.pcard__img');
+      if (pcImg) {
+        pcImg.addEventListener('load', function () { this.classList.add('is-loaded'); });
+        pcImg.addEventListener('error', function () { this.remove(); });
+        if (pcImg.complete && pcImg.naturalWidth > 0) pcImg.classList.add('is-loaded');
+      }
       el.querySelector('.pcard__count').textContent = countLabel;
       el.querySelector('.pcard__name').textContent = c.name;
       el.querySelector('.pcard__desc').textContent = c.creator || c.artist || '';
@@ -3966,8 +3975,19 @@
       card.setAttribute('data-id', a.id);
 
       var art = document.createElement('div');
-      art.className = 'sng-card__art';
-      art.appendChild(coverImg(a.cover, 'singer:' + a.name, (a.name || '?').charAt(0), 'sng-card__img'));
+      // m 批：头像加载期/失败时显示稳定色相的首字渐变占位，消灭死灰块；真图加载后淡入覆盖
+      var initial = String(a.name || '?').trim().charAt(0) || '?';
+      art.className = 'sng-card__art sng-card__art--ph';
+      art.style.setProperty('--sng-hue', String(Math.abs(hash('singer:' + (a.name || a.id))) % 360));
+      var ph = document.createElement('span');
+      ph.className = 'sng-card__ph';
+      ph.setAttribute('aria-hidden', 'true');
+      ph.textContent = initial;
+      art.appendChild(ph);
+      var sImg = coverImg(a.cover, 'singer:' + a.name, initial, 'sng-card__img');
+      sImg.addEventListener('load', function () { this.classList.add('is-loaded'); });
+      if (sImg.complete && sImg.naturalWidth > 0) sImg.classList.add('is-loaded');
+      art.appendChild(sImg);
       var play = document.createElement('button');
       play.type = 'button';
       play.className = 'sng-card__play';
@@ -6694,6 +6714,7 @@
     initBanner();
     initDailyRefresh();
     initAnnualReport();
+    initFestive();
     initAchievements();
     renderQueue();
     renderHistory();
@@ -6924,10 +6945,265 @@
     });
   }
 
+  /* ================= v20261225h p 批：音乐日历（日期表） + 今日节目时间表 ================= */
+  // 日历事件只收录高置信度的音乐人生日（公历月-日，年度重复），不虚构专辑具体发行日期
+  var GT_BIRTHDAYS = {
+    '1-18': [{ n: '周杰伦', q: '周杰伦' }],
+    '3-27': [{ n: '林俊杰', q: '林俊杰' }],
+    '6-10': [{ n: '黄家驹', q: 'Beyond' }],
+    '7-10': [{ n: '张学友', q: '张学友' }],
+    '7-11': [{ n: '李荣浩', q: '李荣浩' }],
+    '7-17': [{ n: '薛之谦', q: '薛之谦' }],
+    '7-27': [{ n: '陈奕迅', q: '陈奕迅' }],
+    '8-8': [{ n: '王菲', q: '王菲' }],
+    '8-16': [{ n: '邓紫棋', q: '邓紫棋' }],
+    '9-12': [{ n: '张国荣', q: '张国荣' }],
+    '9-27': [{ n: '刘德华', q: '刘德华' }],
+    '10-1': [{ n: '毛不易', q: '毛不易' }],
+    '12-6': [{ n: '五月天 · 阿信', q: '阿信' }],
+    '12-13': [{ n: 'Taylor Swift', q: 'Taylor Swift' }]
+  };
+  // 今日节目时间表：每档映射到已有场景电台 key，复用 gtMatchScene/播放队列，不新增音源逻辑
+  var GT_SCHEDULE = [
+    { s: 0,    e: 420,  label: '午夜助眠', desc: '安静钢琴与轻音乐，陪你缓缓入眠', scene: 'sleep',  tag: '助眠' },
+    { s: 420,  e: 540,  label: '晨间节拍', desc: '通勤路上 · 轻快唤醒好心情',       scene: 'commute', tag: '通勤' },
+    { s: 540,  e: 720,  label: '专注时光', desc: '学习工作 · 轻音乐高效陪伴',       scene: 'study',  tag: '专注' },
+    { s: 720,  e: 840,  label: '午间流行', desc: '华语流行与新歌，午休充充电',       scene: 'love',   tag: '流行' },
+    { s: 840,  e: 1020, label: '咖啡午后', desc: '慵懒爵士与原声，让节奏慢下来',     scene: 'coffee', tag: '午后' },
+    { s: 1020, e: 1140, label: '运动燃脂', desc: '电子摇滚强节拍，尽情挥洒汗水',     scene: 'sport',  tag: '运动' },
+    { s: 1140, e: 1320, label: '黄金情歌', desc: '华语浪漫情歌，温柔夜晚时刻',       scene: 'love',   tag: '情歌' },
+    { s: 1320, e: 1440, label: '深夜电台', desc: '雨夜独处 · 治愈民谣与抒情旋律',    scene: 'rain',   tag: '治愈' }
+  ];
+  var gtCalCursor = null;    // 日历当前展示月份（每月 1 号）
+  var gtCalSelected = null;  // 日历选中日期
+  var gtSchedTimer = null;
+  var gtSchedCurIdx = -2;
+
+  function gtPad2(n) { return (n < 10 ? '0' : '') + n; }
+  function gtDayMinutes(d) { return d.getHours() * 60 + d.getMinutes(); }
+  function gtBirthKey(d) { return (d.getMonth() + 1) + '-' + d.getDate(); }
+  function gtSchedIndexAt(mins) {
+    for (var i = 0; i < GT_SCHEDULE.length; i++) {
+      if (mins >= GT_SCHEDULE[i].s && mins < GT_SCHEDULE[i].e) return i;
+    }
+    return -1;
+  }
+
+  // 节目开播：复用场景电台引擎，并同步首页场景胶囊的激活态
+  function gtPlaySceneByKey(key) {
+    var sc = null;
+    for (var i = 0; i < SCENES.length; i++) { if (SCENES[i].key === key) { sc = SCENES[i]; break; } }
+    if (!sc) return;
+    try {
+      var row = $('#sceneRow');
+      var chip = row ? row.querySelector('.scene-chip[data-scene="' + key + '"]') : null;
+      if (row) row.querySelectorAll('.scene-chip').forEach(function (c) {
+        c.classList.remove('is-active'); c.setAttribute('aria-selected', 'false');
+      });
+      if (chip) { chip.classList.add('is-active'); chip.setAttribute('aria-selected', 'true'); }
+    } catch (e) {}
+    gtWithTracks(function (pool) {
+      var ids = gtMatchScene(sc, pool);
+      gtPlayIds(ids, '节目开播 · ' + sc.label + ' · ' + ids.length + ' 首');
+    });
+  }
+
+  // 日历生日：优先在当前在线曲库按歌手名匹配播放；曲库未收录则诚实提示并回退今日精选
+  function gtPlayBirthday(name, q) {
+    gtWithTracks(function (pool) {
+      var hits = pool.filter(function (t) {
+        return String((t.artist || '') + ' ' + (t.title || '') + ' ' + (t.album || '')).indexOf(q) >= 0;
+      });
+      if (hits.length) {
+        gtPlayIds(hits.slice(0, 24).map(function (t) { return t.id; }), '音乐日历 · ' + name + ' 作品精选');
+      } else {
+        toast('在线曲库暂未收录「' + name + '」，先为你播放今日精选');
+        var btn = $('#dailyMixBtn');
+        if (btn) btn.click();
+      }
+    });
+  }
+
+  function renderGtCalGrid() {
+    var grid = $('#gtCalGrid'), title = $('#gtCalTitle');
+    if (!grid || !gtCalCursor) return;
+    var y = gtCalCursor.getFullYear(), m = gtCalCursor.getMonth();
+    if (title) title.textContent = y + '年' + (m + 1) + '月';
+    var today = new Date();
+    var firstOffset = (new Date(y, m, 1).getDay() + 6) % 7; // 周一为一周起点
+    var start = new Date(y, m, 1 - firstOffset);
+    var html = '';
+    for (var i = 0; i < 42; i++) {
+      var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      var inMonth = d.getMonth() === m;
+      var isToday = d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth() && d.getDate() === today.getDate();
+      var isSel = gtCalSelected && d.getFullYear() === gtCalSelected.getFullYear() &&
+        d.getMonth() === gtCalSelected.getMonth() && d.getDate() === gtCalSelected.getDate();
+      var evs = GT_BIRTHDAYS[gtBirthKey(d)];
+      var cls = 'gt-cal__cell';
+      if (!inMonth) cls += ' is-out';
+      if (isToday) cls += ' is-today';
+      if (isSel) cls += ' is-selected';
+      if (evs && evs.length) cls += ' has-ev';
+      html += '<button type="button" class="' + cls + '" data-y="' + d.getFullYear() + '" data-m="' + d.getMonth() + '" data-d="' + d.getDate() + '"'
+        + ' aria-label="' + (m + 1) + '月' + d.getDate() + '日' + ((evs && evs.length) ? '，有音乐人生日事件' : '') + '">'
+        + '<span class="gt-cal__num">' + d.getDate() + '</span>'
+        + ((evs && evs.length) ? '<span class="gt-cal__dot"></span>' : '')
+        + '</button>';
+    }
+    grid.innerHTML = html;
+  }
+
+  function renderGtCalDay() {
+    var box = $('#gtCalDay');
+    if (!box || !gtCalSelected) return;
+    var d = gtCalSelected;
+    var evs = GT_BIRTHDAYS[gtBirthKey(d)] || [];
+    var week = ['日', '一', '二', '三', '四', '五', '六'][d.getDay()];
+    var head = '<span class="gt-cal__day-date">' + (d.getMonth() + 1) + '月' + d.getDate() + '日 · 星期' + week + '</span>';
+    if (!evs.length) {
+      box.innerHTML = head
+        + '<p class="gt-cal__day-empty">这一天没有特别的音乐年鉴记录，来听听今日精选吧。</p>'
+        + '<button class="gt-cal__day-btn" type="button" data-cal-daily="1">'
+        + '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>'
+        + '<span>播放今日精选</span></button>';
+      return;
+    }
+    var chips = evs.map(function (ev) {
+      return '<button class="gt-cal__chip" type="button" data-bd-name="' + ev.n + '" data-bd-q="' + ev.q + '">'
+        + '<svg class="gt-cal__chip-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>'
+        + '<span class="gt-cal__chip-name">' + ev.n + '</span><em class="gt-cal__chip-tag">生日</em></button>';
+    }).join('');
+    box.innerHTML = head
+      + '<p class="gt-cal__day-label">音乐年鉴 · 今日生日</p>'
+      + '<div class="gt-cal__chips">' + chips + '</div>';
+  }
+
+  function renderGtSched() {
+    var ol = $('#gtSched'), dateEl = $('#gtSchedDate'), tabDot = $('#gtSchedTabDot');
+    if (!ol) return;
+    var now = new Date();
+    if (dateEl) {
+      var week = ['日', '一', '二', '三', '四', '五', '六'][now.getDay()];
+      dateEl.textContent = (now.getMonth() + 1) + '月' + now.getDate() + '日 周' + week;
+    }
+    var mins = gtDayMinutes(now);
+    var cur = gtSchedIndexAt(mins);
+    gtSchedCurIdx = cur;
+    if (tabDot) tabDot.hidden = cur < 0;
+    var html = '';
+    GT_SCHEDULE.forEach(function (it, i) {
+      var isNow = i === cur;
+      var pct = 0;
+      if (isNow) pct = Math.max(2, Math.min(99, Math.round((mins - it.s) / (it.e - it.s) * 100)));
+      var timeHtml = '<div class="gt-sched__time"><b>' + gtPad2(Math.floor(it.s / 60)) + ':' + gtPad2(it.s % 60) + '</b><i>'
+        + gtPad2(Math.floor(it.e / 60)) + ':' + gtPad2(it.e % 60) + '</i></div>';
+      var midHtml = '<div class="gt-sched__body"><div class="gt-sched__t"><span>' + it.label + '</span>'
+        + (isNow
+          ? '<em class="gt-sched__onair"><i class="gt-sched__ping" aria-hidden="true"></i>正在播出</em>'
+          : '<em class="gt-sched__next">' + it.tag + '</em>')
+        + '</div><p>' + it.desc + '</p>'
+        + (isNow ? '<div class="gt-sched__bar"><i style="width:' + pct + '%"></i></div>' : '')
+        + '</div>';
+      var playHtml = '<button class="gt-sched__play" type="button" data-sched-play="' + i + '" aria-label="播放' + it.label + '">'
+        + (isNow
+          ? '<span class="gt-sched__eq" aria-hidden="true"><i></i><i></i><i></i></span>'
+          : '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7 4 20 12 7 20 7 4"/></svg>')
+        + '</button>';
+      html += '<li class="gt-sched__item' + (isNow ? ' is-now' : '') + '">' + timeHtml + midHtml + playHtml + '</li>';
+    });
+    ol.innerHTML = html;
+  }
+
+  // 每分钟轻量推进当前档进度条；跨档时整体重渲染
+  function gtSchedTick() {
+    if (document.hidden) return;
+    var cur = gtSchedIndexAt(gtDayMinutes(new Date()));
+    if (cur !== gtSchedCurIdx) { renderGtSched(); return; }
+    if (cur >= 0) {
+      var it = GT_SCHEDULE[cur];
+      var bar = document.querySelector('#gtSched .gt-sched__item.is-now .gt-sched__bar > i');
+      if (bar && it) bar.style.width = Math.max(2, Math.min(99, Math.round((gtDayMinutes(new Date()) - it.s) / (it.e - it.s) * 100))) + '%';
+    }
+  }
+
+  function initCalendarSchedule() {
+    var root = $('#gtCalendar');
+    if (!root) return;
+    var now = new Date();
+    gtCalCursor = new Date(now.getFullYear(), now.getMonth(), 1);
+    gtCalSelected = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    renderGtCalGrid();
+    renderGtCalDay();
+    renderGtSched();
+
+    var prev = $('#gtCalPrev'), next = $('#gtCalNext');
+    if (prev) prev.addEventListener('click', function () {
+      gtCalCursor = new Date(gtCalCursor.getFullYear(), gtCalCursor.getMonth() - 1, 1);
+      renderGtCalGrid();
+    });
+    if (next) next.addEventListener('click', function () {
+      gtCalCursor = new Date(gtCalCursor.getFullYear(), gtCalCursor.getMonth() + 1, 1);
+      renderGtCalGrid();
+    });
+
+    var grid = $('#gtCalGrid');
+    if (grid) grid.addEventListener('click', function (e) {
+      var cell = e.target && e.target.closest ? e.target.closest('.gt-cal__cell') : null;
+      if (!cell || !grid.contains(cell)) return;
+      gtCalSelected = new Date(+cell.dataset.y, +cell.dataset.m, +cell.dataset.d);
+      renderGtCalGrid();
+      renderGtCalDay();
+    });
+
+    var day = $('#gtCalDay');
+    if (day) day.addEventListener('click', function (e) {
+      var chip = e.target && e.target.closest ? e.target.closest('[data-bd-q]') : null;
+      if (chip) { gtPlayBirthday(chip.dataset.bdName || '', chip.dataset.bdQ || ''); return; }
+      var daily = e.target && e.target.closest ? e.target.closest('[data-cal-daily]') : null;
+      if (daily) { var b = $('#dailyMixBtn'); if (b) b.click(); }
+    });
+
+    var sched = $('#gtSched');
+    if (sched) sched.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('[data-sched-play]') : null;
+      if (!btn) return;
+      var it = GT_SCHEDULE[+btn.dataset.schedPlay];
+      if (it) gtPlaySceneByKey(it.scene);
+    });
+
+    // 移动端 Tab 切换；桌面端由 CSS 媒体查询双列同屏并隐藏 Tab
+    var tabs = root.querySelector('.gt-cal__tabs');
+    if (tabs) tabs.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('.gt-cal__tab') : null;
+      if (!t) return;
+      var name = t.dataset.pane;
+      tabs.querySelectorAll('.gt-cal__tab').forEach(function (x) {
+        var on = x === t;
+        x.classList.toggle('is-active', on);
+        x.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      var dp = $('#gtCalDatePane'), lp = $('#gtCalLinePane');
+      if (dp) {
+        dp.classList.toggle('is-show', name === 'date');
+        if (name === 'date') dp.removeAttribute('hidden'); else dp.setAttribute('hidden', '');
+      }
+      if (lp) {
+        lp.classList.toggle('is-show', name === 'line');
+        if (name === 'line') lp.removeAttribute('hidden'); else lp.setAttribute('hidden', '');
+      }
+    });
+
+    if (gtSchedTimer) clearInterval(gtSchedTimer);
+    gtSchedTimer = setInterval(gtSchedTick, 60000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) gtSchedTick(); });
+  }
+
   function initDailyRefresh() {
     try { initDailyRail(); } catch (e) {}
     try { initSceneRail(); } catch (e) {}
     try { initGenImageFallback(); } catch (e) {}
+    try { initCalendarSchedule(); } catch (e) {}
   }
 
   /* ================= 2026 年度听歌报告（真实本地埋点 + H5 幻灯片） ================= */
@@ -7488,8 +7764,8 @@
     return { plays: log.length, sec: sec, artists: Object.keys(artists).length, liked: Object.keys(P.liked || {}).length };
   }
 
-  function achvBadges(st, best) {
-    return [
+  function achvBadges(st, best, achv) {
+    var list = [
       { ic: 'music', name: '第一首歌', tip: '完成第一次播放', on: st.plays >= 1, prog: Math.min(st.plays, 1) + '/1' },
       { ic: 'heart', name: '收藏家', tip: '收藏 10 首歌曲', on: st.liked >= 10, prog: Math.min(st.liked, 10) + '/10' },
       { ic: 'star', name: '三日不辍', tip: '连续签到 3 天', on: best >= 3, prog: Math.min(best, 3) + '/3' },
@@ -7497,6 +7773,16 @@
       { ic: 'clock', name: '一小时听众', tip: '累计聆听 1 小时', on: st.sec >= 3600, prog: Math.min(Math.floor(st.sec / 60), 60) + '/60 分' },
       { ic: 'headphones', name: '风格探索者', tip: '听过 8 位不同歌手', on: st.artists >= 8, prog: Math.min(st.artists, 8) + '/8' }
     ];
+    // v20261225a 双旦限定：季节窗口内到访即点亮；窗口外仅对已获得的用户保留展示
+    var festOn = !!(achv && achv.festive);
+    if (festOn || festInfo()) {
+      list.push({
+        ic: 'star', name: '双旦知音',
+        tip: '双旦季限定 · 12/24-1/3 到访即点亮',
+        on: festOn, prog: festOn ? '已解锁' : '季节限定'
+      });
+    }
+    return list;
   }
 
   function renderAchievements() {
@@ -7532,7 +7818,7 @@
     week.innerHTML = html;
 
     var st = achvStats();
-    var list = achvBadges(st, best);
+    var list = achvBadges(st, best, d);
     var bhtml = '';
     list.forEach(function (b) {
       bhtml += '<div class="achv-badge' + (b.on ? ' is-on' : '') + '" title="' + b.tip + (b.on ? ' · 已解锁' : ' · 进度 ' + b.prog) + '">' +
@@ -7561,6 +7847,156 @@
       else if (beforeBest < 3 && d.best >= 3) toast('🏅 解锁成就「三日不辍」');
     });
     renderAchievements();
+  }
+
+  /* ================= v20261225a 双旦限时彩蛋（12/24-1/3，节后零开销） ================= */
+  var FEST_LINES = [
+    '岁末有歌，温暖如常，愿所有美好如期而至。',
+    '把一年的疲惫留在歌声里，新的一年继续向前。',
+    '雪花飘落的季节，适合和喜欢的歌慢慢相处。',
+    '钟声将至，愿你的快乐像副歌一样循环不止。',
+    '冬日很短，音乐很暖，总有人把温柔写进旋律。',
+    '辞旧迎新之际，谢谢你把这段听歌时光留给绿音。'
+  ];
+  var FEST_CLICK = [
+    '❄ 双旦快乐！愿好音乐与好运一起奔向你',
+    '🎄 彩蛋触发：今日份的温柔已随雪花送达',
+    '✨ 新的一年，愿你想听的歌都恰好上线',
+    '⛄ 雪花加速中——让旋律陪你温暖过冬',
+    '🎁 限定祝福：平安喜乐，万事顺意'
+  ];
+  var _festInfoCache;
+  function festInfo() {
+    if (_festInfoCache !== undefined) return _festInfoCache;
+    var forced = null;
+    try { forced = localStorage.getItem('gt_fest_force'); } catch (e) {}
+    if (forced === 'off') { _festInfoCache = null; return null; }
+    var d = new Date();
+    var m = d.getMonth() + 1, day = d.getDate();
+    var info = null;
+    if (forced === 'xmas' || ((m === 12) && day >= 24 && day <= 26)) {
+      info = { key: 'xmas', label: '圣诞季', hi: '圣诞快乐', line: '圣诞夜的歌声与雪花，都为你而来。' };
+    } else if (forced === 'newyear' || ((m === 12 && day >= 30) || (m === 1 && day <= 3))) {
+      info = { key: 'newyear', label: '元旦季', hi: '新年快乐', line: '新的一年，愿好歌不断、美好如初。' };
+    } else if (forced === 'season' || (m === 12 && day >= 27) || (m === 1 && day <= 3)) {
+      info = { key: 'season', label: '双旦季', hi: '双旦快乐', line: FEST_LINES[gtDaySeed(d) % FEST_LINES.length] };
+    }
+    _festInfoCache = info;
+    return info;
+  }
+
+  var festBurst = function () {};
+
+  function festSnowSVG() {
+    return '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">' +
+      '<path d="M12 2v20M4 6l16 12M20 6L4 18M12 2l-2.5 2.5M12 2l2.5 2.5M12 22l-2.5-2.5M12 22l2.5-2.5"/>' +
+      '<path d="M4 6l3.5.5M4 6l.5 3.5M20 6l-3.5.5M20 6l-.5 3.5M4 18l3.5-.5M4 18l.5-3.5M20 18l-3.5-.5M20 18l-.5-3.5"/></svg>';
+  }
+
+  function initFestive() {
+    var info = festInfo();
+    if (!info) return; // 窗口外：不注入任何 DOM/rAF，零开销
+
+    // 1) 点亮限定成就（真实持久化），随后由 initAchievements/renderMe 渲染
+    try {
+      var ad = achvRead();
+      if (!ad.festive) { ad.festive = true; arWriteJSON(ACHV_KEY, ad); }
+    } catch (e) {}
+
+    // 2) 每日精选文案节日化（保留日期与播放按钮逻辑）
+    var rail = $('#dailyRail');
+    if (rail) rail.classList.add('is-fest');
+    var hiEl = $('#dailyHi'), lineEl = $('#dailyLine');
+    if (hiEl) hiEl.textContent = info.hi + '，今天也有好音乐';
+    if (lineEl) lineEl.textContent = info.line;
+
+    // 3) 品牌区限定徽章（点击触发雪花爆发 + 祝福）
+    var brand = document.querySelector('.brand');
+    if (brand && !$('#brandFest')) {
+      var tag = document.createElement('span');
+      tag.className = 'brand-fest brand-fest--' + info.key;
+      tag.id = 'brandFest';
+      tag.title = '双旦限定彩蛋 · 点我有惊喜';
+      tag.innerHTML = festSnowSVG() + '<b>' + info.label + '</b>';
+      tag.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        festBurst();
+        toast(FEST_CLICK[Math.floor(Math.random() * FEST_CLICK.length)]);
+      });
+      brand.appendChild(tag);
+    }
+
+    // 4) 飘雪层：尊重减弱动效与性能模式（这两种情况只保留徽章/文案，不跑 rAF）
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var perf = document.documentElement.hasAttribute('data-perf');
+    if (reduced || perf) return;
+
+    var cv = document.createElement('canvas');
+    cv.id = 'festSnow';
+    cv.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(cv);
+    var ctx = cv.getContext('2d');
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    var W = 0, H = 0, raf = 0, last = 0, burstUntil = 0, flakes = [];
+    var N = window.innerWidth <= 768 ? 16 : 32;
+
+    function resize() {
+      W = window.innerWidth; H = window.innerHeight;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      cv.style.width = W + 'px'; cv.style.height = H + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    function make(initial) {
+      return {
+        x: Math.random() * W, y: initial ? Math.random() * H : -12,
+        r: 0.8 + Math.random() * 2.1,
+        vy: 0.22 + Math.random() * 0.5, vx: -0.22 + Math.random() * 0.44,
+        ph: Math.random() * Math.PI * 2, ps: 0.006 + Math.random() * 0.012,
+        a: 0.32 + Math.random() * 0.5, warm: Math.random() < 0.1
+      };
+    }
+    function frame(t) {
+      raf = requestAnimationFrame(frame);
+      var dt = Math.min(40, (t || 0) - (last || t || 16)); last = t || 0;
+      var k = dt / 16.7;
+      var burst = t < burstUntil;
+      ctx.clearRect(0, 0, W, H);
+      for (var i = 0; i < flakes.length; i++) {
+        var f = flakes[i];
+        f.ph += f.ps * k;
+        f.y += f.vy * k * (burst ? 2.4 : 1);
+        f.x += (f.vx + Math.sin(f.ph) * 0.28) * k * (burst ? 2.1 : 1);
+        if (f.y > H + 12) { f.y = -12; f.x = Math.random() * W; }
+        if (f.x > W + 12) f.x = -12; else if (f.x < -12) f.x = W + 12;
+        ctx.beginPath();
+        ctx.fillStyle = f.warm ? ('rgba(255,226,180,' + (f.a * 0.9) + ')') : ('rgba(236,244,255,' + f.a + ')');
+        ctx.arc(f.x, f.y, f.r * (burst ? 1.25 : 1), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    function start() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
+    function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+    festBurst = function () { burstUntil = performance.now() + 2600; };
+
+    var rzTimer = 0;
+    window.addEventListener('resize', function () {
+      clearTimeout(rzTimer);
+      rzTimer = setTimeout(function () { resize(); }, 200);
+    }, { passive: true });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) stop(); else start();
+    });
+
+    resize();
+    flakes = [];
+    for (var i = 0; i < N; i++) flakes.push(make(true));
+    start();
+
+    // 测试/调试钩子（只读信息 + 手动爆发），不暴露任何写能力
+    try {
+      window.GT = window.GT || {};
+      window.GT.Festive = { info: function () { return festInfo(); }, burst: festBurst, snow: function () { return { count: flakes.length, running: !!raf }; } };
+    } catch (e) {}
   }
 
   /* ============ 轮播（QQ音乐风格 —— 进度条 + 方向感知 + Ken Burns） ============ */

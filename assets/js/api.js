@@ -1,9 +1,7 @@
-/* 绿音音乐 —— 后端对接层 V2
- * 三层架构:
- *   Layer 1: Go 后端 (localhost:9091 / 公网阿里云 FC) — 完整 VIP 绕过 + 中文歌库
- *   Layer 2: iTunes Search API (CORS 通) — 英文歌/流行, previewUrl 30s
- *   Layer 3: Audius API (CORS 通) — 独立音乐人, 全曲 streamUrl
- * probe 按 candidates() 顺序探活, 全挂则启用 CORS 直连 fallback (GT.Api.cors=true)
+/* 绿音音乐 —— 数据对接层
+ * 按当前运行环境选择可用的数据服务：本机/局域网优先对接本机服务；
+ * 公网页面仅使用同域接口与公开音乐数据服务，不探测访客本机端口。
+ * 所有外部请求失败均有公开数据兜底，保证页面核心功能可用。
  */
 (function (global) {
   'use strict';
@@ -11,19 +9,34 @@
   var DEFAULT_BASE = 'http://localhost:9091/api';
   var PROBE_TIMEOUT = 1500;  // 快速失败 (原 4000ms → 1500ms)
 
-  // 候选后端 (用户可通过 GT_API_BASE 或 localStorage gt_api_base 覆盖)
-  // 候选顺序: 覆盖值 → 同域/api → Java localhost:9090 → Go localhost:9091 → cpolar 穿透
+  // 候选数据服务（用户可通过 GT_API_BASE 或 localStorage gt_api_base 显式覆盖）
+  // 环境分流：
+  //  - 本机/局域网（localhost/127/私网 IP）：局域网宿主机 9090 → 同域 /api → 本机 9090 → 本机备用 9091
+  //  - 公网域名（Pages 等）：仅同域 /api（反向代理 / Functions / 绑定的后端域名），
+  //    不探测访客自己的 localhost 端口，避免无意义等待、混合内容告警与内部端口结构暴露
+  function isPrivateHost(h) {
+    return h === 'localhost' || h === '127.0.0.1' || h === '[::1]' ||
+      /^(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})$/.test(h);
+  }
   function candidates() {
     var o = global.GT_API_BASE || lsGet('gt_api_base');
     if (o) return [String(o).replace(/\/+$/, '')];
+    var host = global.location.hostname || '';
+    if (!isPrivateHost(host)) {
+      // 公网：同域接口是唯一可信后端入口；不可用时由公开数据兜底
+      return [global.location.origin + '/api'];
+    }
     var list = [];
-    // 同域 /api (如果用 Go Fiber embed)
+    // 手机/其他设备通过局域网 IP 访问本机静态服时（如 http://10.104.68.61:8766），
+    // localhost 指向设备自身，必须优先探测宿主机 LAN IP 的 9090
+    var m = host.match(/^(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})$/);
+    if (m) list.push('http://' + m[1] + ':9090/api');
+    // 同域 /api（一体部署或本地静态服反向代理）
     if (/^https?:$/.test(global.location.protocol)) list.push(global.location.origin + '/api');
-    // Java Spring Boot 后端 (CORS 全开, Pages 页面也能探测用户本机)
+    // 本机 Java 服务（完整曲库代理与账号能力）
     list.push('http://localhost:9090/api');
-    // Go Fiber 后端 (备选)
+    // 本机备用数据服务
     list.push(DEFAULT_BASE.replace(/\/+$/, ''));
-    // cpolar 穿透公网 (已过期, 移除)
     return list;
   }
 
@@ -162,6 +175,11 @@
 
     getBase: function () { return resolvedBase || candidates()[0]; },
     getToken: function () { return lsGet('gt_api_token'); },
+    setToken: function (t) { lsSet('gt_api_token', t || null); },
+    getUser: function () {
+      try { return JSON.parse(lsGet('gt_api_user') || 'null'); } catch (e) { return null; }
+    },
+    setUser: function (u) { lsSet('gt_api_user', u ? JSON.stringify(u) : null); },
     logout: function () { lsSet('gt_api_token', null); lsSet('gt_api_user', null); },
     setBase: function (url) {
       url = String(url || '').trim();
@@ -239,30 +257,35 @@
       return Api._probePromise;
     },
 
-    /** 统一 fetch: JWT 头 + Result{code} 解包; 失败自动切 CORS fallback */
+    /** 统一 fetch：先确保探活完成（消除冷启动 resolvedBase 竞态）→ JWT 头 → Result{code} 解包 */
     request: function (path, opts) {
       opts = opts || {};
-      var method = (opts.method || 'GET').toUpperCase();
-      var headers = {};
-      var token = Api.getToken();
-      if (token) headers.Authorization = 'Bearer ' + token;
-      if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
-      var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      var timer = controller ? setTimeout(function () { controller.abort(); }, opts.timeout || 8000) : null;
-      var url = (resolvedBase || candidates()[0]) + path;
-      return fetch(url, { method: method, headers: headers,
-        body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-        signal: controller ? controller.signal : undefined
-      }).catch(function (err) {
-        if (timer) clearTimeout(timer); Api.online = false; throw err;
-      }).then(function (res) {
-        if (timer) clearTimeout(timer);
-        if (!res.ok) { Api.online = false; throw new Error('HTTP ' + res.status); }
-        Api.online = true; Api.probed = true;
-        return res.json().catch(function () { throw new Error('bad json'); });
-      }).then(function (json) {
-        if (!json || json.code !== 0) throw new Error((json && json.message) || 'code=' + (json && json.code));
-        return json.data;
+      // 复用探活状态与负缓存，不会重复打探活请求；即使探测失败也继续（candidates()[0] 兜底），
+      // 具体请求失败后由各业务层的公开数据/本地兜底接管
+      return Api.probe().then(function () {
+        var method = (opts.method || 'GET').toUpperCase();
+        var headers = {};
+        var token = Api.getToken();
+        if (token) headers.Authorization = 'Bearer ' + token;
+        if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+        var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        var timer = controller ? setTimeout(function () { controller.abort(); }, opts.timeout || 8000) : null;
+        var url = (resolvedBase || candidates()[0]) + path;
+        return fetch(url, { method: method, headers: headers,
+          body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+          signal: controller ? controller.signal : undefined
+        }).catch(function (err) {
+          if (timer) clearTimeout(timer); Api.online = false; throw err;
+        }).then(function (res) {
+          if (timer) clearTimeout(timer);
+          if (res.status === 401) { try { Api.logout(); } catch (e) {} }
+          if (!res.ok) { Api.online = false; throw new Error('HTTP ' + res.status); }
+          Api.online = true; Api.probed = true;
+          return res.json().catch(function () { throw new Error('bad json'); });
+        }).then(function (json) {
+          if (!json || json.code !== 0) throw new Error((json && json.message) || 'code=' + (json && json.code));
+          return json.data;
+        });
       });
     },
 
@@ -370,8 +393,20 @@
 
     // ====== 账号类 (纯后端, CORS 不支持) ======
 
-    login: function (u, p) { return Api.request('/auth/login', { method: 'POST', body: { username: u, password: p } }); },
-    register: function (u, p, n) { return Api.request('/auth/register', { method: 'POST', body: { username: u, password: p, nickname: n || u } }); },
+    login: function (u, p) {
+      return Api.request('/auth/login', { method: 'POST', body: { username: u, password: p } }).then(function (d) {
+        if (d && d.token) Api.setToken(d.token);
+        if (d && d.user) Api.setUser(d.user);
+        return d;
+      });
+    },
+    register: function (u, p, n) {
+      return Api.request('/auth/register', { method: 'POST', body: { username: u, password: p, nickname: n || u } }).then(function (d) {
+        if (d && d.token) Api.setToken(d.token);
+        if (d && d.user) Api.setUser(d.user);
+        return d;
+      });
+    },
     profile: function () { return Api.request('/user/profile'); },
     favorites: function () { return Api.request('/user/favorites'); },
     history: function () { return Api.request('/user/history'); }

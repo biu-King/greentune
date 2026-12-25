@@ -388,7 +388,7 @@ html[data-svip="on"] #playerMiniOrb {
 /* SVIP Toast 通知：金色边框 */
 html[data-svip="on"] .toast,
 html[data-svip="on"] .gt-toast,
-html[data-svip="on"] [class*="toast"] {
+html[data-svip="on"] [class*="toast"]:not(.toasts) {
   border: 1px solid rgba(255, 215, 0, .4);
   background: linear-gradient(135deg, rgba(40, 30, 10, .95), rgba(20, 15, 30, .95)) !important;
   box-shadow: 0 8px 30px rgba(255, 215, 0, .18) !important;

@@ -2251,3 +2251,503 @@ html[data-theme="dark"] .me-achv {
   .me-achv__btn { padding: 8px 13px; font-size: 12px; }
   .me-achv__badges { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ============================================================
+   v20261225a 双旦限时彩蛋：品牌徽章 + 飘雪层（克制低饱和）
+   ============================================================ */
+.brand-fest {
+  display: inline-flex; align-items: center; gap: 4px;
+  margin-left: 9px; padding: 3px 9px 3px 7px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 800; letter-spacing: .6px; line-height: 1.4;
+  color: #8fb4ff; cursor: pointer; user-select: none; white-space: nowrap;
+  border: 1px solid rgba(143, 180, 255, .38);
+  background: linear-gradient(135deg, rgba(91, 140, 255, .16), rgba(155, 123, 255, .16));
+  box-shadow: 0 0 0 rgba(143, 180, 255, 0);
+  animation: gtFestPulse 2.8s ease-in-out infinite;
+  transition: transform .18s ease;
+}
+.brand-fest:hover { transform: translateY(-1px) scale(1.04); }
+.brand-fest:active { transform: scale(.95); }
+.brand-fest svg { width: 12px; height: 12px; flex: 0 0 auto; }
+.brand-fest--xmas {
+  color: #ffd9a8; border-color: rgba(255, 196, 130, .42);
+  background: linear-gradient(135deg, rgba(255, 122, 89, .15), rgba(255, 196, 130, .14));
+}
+.brand-fest--newyear {
+  color: #ffe9b0; border-color: rgba(255, 222, 140, .45);
+  background: linear-gradient(135deg, rgba(255, 179, 71, .16), rgba(183, 162, 255, .16));
+}
+@keyframes gtFestPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(143, 180, 255, .0); }
+  50% { box-shadow: 0 0 14px 1px rgba(143, 180, 255, .28); }
+}
+.brand-fest--xmas { animation-name: gtFestPulseWarm; }
+.brand-fest--newyear { animation-name: gtFestPulseGold; }
+@keyframes gtFestPulseWarm {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 196, 130, 0); }
+  50% { box-shadow: 0 0 14px 1px rgba(255, 170, 110, .3); }
+}
+@keyframes gtFestPulseGold {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 222, 140, 0); }
+  50% { box-shadow: 0 0 15px 1px rgba(255, 214, 120, .34); }
+}
+#festSnow {
+  position: fixed; inset: 0; width: 100vw; height: 100vh;
+  pointer-events: none; z-index: 9990;
+}
+#dailyRail.is-fest .daily-rail__date { color: #9db9f2; }
+#dailyRail.is-fest .daily-rail__date::before {
+  content: '❄'; display: inline-block; margin-right: 6px;
+  font-size: 11px; opacity: .85;
+}
+/* 移动端顶栏拥挤：节日徽章收敛为 28px 雪花圆钮，避免与搜索框重叠 */
+@media (max-width: 768px) {
+  .brand-fest {
+    margin-left: 7px; padding: 0; width: 28px; height: 28px;
+    justify-content: center; border-radius: 50%; flex: 0 0 auto;
+  }
+  .brand-fest b { display: none; }
+  .brand-fest svg { width: 14px; height: 14px; }
+}
+@media (max-width: 380px) {
+  .brand-fest { margin-left: 5px; width: 26px; height: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-fest, .brand-fest--xmas, .brand-fest--newyear { animation: none; }
+  .brand-fest:hover { transform: none; }
+}
+
+/* ============================================================
+   v20261225b l 批 · 手机版布局极致优化（13 场景 CDP 审计后的统一修补层）
+   只做覆盖收敛，不改 DOM/路由；本文件最后加载，同特异性 !important 由本段胜出
+   ============================================================ */
+
+/* L0 右下「粒子」FAB 统一过渡（遮罩打开时淡出，避免压住抽屉操作/沉浸歌词/弹窗） */
+.gt-panel__toggle { transition: opacity .25s ease, transform .25s ease, bottom .25s ease; }
+body:has(#immersive:not([hidden])) .gt-panel__toggle,
+body:has(#drawer.is-open) .gt-panel__toggle,
+body:has(#arOverlay:not([hidden])) .gt-panel__toggle,
+body:has(.modal:not([hidden])) .gt-panel__toggle {
+  opacity: 0 !important; pointer-events: none !important; transform: scale(.55) !important;
+}
+
+@media (max-width: 768px) {
+  /* L1 顶部：hash 视图锚点滚动时为 56px 固定顶栏留位 */
+  .main > section { scroll-margin-top: calc(var(--topbar-h, 56px) + 10px); }
+  .sv-landing { scroll-margin-top: calc(var(--topbar-h, 56px) + 8px); }
+
+  /* L2 底部双固定栏留白：
+     未播放(player-empty) 仅 5Tab 栏；播放态(is-playing) 叠加 68px 迷你播放条。
+     用 html body 提高特异性，压过本文件 L1361 的 player-empty 旧规则与 player-concept 通用 body 规则 */
+  html body.player-empty {
+    padding-bottom: calc(var(--mobile-nav-h, 60px) + env(safe-area-inset-bottom, 0px) + 10px) !important;
+  }
+  html body.is-playing {
+    padding-bottom: calc(var(--mobile-nav-h, 60px) + var(--player-h, 68px) + env(safe-area-inset-bottom, 0px) + 20px) !important;
+  }
+
+  /* L3 底部 5Tab 栏：更强毛玻璃 + 顶部高光，内容从栏后穿过时保持干净可读 */
+  .sidebar {
+    background: rgba(9, 12, 20, .94) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(1.5);
+    backdrop-filter: blur(20px) saturate(1.5);
+    box-shadow: 0 -12px 32px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(150, 180, 255, .10) !important;
+  }
+  html:not([data-theme="dark"]) .sidebar {
+    background: rgba(255, 255, 255, .95) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    backdrop-filter: blur(20px) saturate(1.6);
+  }
+  /* 迷你播放条悬浮卡片强化层次（与 Tab 栏之间留出呼吸缝） */
+  #player.aplayer-concept {
+    box-shadow: 0 14px 38px rgba(0, 0, 0, .5), 0 0 0 1px rgba(150, 180, 255, .10) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    backdrop-filter: blur(18px) saturate(1.4);
+  }
+
+  /* L4 隐藏 Banner 左右大箭头：手机端改用手指滑动 + 指示条，箭头压人脸且抢视觉焦点 */
+  .banner__arrow { display: none !important; }
+
+  /* L5 右下粒子 FAB 节奏：空态贴 Tab 栏上方；播放态抬到迷你播放条上方；尺寸收敛 40px */
+  .gt-panel__toggle { width: 40px !important; height: 40px !important; right: 12px !important; }
+  html body.player-empty .gt-panel__toggle {
+    bottom: calc(var(--mobile-nav-h, 60px) + env(safe-area-inset-bottom, 0px) + 12px) !important;
+  }
+  html body.is-playing .gt-panel__toggle {
+    bottom: calc(var(--mobile-nav-h, 60px) + var(--player-h, 68px) + env(safe-area-inset-bottom, 0px) + 12px) !important;
+  }
+
+  /* L6 页脚避开 FAB 与双底栏：只给文字段落右侧让空，容器底部留安全区；
+     keep-all 防止「粒子引擎」这类 CJK 词被拆成单字换行 */
+  .foot, footer.foot {
+    padding-bottom: calc(var(--mobile-nav-h, 60px) + env(safe-area-inset-bottom, 0px) + 24px) !important;
+  }
+  .foot p { padding-right: 54px; }
+  .foot .foot__tech { word-break: keep-all; overflow-wrap: break-word; font-size: 11.5px; line-height: 1.8; }
+  html body.is-playing .foot {
+    padding-bottom: calc(var(--mobile-nav-h, 60px) + var(--player-h, 68px) + env(safe-area-inset-bottom, 0px) + 28px) !important;
+  }
+
+  /* L7 各核心列表滚动到底时的末行安全区（配合 body padding，双保险） */
+  #trackList, #rankList, #singersGrid, #playlistsGrid, #newsongsList, #achvBadges, #achvWeek {
+    scroll-padding-bottom: calc(var(--mobile-nav-h, 60px) + var(--player-h, 0px) + 24px);
+  }
+
+  /* L8 榜单/歌手/歌单等子视图顶部标题与固定顶栏之间的呼吸距离 */
+  #rank .rank-head, #rankView .rank-head,
+  #singersView .singers-hero, #playlistsView .plq-head, #newsongsView .nws-head {
+    scroll-margin-top: calc(var(--topbar-h, 56px) + 12px);
+  }
+
+  /* L9 超窄屏（≤360）进一步压缩顶栏品牌字与 FAB，杜绝横向拥挤 */
+  @media (max-width: 360px) {
+    .brand__name { font-size: 13px !important; }
+    .gt-panel__toggle { width: 36px !important; height: 36px !important; }
+  }
+}
+
+/* ============================================================
+   v20261225c m 批 · 封面首字/音符渐变占位 + FAB 滚动隐藏
+   ============================================================ */
+
+/* M1 歌手卡：加载窗口期的稳定色相渐变 + 首字，真图加载后淡入覆盖 */
+.sng-card__art--ph {
+  background:
+    radial-gradient(120% 120% at 22% 14%, hsl(var(--sng-hue, 222) 52% 46% / .62), transparent 62%),
+    linear-gradient(150deg, hsl(var(--sng-hue, 222) 40% 30% / .82), hsl(calc(var(--sng-hue, 222) + 34) 44% 17% / .92));
+}
+.sng-card__ph {
+  position: absolute; inset: 0; z-index: 0;
+  display: grid; place-items: center;
+  font-size: clamp(30px, 9vw, 42px); font-weight: 800; line-height: 1;
+  color: rgba(255, 255, 255, .94);
+  text-shadow: 0 3px 14px rgba(0, 0, 0, .32);
+  user-select: none; pointer-events: none;
+}
+.sng-card__art--ph .sng-card__img {
+  position: absolute; inset: 0; z-index: 1;
+  width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transition: opacity .38s ease;
+}
+.sng-card__art--ph .sng-card__img.is-loaded { opacity: 1; }
+.sng-card__art--ph .sng-card__play { z-index: 3; }
+
+/* M2 歌单卡：无封面时的音符渐变占位；有图时加载完成淡入 */
+.pcard__art--ph {
+  background:
+    radial-gradient(120% 120% at 20% 12%, hsl(var(--pc-hue, 258) 55% 52% / .5), transparent 60%),
+    linear-gradient(150deg, hsl(var(--pc-hue, 258) 42% 28% / .9), hsl(calc(var(--pc-hue, 258) + 38) 46% 15% / .95));
+}
+.pcard__ph {
+  position: absolute; inset: 0; z-index: 0;
+  display: grid; place-items: center;
+  color: rgba(255, 255, 255, .78);
+  pointer-events: none;
+}
+.pcard__ph svg { width: 42px; height: 42px; opacity: .85; }
+.pcard__art--ph .pcard__img {
+  position: absolute; inset: 0; z-index: 1;
+  width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transition: opacity .38s ease;
+}
+.pcard__art--ph .pcard__img.is-loaded { opacity: 1; }
+.pcard__art--ph .pcard__count,
+.pcard__art--ph .pcard__play { z-index: 3; }
+
+/* M3 粒子 FAB 滚动智能隐藏态（仅手机端由 interactions.js 切换 fab-scroll-hidden） */
+.gt-panel__toggle { transition: opacity .28s ease, transform .28s ease, bottom .25s ease, background-color .2s ease; }
+html.fab-scroll-hidden .gt-panel__toggle {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateY(16px) scale(.8) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sng-card__art--ph .sng-card__img,
+  .pcard__art--ph .pcard__img,
+  .gt-panel__toggle { transition: none; }
+}
+
+/* ============================================================
+   v20261225e n 批 · 手机端精致化：字母轨道渐隐 + 底部 Tab 激活 pill 收敛
+   ============================================================ */
+@media (max-width: 768px) {
+  /* N1 歌手筛选「字母」横滑轨道：右缘 30px 渐隐到全透明，提示还有更多，末项不贴死屏幕边 */
+  .sng-letters {
+    padding-right: 22px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent 100%);
+  }
+
+  /* N2 底部 5Tab 激活态收敛：去掉 ins 体系叠加的白内描边/过重渐变与桌面左侧发光条，
+     统一为 player-concept 的柔和品牌蓝 pill（interactions 最后加载，需在此收口） */
+  .sidebar .side-item { border-radius: 14px; }
+  .sidebar .side-item.is-active {
+    background: rgba(79, 140, 255, .16) !important;
+    box-shadow: none !important;
+    color: #6ea8ff !important;
+  }
+  .sidebar .side-item.is-active::before {
+    display: none !important;
+    animation: none !important;
+    width: 0 !important;
+  }
+  html:not([data-theme="dark"]) .sidebar .side-item.is-active {
+    background: rgba(79, 140, 255, .12) !important;
+    color: #3a78e8 !important;
+  }
+
+  /* N3 底部导航实底：压过 concept.css 的 html[data-svip="on"]/[data-mode=concept]
+     高特异性半透明金色渐变（用 html body .layout .sidebar = 0,2,2 胜出），
+     杜绝滚动卡片从 Tab 栏后穿透形成的「大描边盒」错觉 */
+  html body .layout .sidebar,
+  html[data-svip] body .layout .sidebar {
+    background: rgba(9, 12, 20, .96) !important;
+    background-image: none !important;
+    -webkit-backdrop-filter: blur(18px) saturate(1.5) !important;
+    backdrop-filter: blur(18px) saturate(1.5) !important;
+  }
+  html:not([data-theme="dark"]) body .layout .sidebar {
+    background: rgba(255, 255, 255, .96) !important;
+    background-image: none !important;
+  }
+
+  /* N4 移动端隐藏所有滚动条（保留触摸/滚轮滚动），消除边缘 overlay 彩条/细条噪声 */
+  html { scrollbar-width: none; }
+  * { scrollbar-width: none; }
+  *::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
+}
+
+/* ============================================================
+   v20261225g o 批 · 修复歌手页横贯金/黄细线
+   ============================================================ */
+/* O1 空 toast 容器不承载任何视觉：concept.css 的 SVIP 通配 [class*="toast"]
+   曾误命中 class="toasts" 的容器本身（类名含 toast 子串），移动端媒体查询又给
+   容器宽度，空内容塌成 2px 高的金色描边横条。根因选择器已加 :not(.toasts)，
+   此处再做防御：无子 toast 时整个容器不渲染。 */
+#toasts:empty { display: none !important; }
+
+/* ============================================================
+   v20261225h p 批 · 音乐日历（日期表） + 今日节目时间表
+   玻璃深蓝卡片 / 淡蓝主色 #4f8cff / 金色仅用于生日与直播点缀
+   ============================================================ */
+.gt-cal { margin-top: 4px; }
+.gt-cal__card {
+  position: relative;
+  border-radius: 22px;
+  padding: 16px;
+  background: linear-gradient(155deg, rgba(38, 58, 108, .42), rgba(14, 20, 38, .66) 55%, rgba(10, 14, 28, .72));
+  border: 1px solid rgba(143, 180, 255, .16);
+  box-shadow: 0 18px 44px rgba(2, 6, 18, .38), inset 0 1px 0 rgba(255, 255, 255, .05);
+  color: var(--text, #eaf0ff);
+  overflow: hidden;
+}
+.gt-cal__card::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 130px; pointer-events: none;
+  background: radial-gradient(440px 130px at 12% -42%, rgba(79, 140, 255, .20), transparent 70%);
+}
+.gt-cal__card > * { position: relative; }
+
+/* 分段 Tab（仅移动/平板显示；桌面 ≥1024 双列同屏时隐藏） */
+.gt-cal__tabs {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+  padding: 4px; margin-bottom: 14px; border-radius: 14px;
+  background: rgba(6, 10, 22, .55); border: 1px solid rgba(143, 180, 255, .12);
+}
+.gt-cal__tab {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 38px; padding: 0 10px; border: 0; border-radius: 11px; cursor: pointer;
+  font-size: 13.5px; font-weight: 600; color: var(--text-2, rgba(226, 235, 255, .66));
+  background: transparent; transition: background .22s ease, color .22s ease, box-shadow .22s ease;
+}
+.gt-cal__tab svg { opacity: .85; flex: 0 0 auto; }
+.gt-cal__tab.is-active {
+  color: #fff; background: linear-gradient(135deg, rgba(79, 140, 255, .95), rgba(96, 165, 250, .82));
+  box-shadow: 0 8px 20px rgba(79, 140, 255, .34);
+}
+.gt-cal__tab-live { width: 7px; height: 7px; border-radius: 50%; background: #ffd76a; animation: gtTabPing 1.8s infinite; }
+@keyframes gtTabPing {
+  0% { box-shadow: 0 0 0 0 rgba(255, 215, 106, .5); }
+  70% { box-shadow: 0 0 0 6px rgba(255, 215, 106, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 215, 106, 0); }
+}
+
+.gt-cal__pane { min-width: 0; }
+.gt-cal__pane:not(.is-show) { display: none; }
+
+/* 月历头部 */
+.gt-cal__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.gt-cal__title { margin: 0; font-size: 16.5px; font-weight: 800; letter-spacing: .02em; color: var(--text, #f2f6ff); }
+.gt-cal__nav {
+  width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; cursor: pointer;
+  color: var(--text-2, rgba(226, 235, 255, .7)); background: rgba(143, 180, 255, .08);
+  border: 1px solid rgba(143, 180, 255, .14); transition: background .2s, color .2s, transform .15s;
+}
+.gt-cal__nav:hover { background: rgba(79, 140, 255, .22); color: #fff; }
+.gt-cal__nav:active { transform: scale(.92); }
+
+.gt-cal__week, .gt-cal__grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+.gt-cal__week { gap: 4px; margin-bottom: 6px; }
+.gt-cal__week span { text-align: center; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: rgba(178, 196, 235, .5); }
+.gt-cal__grid { gap: 4px; }
+.gt-cal__cell {
+  position: relative; height: 42px; padding: 0; border: 0; border-radius: 12px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(143, 180, 255, .055); color: var(--text, #eaf0ff); font-size: 13.5px; font-weight: 600;
+  transition: background .18s ease, transform .15s ease, box-shadow .18s ease;
+}
+.gt-cal__cell:hover { background: rgba(79, 140, 255, .20); }
+.gt-cal__cell:active { transform: scale(.93); }
+.gt-cal__num { position: relative; z-index: 1; }
+.gt-cal__cell.is-out { background: transparent; color: rgba(190, 205, 240, .28); }
+.gt-cal__cell.is-today {
+  color: #fff; background: linear-gradient(145deg, #4f8cff, #3b6fe0);
+  box-shadow: 0 8px 18px rgba(79, 140, 255, .42), inset 0 1px 0 rgba(255, 255, 255, .28);
+}
+.gt-cal__cell.is-selected:not(.is-today) { box-shadow: inset 0 0 0 1.6px rgba(143, 180, 255, .95); background: rgba(79, 140, 255, .16); }
+.gt-cal__dot {
+  position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%);
+  width: 5px; height: 5px; border-radius: 50%; background: #7fb0ff; box-shadow: 0 0 7px rgba(127, 176, 255, .95);
+}
+.gt-cal__cell.is-today .gt-cal__dot { background: #ffe9b0; box-shadow: 0 0 7px rgba(255, 215, 106, .95); }
+.gt-cal__cell.has-ev:not(.is-today) .gt-cal__num { transform: translateY(-1px); }
+
+/* 当日事件区 */
+.gt-cal__day { margin-top: 14px; padding-top: 13px; border-top: 1px solid rgba(143, 180, 255, .13); }
+.gt-cal__day-date { display: block; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: #8fb4ff; margin-bottom: 8px; }
+.gt-cal__day-label { margin: 2px 0 9px; font-size: 12px; color: var(--text-2, rgba(226, 235, 255, .6)); }
+.gt-cal__day-empty { margin: 0 0 11px; font-size: 12.5px; line-height: 1.65; color: var(--text-2, rgba(226, 235, 255, .62)); }
+.gt-cal__day-btn {
+  display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 16px;
+  border: 0; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 700; color: #fff;
+  background: linear-gradient(135deg, #4f8cff, #6aa6ff); box-shadow: 0 10px 22px rgba(79, 140, 255, .34);
+  transition: transform .15s ease, box-shadow .2s ease;
+}
+.gt-cal__day-btn:active { transform: scale(.96); }
+.gt-cal__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.gt-cal__chip {
+  display: inline-flex; align-items: center; gap: 7px; max-width: 100%;
+  height: 36px; padding: 0 12px 0 10px; border-radius: 999px; cursor: pointer;
+  color: var(--text, #eef3ff); font-size: 13px; font-weight: 600;
+  background: rgba(79, 140, 255, .13); border: 1px solid rgba(143, 180, 255, .22);
+  transition: background .18s, transform .15s, border-color .18s;
+}
+.gt-cal__chip:hover { background: rgba(79, 140, 255, .24); border-color: rgba(143, 180, 255, .45); }
+.gt-cal__chip:active { transform: scale(.96); }
+.gt-cal__chip-ico { color: #9cc2ff; flex: 0 0 auto; }
+.gt-cal__chip-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gt-cal__chip-tag {
+  font-style: normal; font-size: 10.5px; font-weight: 800; letter-spacing: .06em;
+  color: #3a2c08; background: linear-gradient(135deg, #f3d794, #e6c88a);
+  border-radius: 999px; padding: 2px 7px; flex: 0 0 auto;
+}
+
+/* 今日节目时间表 */
+.gt-sched__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.gt-sched__head h3 { margin: 0; font-size: 16.5px; font-weight: 800; color: var(--text, #f2f6ff); }
+.gt-sched__date { font-size: 11.5px; font-weight: 600; color: rgba(178, 196, 235, .55); white-space: nowrap; }
+.gt-sched { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.gt-sched__item {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) 40px; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 16px;
+  background: rgba(143, 180, 255, .05); border: 1px solid transparent;
+  transition: background .2s ease, border-color .2s ease;
+}
+.gt-sched__item:hover { background: rgba(143, 180, 255, .10); }
+.gt-sched__item.is-now {
+  background: linear-gradient(135deg, rgba(79, 140, 255, .20), rgba(79, 140, 255, .07) 70%);
+  border-color: rgba(143, 180, 255, .38);
+  box-shadow: inset 3px 0 0 #6aa6ff, 0 10px 26px rgba(30, 70, 170, .22);
+}
+.gt-sched__time { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.gt-sched__time b { font-size: 12.5px; font-weight: 800; color: #a9c6ff; font-variant-numeric: tabular-nums; }
+.gt-sched__time i { font-style: normal; font-size: 10.5px; color: rgba(178, 196, 235, .48); font-variant-numeric: tabular-nums; }
+.gt-sched__body { min-width: 0; }
+.gt-sched__t { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.gt-sched__t > span { font-size: 14px; font-weight: 700; color: var(--text, #eef3ff); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gt-sched__next { font-style: normal; font-size: 10.5px; font-weight: 700; color: rgba(178, 196, 235, .55); border: 1px solid rgba(143, 180, 255, .18); border-radius: 999px; padding: 1px 7px; flex: 0 0 auto; }
+.gt-sched__onair { display: inline-flex; align-items: center; gap: 5px; font-style: normal; font-size: 10.5px; font-weight: 800; letter-spacing: .05em; color: #ffd76a; flex: 0 0 auto; }
+.gt-sched__ping { width: 6px; height: 6px; border-radius: 50%; background: #ffd76a; animation: gtPing 1.6s infinite; }
+@keyframes gtPing {
+  0% { box-shadow: 0 0 0 0 rgba(255, 215, 106, .55); }
+  70% { box-shadow: 0 0 0 7px rgba(255, 215, 106, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 215, 106, 0); }
+}
+.gt-sched__body p { margin: 3px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--text-2, rgba(226, 235, 255, .6)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gt-sched__bar { margin-top: 7px; height: 3px; border-radius: 999px; background: rgba(255, 255, 255, .09); overflow: hidden; }
+.gt-sched__bar > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #4f8cff, #8fd0ff); box-shadow: 0 0 8px rgba(127, 176, 255, .8); transition: width .6s linear; }
+.gt-sched__play {
+  width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(143, 180, 255, .22); cursor: pointer; padding: 0;
+  display: grid; place-items: center; color: #b9d0ff; background: rgba(143, 180, 255, .08);
+  transition: transform .15s, background .2s, color .2s, box-shadow .2s;
+}
+.gt-sched__play:hover { background: rgba(79, 140, 255, .25); color: #fff; }
+.gt-sched__play:active { transform: scale(.9); }
+.gt-sched__item.is-now .gt-sched__play { color: #fff; border-color: transparent; background: linear-gradient(145deg, #4f8cff, #3b6fe0); box-shadow: 0 8px 18px rgba(79, 140, 255, .42); }
+.gt-sched__eq { display: inline-flex; align-items: flex-end; gap: 2.5px; height: 16px; }
+.gt-sched__eq i { width: 3px; border-radius: 2px; background: #fff; height: 60%; animation: gtEq .9s ease-in-out infinite; }
+.gt-sched__eq i:nth-child(1) { height: 45%; animation-delay: -.25s; }
+.gt-sched__eq i:nth-child(2) { height: 95%; animation-delay: -.5s; }
+.gt-sched__eq i:nth-child(3) { height: 60%; animation-delay: -.75s; }
+@keyframes gtEq { 0%, 100% { transform: scaleY(.4); } 50% { transform: scaleY(1); } }
+
+/* 公网环境：隐藏后端连接 / API 地址 / 重新检测等内部调试信息（本机与局域网仍可见） */
+html[data-env="public"] .api-debug-only { display: none !important; }
+
+/* 浅色主题适配 */
+html:not([data-theme="dark"]) .gt-cal__card {
+  background: linear-gradient(155deg, rgba(244, 248, 255, .97), rgba(233, 241, 255, .95));
+  border-color: rgba(59, 130, 246, .16); box-shadow: 0 18px 44px rgba(50, 90, 180, .14); color: #1c2b4a;
+}
+html:not([data-theme="dark"]) .gt-cal__title,
+html:not([data-theme="dark"]) .gt-sched__head h3,
+html:not([data-theme="dark"]) .gt-sched__t > span { color: #16233f; }
+html:not([data-theme="dark"]) .gt-cal__tabs { background: rgba(59, 130, 246, .08); border-color: rgba(59, 130, 246, .14); }
+html:not([data-theme="dark"]) .gt-cal__tab { color: #5a6b8c; }
+html:not([data-theme="dark"]) .gt-cal__tab.is-active { color: #fff; }
+html:not([data-theme="dark"]) .gt-cal__week span { color: #8294b8; }
+html:not([data-theme="dark"]) .gt-cal__cell { background: rgba(59, 130, 246, .07); color: #243456; }
+html:not([data-theme="dark"]) .gt-cal__cell.is-out { background: transparent; color: #b3c0da; }
+html:not([data-theme="dark"]) .gt-cal__cell.is-selected:not(.is-today) { background: rgba(59, 130, 246, .14); }
+html:not([data-theme="dark"]) .gt-cal__day { border-top-color: rgba(59, 130, 246, .14); }
+html:not([data-theme="dark"]) .gt-cal__day-date { color: #3b82f6; }
+html:not([data-theme="dark"]) .gt-cal__day-label,
+html:not([data-theme="dark"]) .gt-cal__day-empty,
+html:not([data-theme="dark"]) .gt-sched__body p { color: #64748f; }
+html:not([data-theme="dark"]) .gt-cal__chip { background: rgba(59, 130, 246, .10); border-color: rgba(59, 130, 246, .22); color: #1e3a6e; }
+html:not([data-theme="dark"]) .gt-sched__item { background: rgba(59, 130, 246, .055); }
+html:not([data-theme="dark"]) .gt-sched__item.is-now { background: linear-gradient(135deg, rgba(59, 130, 246, .16), rgba(59, 130, 246, .05)); }
+html:not([data-theme="dark"]) .gt-sched__time i,
+html:not([data-theme="dark"]) .gt-sched__date { color: #8a99b8; }
+html:not([data-theme="dark"]) .gt-sched__bar { background: rgba(30, 58, 110, .10); }
+
+/* 桌面 ≥1024：日历与节目表双列同屏并隐藏 Tab（左日历 5 / 右节目 7） */
+@media (min-width: 1024px) {
+  .gt-cal__card { padding: 22px 24px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 26px; align-items: start; }
+  .gt-cal__tabs { display: none; }
+  .gt-cal__pane, .gt-cal__pane:not(.is-show) { display: block !important; }
+  #gtCalDatePane { padding-right: 24px; border-right: 1px solid rgba(143, 180, 255, .14); }
+  html:not([data-theme="dark"]) #gtCalDatePane { border-right-color: rgba(59, 130, 246, .14); }
+  .gt-cal__cell { height: 46px; font-size: 14px; }
+  .gt-sched { gap: 7px; }
+  .gt-sched__item { padding: 9px 14px; }
+}
+
+/* 窄屏 ≤360：压缩日历格与节目列，杜绝拥挤 */
+@media (max-width: 360px) {
+  .gt-cal__card { padding: 13px; border-radius: 18px; }
+  .gt-cal__grid, .gt-cal__week { gap: 3px; }
+  .gt-cal__cell { height: 38px; border-radius: 10px; font-size: 12.5px; }
+  .gt-sched__item { grid-template-columns: 40px minmax(0, 1fr) 36px; gap: 8px; padding: 9px 10px; }
+  .gt-sched__play { width: 36px; height: 36px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-sched__ping, .gt-cal__tab-live, .gt-sched__eq i { animation: none; }
+  .gt-cal__cell, .gt-sched__item, .gt-sched__bar > i { transition: none; }
+}
+
+/* P-QA 打磨：日历锚点/滚动定位避开固定顶栏；移动端节目单末行避开右下粒子 FAB 与底部 Tab */
+.gt-cal { scroll-margin-top: calc(var(--topbar-h, 56px) + 12px); }
+@media (max-width: 768px) {
+  .gt-cal__linepane #gtSched { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+}
