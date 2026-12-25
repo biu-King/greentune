@@ -1,8 +1,9 @@
 name: Deploy to GitHub Pages
 
+# v20261225v: 前端已迁至国内 Sealos 同域(greentune.sealoshzh.site)，GitHub Pages 旧站停用。
+# 移除 push master 自动触发；仅保留手动 workflow_dispatch 以备将来需要时临时启用。
+# 站点本体需在 Settings→Pages 手动 Disable 才会下线。
 on:
-  push:
-    branches: [master]
   workflow_dispatch:
 
 permissions:
