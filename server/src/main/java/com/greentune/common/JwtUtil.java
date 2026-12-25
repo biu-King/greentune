@@ -13,13 +13,20 @@ import java.util.Date;
 @Component
 public class JwtUtil {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(JwtUtil.class);
+
     private final SecretKey key;
     private final long expireMillis;
 
     public JwtUtil(@Value("${gt.jwt.secret}") String secret,
                    @Value("${gt.jwt.expire-hours:168}") long expireHours) {
-        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
+        this.key = Keys.hmacShaKeyFor(keyBytes);
         this.expireMillis = expireHours * 3600_000L;
+        if (secret.contains("greentune-dev-secret") || keyBytes.length < 48) {
+            log.warn("[安全告警] JWT 正在使用开发默认/弱密钥（{} 字节）。公网部署前必须在服务器/Sealos 配置环境变量 GT_JWT_SECRET（>=48 字节随机串），否则令牌可被伪造！",
+                    keyBytes.length);
+        }
     }
 
     /** sub=用户id, claim role=user|admin */

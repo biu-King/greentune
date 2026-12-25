@@ -1,30 +1,78 @@
 package com.greentune.config;
 
 import com.greentune.common.AuthInterceptor;
+import com.greentune.common.RateLimitInterceptor;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
+import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+import java.io.IOException;
 
 @Configuration
 @RequiredArgsConstructor
 public class WebConfig implements WebMvcConfigurer {
 
     private final AuthInterceptor authInterceptor;
+    private final RateLimitInterceptor rateLimitInterceptor;
+
+    /** CORS 白名单（逗号分隔，支持 Spring 通配模式）；可用环境变量 GT_CORS_ALLOWED_ORIGINS 覆盖 */
+    @org.springframework.beans.factory.annotation.Value(
+            "${gt.cors.allowed-origins:https://biu-king.github.io,http://localhost:*,http://127.0.0.1:*,http://10.*:*,http://192.168.*:*,http://172.*:*,https://greentune.sealoshzh.site}")
+    private String[] allowedOrigins;
+
+    /**
+     * Private Network Access：公网 HTTPS 页面（如 GitHub Pages）请求用户本机
+     * http://localhost:9090 时，Chrome/Edge 要求预检响应携带
+     * Access-Control-Allow-Private-Network: true，否则拦截。
+     * 对所有 /api/** 响应（含 OPTIONS 预检）统一打上该头。
+     */
+    @Bean
+    public FilterRegistrationBean<OncePerRequestFilter> privateNetworkHeaderFilter() {
+        FilterRegistrationBean<OncePerRequestFilter> registration = new FilterRegistrationBean<>();
+        registration.setFilter(new OncePerRequestFilter() {
+            @Override
+            protected void doFilterInternal(HttpServletRequest request,
+                                            HttpServletResponse response,
+                                            FilterChain filterChain) throws ServletException, IOException {
+                response.setHeader("Access-Control-Allow-Private-Network", "true");
+                filterChain.doFilter(request, response);
+            }
+        });
+        registration.addUrlPatterns("/api/*");
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        return registration;
+    }
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
+        // 限流先于鉴权：仅保护登录/注册/管理登录与搜索入口（内存滑动窗口，单实例）
+        registry.addInterceptor(rateLimitInterceptor)
+                .addPathPatterns("/api/auth/login", "/api/auth/register", "/api/auth/admin-login",
+                        "/api/search", "/api/search/suggest")
+                .order(0);
+        // 鉴权：GET 浏览公开（有 token 则解析个性化）、非 GET 需登录、/api/admin/** 需 admin
         registry.addInterceptor(authInterceptor)
                 .addPathPatterns("/api/**")
-                .excludePathPatterns("/api/auth/**");
+                .excludePathPatterns("/api/auth/**")
+                .order(1);
     }
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
-        // 前端静态站（本地 8766 / GitHub Pages / traesite）跨域调试
+        // 来源收敛为可配置白名单（gt.cors.allowed-origins / GT_CORS_ALLOWED_ORIGINS）：
+        // 默认覆盖 GitHub Pages、本机与局域网开发、Sealos 域名，不再对任意 Origin 放行。
         registry.addMapping("/api/**")
-                .allowedOriginPatterns("*")
+                .allowedOriginPatterns(allowedOrigins)
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
                 .maxAge(3600);

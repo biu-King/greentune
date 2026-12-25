@@ -46,8 +46,11 @@ mybatis-plus:
     map-underscore-to-camel-case: true
 
 gt:
+  cors:
+    # 允许的跨域来源（逗号分隔，支持 Spring 通配模式）；公网部署用环境变量 GT_CORS_ALLOWED_ORIGINS 覆盖
+    allowed-origins: ${GT_CORS_ALLOWED_ORIGINS:https://biu-king.github.io,http://localhost:*,http://127.0.0.1:*,http://10.*:*,http://192.168.*:*,http://172.*:*,https://greentune.sealoshzh.site}
   jwt:
-    # 演示密钥；生产环境用环境变量 GT_JWT_SECRET 覆盖
+    # 本地开发默认密钥（含 dev 标记，启动会打印安全告警）；公网部署必须用环境变量 GT_JWT_SECRET 注入 >=48 字节强随机密钥
     secret: ${GT_JWT_SECRET:greentune-dev-secret-please-change-in-prod-0123456789abcdef}
     expire-hours: 168
   redis:
@@ -69,11 +72,15 @@ spring:
   sql:
     init:
       mode: ALWAYS
+      # data.sql 为固定主键的种子 INSERT：对已初始化的文件库重复执行会主键冲突。
+      # 跳过已存在种子行的冲突，保证「文件库重启」与「全新空库首启」都能成功（幂等启动）。
+      continue-on-error: true
       schema-locations: classpath:db/schema-h2.sql
       data-locations: classpath:db/data.sql
   h2:
     console:
-      enabled: true
+      # 安全默认关闭，避免公网暴露空密码数据库控制台；本机开发如需使用设环境变量 GT_H2_CONSOLE_ENABLED=true
+      enabled: ${GT_H2_CONSOLE_ENABLED:false}
       path: /h2-console
 
 ---
