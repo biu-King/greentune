@@ -1376,11 +1376,35 @@
 
     var lineIdx = tl.currentLine(songTime);
     var lineChanged = lineIdx !== lyricState.curLine;
-    if (lineChanged) lyricState.curLine = lineIdx;
+    if (lineChanged) {
+      lyricState.curLine = lineIdx;
+      // L5 歌词随动: 换行事件 → 粒子层温和脉冲 (particles.js 读 window.__gtLyricFx.lineSeq)
+      try {
+        var lf = window.__gtLyricFx || (window.__gtLyricFx = { lineSeq: 0, lineIndex: -1 });
+        lf.lineSeq++;
+        lf.lineIndex = lineIdx;
+      } catch (eFx) {}
+    }
 
     var w = tl.hasWords ? tl.currentWord(songTime) : null;
     var wordChanged = w && w.lineIndex !== lyricState.curWord;
     if (wordChanged) lyricState.curWord = w.lineIndex;
+
+    // L5.1 行内进度随动: 每帧写当前行 0..1 演唱进度, 粒子层在演唱期间保持温和流动
+    try {
+      var lfp = window.__gtLyricFx || (window.__gtLyricFx = { lineSeq: 0, lineIndex: -1 });
+      if (lineIdx >= 0 && tl.lines[lineIdx]) {
+        var curLine = tl.lines[lineIdx];
+        var nextLine = tl.lines[lineIdx + 1];
+        var lineStart = curLine.time || 0;
+        var lineEnd = curLine.endTime || (nextLine ? nextLine.time : lineStart + 5);
+        lfp.active = 1;
+        lfp.progress = Math.max(0, Math.min(1, (songTime - lineStart) / Math.max(0.4, lineEnd - lineStart)));
+      } else {
+        lfp.active = 0;
+        lfp.progress = 0;
+      }
+    } catch (eProg) {}
 
     lyricRoots().forEach(function (root) {
       if (lineChanged) {
@@ -1792,7 +1816,11 @@
   // 暂停 / 页面隐藏立即停循环，零开销。无分析器（跨域音频）时降级为合成心跳节拍。
 
   var viz = { ac: null, analyser: null, data: null, raf: 0, failed: false, eq: null, eqPreset: 'off' };
-  var audioFx = { raf: 0, energy: 0, bass: 0, beat: 0, bassAvg: 0, playing: false, lastBeat: 0 };
+  var audioFx = { raf: 0, energy: 0, bass: 0, beat: 0, bassAvg: 0, playing: false, lastBeat: 0,
+    beatSeq: 0,      // 节拍事件计数 (粒子层据此放出涟漪)
+    bpmPeriod: 0.5,  // BPM 估计 → 节拍周期(秒), 涟漪按此速度扩散
+    gaps: [],        // 最近 8 个节拍间隔(ms), 取中位数估 BPM
+    hbOn: false };
 
   /* ============ 音效均衡器 (WebAudio BiquadFilter 三段) ============ */
   var EQ_PRESETS = {
@@ -1870,8 +1898,20 @@
       // 节拍检测：低频突增超过滑动均值 → beat 脉冲（指数衰减）
       var now = performance.now();
       if (b > audioFx.bassAvg + 0.08 && b > 0.22 && now - audioFx.lastBeat > 140) {
+        var gap = now - audioFx.lastBeat;
         audioFx.lastBeat = now;
         audioFx.beat = 1;
+        audioFx.beatSeq++;
+        // BPM 估计: 最近 8 个节拍间隔取中位数 → 周期(秒), 限幅 50~214 BPM, 平滑收敛
+        if (gap > 140 && gap < 1300) {
+          audioFx.gaps.push(gap);
+          if (audioFx.gaps.length > 8) audioFx.gaps.shift();
+          if (audioFx.gaps.length >= 4) {
+            var sorted = audioFx.gaps.slice().sort(function (x, y) { return x - y; });
+            var target = Math.max(0.28, Math.min(1.2, sorted[sorted.length >> 1] / 1000));
+            audioFx.bpmPeriod += (target - audioFx.bpmPeriod) * 0.3;
+          }
+        }
       }
     } else if (audioFx.playing) {
       // 降级：合成 1.9Hz 心跳节拍，粒子仍有律动
@@ -1880,6 +1920,9 @@
       audioFx.energy += (0.22 + hb * 0.5 - audioFx.energy) * 0.2;
       audioFx.bass += (hb - audioFx.bass) * 0.3;
       if (hb > audioFx.beat) audioFx.beat = hb;
+      // 心跳上升沿 → 节拍事件 (周期固定 1/1.9s)
+      if (hb > 0.8 && !audioFx.hbOn) { audioFx.hbOn = true; audioFx.beatSeq++; audioFx.bpmPeriod = 1 / 1.9; }
+      else if (hb < 0.3) audioFx.hbOn = false;
     }
     audioFx.beat *= 0.9;
     window.__gtAudioEnergy = audioFx;
@@ -2282,6 +2325,7 @@
     if (audioFx.raf) cancelAnimationFrame(audioFx.raf);
     audioFx.raf = 0;
     audioFx.energy = 0; audioFx.bass = 0; audioFx.beat = 0; audioFx.bassAvg = 0;
+    audioFx.gaps.length = 0; audioFx.hbOn = false; // 换歌/暂停后重新估 BPM
     window.__gtAudioEnergy = audioFx;
     try {
       var ambRs0 = document.documentElement.style;
