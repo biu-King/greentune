@@ -155,7 +155,7 @@
     return {
       id: 'qq_' + s.songmid,
       source: 'qq',
-      title: s.name || '',
+      title: String(s.name || '').replace(/<[^>]+>/g, ''),
       artist: s.artistNames || ((s.artists || []).join(' / ')) || '未知歌手',
       album: s.albumName || '',
       duration: s.duration || 0,
@@ -190,7 +190,7 @@
     return {
       id: 'kg_' + s.hash,
       source: 'kugou',
-      title: s.name || '',
+      title: String(s.name || '').replace(/<[^>]+>/g, ''),
       artist: s.artistNames || ((s.artists || []).join(' / ')) || '未知歌手',
       album: s.albumName || '',
       duration: s.duration || 0,
@@ -209,7 +209,7 @@
     return {
       id: 'ne_' + s.id,
       source: 'netease',
-      title: s.name || '',
+      title: String(s.name || '').replace(/<[^>]+>/g, ''),
       artist: s.artistNames || ((s.artists || []).map(function (a) { return a.name; }).join(' / ')) || '未知歌手',
       album: s.albumName || '',
       duration: s.duration || 0,

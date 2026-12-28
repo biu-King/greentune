@@ -1,6 +1,7 @@
 package main
 
 import (
+	"regexp"
 	"encoding/json"
 	"fmt"
 	"net/url"
@@ -309,7 +310,7 @@ func (s *KugouService) getPlayInfo(hash string) kugouPlayInfo {
 }
 
 func cleanKugouField(s string) string {
-	s = strings.ReplaceAll(s, "<[^>]+>", "")
+	s = regexp.MustCompile(`<[^>]+>`).ReplaceAllString(s, "")
 	return strings.TrimSpace(s)
 }
 
