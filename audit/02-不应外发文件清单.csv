@@ -1,0 +1,14 @@
+﻿编号,文件/目录,体量,敏感点与证据,建议处置,优先级
+F-01,research/（23 个文件）,2.0MB,gqh.cookie 含 PHPSESSID 与 server_session；report_draft.md 记录未授权聚合与侵权风险；其余为第三方站点抓取的 HTML/JS,整目录移出仓库；清历史；轮换会话；研究结论存内部文档,P0
+F-02,server/data/,114KB,greentune.mv.db 为 H2 数据库，含 t_admin/t_user 与密码哈希；.lock.db 暴露运行状态,删除并加入 .gitignore；生产库不入库；更换默认管理员密码,P0
+F-03,cpo-final.log* / cpo-live.log*（4 个）,6.7KB,含 Windows 用户名与本机路径、cpolar client id、25209532.r49.cpolar.top 隧道地址,删除日志；更换 cpolar 凭据；.gitignore 补 *.log.*,P0
+F-04,bug2.mp4 / bug3.mp4,32MB,缺陷复现录屏，含内部操作过程与页面状态,移出发布目录存内部缺陷库；.gitignore 补 *.mp4,P1
+F-05,.screenshots/（352 个文件）,44MB,内部 QA 截图，含 GitHub 登录页（内部实例 usw-1）、桌面应用列表、测试用假评论,移出仓库；样例脱敏后少量保留,P1
+F-06,cpolar_bin/ + cpolar_extracted2/,9MB,cpolar 可执行文件与 Windows 安装包，受第三方 EULA 约束,删除；需要时从官方渠道安装,P1
+F-07,_fe_server.js、_http_server.js、_diag_flicker.html、test_bug.py,11KB,调试服务器硬编码 D:/Users/李炳辉biubiu；诊断页依赖 bug2/bug3；测试脚本硬编码 localhost:8765,移入私有开发目录或删除；发布白名单排除,P1
+F-08,greentune-go/greentune.exe~、greentune-go/public/index.html,18MB 目录,Windows 编译产物备份；旧前端副本 v20261218p 仍含聚合 QQ/酷狗/网易云完整曲库文案,删除二进制备份；旧副本同步或下线；.gitignore 补 *.exe~,P1
+F-09,server/src/main/resources/application.yml:50-56,4KB,JWT 默认密钥 greentune-dev-secret...；H2 用户 sa 空密码；MySQL 默认 root 空密码,生产仅用环境变量；默认值改随机并失效,P0
+F-10,server/src/main/resources/db/data.sql:13-20,20.6KB,公开种子含 admin/demo/xiaoya/azhe 的 bcrypt 哈希与昵称、邮箱,公开种子不携带可登录哈希；默认账号首登改密；生产不加载演示账号,P1
+F-11,deploy.ps1:49、start-all*.bat、run-cpolar.bat,14KB,本机绝对路径、Sealos 模板调用方式、cpolar 启动命令,移入私有运维仓库；README 只留通用说明,P2
+F-12,.sealos/,28KB,部署模板含 jwt_secret 变量与镜像/端口拓扑,保留可运行版本并移除默认密钥占位；或转私有,P2
+F-13,assets/img/banner/（banner-1..3）,647KB,根站未引用，仅旧 Go 副本使用；带 TC260 AIGC 标识与第三方 ContentProducer 编码,不用则删除；使用则保留元数据并标注 AI 生成,P1

@@ -1,0 +1,20 @@
+﻿编号,资产,使用位置,权利/许可状态,证据,建议署名/处置,审核状态
+K-01,本地 12 首 MP3 与歌词,assets/audio/；assets/js/local.js:1-33,站内原创合成，署名绿音工作室；可商用,local.js 头部注释说明为本地合成；12 个文件无 ID3 版权字段,版权页声明原创；写入作者/版权/年份 ID3；保留生成脚本,已核实
+K-02,本地 12 张 SVG 封面,assets/img/covers/lc1-12.svg；local.js:42,站内生成，无第三方素材,封面路径由 assets/img/covers/ + id + .svg 拼接，均为几何渐变 SVG,标注设计者/生成方式；可继续使用,已核实
+K-03,场景图 8 张,assets/img/scenes/；index.html:683-691,Pexels License，可商用/修改/无需署名；作者与来源页齐全,credits.json:1-15 逐张记录 Pexels ID、作者、页面；EXIF 可对上 Aleksandar Pasaric、Wendy Wei 等,保留 credits.json；站内图片来源页展示作者与链接；love.jpg 建议换图,可溯源
+K-04,轮播/活动/封面图 b1-b3、m1-m12、s1-s5、fb1-fb8,index.html:398-599；ins-2026.css:818-855,无来源记录，许可不明；部分 EXIF 有作者名但不足以替代授权记录,m9-m12 的 EXIF/XMP 出现 Daniel Xavier、WendyWei、ALEKSANDAR PASARIC；s/fb/b 仅 JFIF/ICC,逐张补 Pexels/Unsplash 页面与作者；下一发布窗口前补不齐的替换；建图片来源页,不可溯源
+K-05,banner-1..3（AI 生成）,greentune-go/public/index.html:206-240,AI 生成合成内容；带 TC260 AIGC 标识与 C2PA 清单，生成方为第三方主体,XMP 含 TC260:AIGC Label=1、ContentProducer=001191110102MACQD9K64013851 与 urn:c2pa,保留原始元数据；页面提示 AI 生成；核实生成工具授权与主体；根站不用则删除,待确认
+K-06,可识别人像图（m9、m11、s1 等）,index.html:483-582；slide 5/9 写真位,来源未记录；即使来自 Pexels，许可也不得暗示人物为产品背书,m9、m11 为清晰正面人像；s1 为美妆特写；页面配 EXCLUSIVE/PREMIUM/GIRL CRUSH 营销语,换风景/静物，或取得模特授权与来源记录；避免在会员营销位使用,待确认
+K-07,Google Fonts 四款字体,index.html:69-73,Orbitron、Rajdhani、Manrope、Noto Serif SC 均为 SIL OFL 1.1，可商用与再分发,外链 fonts.googleapis.com；仓库无字体文件、无 OFL 文本,自托管 WOFF2 并附 OFL 与版权声明；或改系统字体,可合规
+K-08,Three.js r128,index.html:1305；assets/vendor/three/three.min.js:1-6,MIT,文件头 Copyright 2010-2021 Three.js Authors / SPDX-License-Identifier: MIT,保留版权头；许可页列入 MIT 与版权人,合规
+K-09,Howler / WaveSurfer / Sortable,index.html:1301-1303,均为 MIT,Howler 头 (c) 2013-2020 James Simpson MIT；Sortable 头 Sortable 1.15.7 - MIT；WaveSurfer 无头部声明,统一登记；WaveSurfer 从官方仓库补 LICENSE 与版本号,基本合规
+K-10,APlayer,index.html:81-82；assets/vendor/aplayer/APlayer.min.css,项目注释称 MIT，但 vendor CSS 无许可头、仓库无 LICENSE,index.html:81 注释 APlayer (MIT)；文件本身无版权信息,补 APlayer LICENSE 与版本号；保留布局/类名体系说明,待补证
+K-11,Lyrica / Vissonance,index.html:1313-1314；assets/vendor/Lyrica.umd.js、vissonance.umd.js,仓库内无许可头、无 LICENSE、无版本，许可不明,两个 UMD 文件仅 UMD 包装，无 copyright/license 字段；全仓 license 检索为空,从上游确认许可证并补文件；无法确认则替换,待确认
+K-12,iTunes 试听片段与元数据,sources.js:9、79-97,受 Apple/iTunes 条款约束，仅限试听推广；不得下载、再分发或完整播放,previewUrl 映射为 src、preview:true；播放器对 preview 有保护逻辑,保留试听标识；禁止缓存/下载；不混入完整曲库计数,待法务
+K-13,Audius 曲目,sources.js:4、252-308,代码注释称 CC 授权，但 Audius 曲目授权由上传者逐曲决定,注释原文“开源音乐平台，提供完整长度可播放音频流(CC 授权)”；代码未读取每首 license 字段,逐曲读取并展示授权；无明确授权不下发；避免开放授权统称,待核验
+K-14,LRCLIB 歌词,sources.js:331-449,社区歌词库，不保证权利清晰；商用/公开展示有风险,通过 lrclib.net/api/ 拉取 plainLyrics/syncedLyrics 并直接展示,改用授权歌词或自制/空歌词；保留则标注来源并建下架通道,待法务
+K-15,网易云/QQ/酷狗音源与封面,online.js:46-200；NetEaseService.java:79-81,未授权聚合；封面经后端返回第三方 CDN 地址，前端 preconnect 到 p1/p2.music.126.net 形成热链,online.js:363 明确第三方未授权聚合、不承诺版权、仅供个人学习；index.html:59-62 预连接,公开站移除入口；保留仅限本地个人学习并默认关闭；封面改自有占位或授权图,待授权
+K-16,《晴天》完整歌词,assets/data/lyrics.json,未授权复制完整歌词 65 行，含词曲编署名,JSON 含 song=晴天、artist=周杰伦、netease_id=2668397359 与全部行文本,立即下线；替换为不含歌词文本的时间轴或授权内容；清历史同文件,待法务
+K-17,第三方平台名称/视觉风格,app.js:64-74；旧副本:19；ins-2026.css:723,商标性使用与仿冒风格风险；旧副本直接用平台名，根站替换为绿音无损/绿音精选/绿音云仍可能混淆来源,旧副本 description/页脚直接列平台名；brandText() 做品牌替换；CSS 注释“酷狗式”,停止对外文案使用他方商标与“同款/风格”描述；用中性表述；旧副本下线,待法务
+K-18,双旦祝福与活动文案,app.js:7934-7948,站内原创短句与祝福语，无第三方来源,6 条季节文案 + 5 条彩蛋文案，均为中文原创；未使用歌词或商标,继续使用；节后归档到往期活动文案库,已核实
+K-19,音乐人生日资料,app.js:7031-7046,事实性资料，权利风险低；但无来源、无核验日期，准确性待确认,14 条“月-日+姓名+搜索词”，注释称高置信度，未附来源,逐条补权威来源与核验日期；错误条目下线；页面标注资料整理供参考,待核

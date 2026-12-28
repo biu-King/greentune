@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>绿音 GreenTune 内容与版权核对报告 · 2026-12-28</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --ink:#161a22; --ink2:#4b5566; --line:#e3e7ee;
+    --brand:#1f8a5f; --brand-soft:#e8f5ef;
+    --p0:#b3261e; --p0bg:#fdecea; --p1:#a35b00; --p1bg:#fff4e2; --p2:#41556e; --p2bg:#eef2f7;
+    --ok:#1f7a4d; --okbg:#e8f5ef;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  a{color:#155e75;text-decoration:none;border-bottom:1px solid #b9d7e2}
+  a:hover{background:#e6f4f8}
+  .wrap{max-width:1180px;margin:0 auto;padding:34px 22px 70px}
+  header.hero{background:linear-gradient(135deg,#0d2b22,#123c47 60%,#1b2a4a);color:#eef7f4;border-radius:16px;padding:30px 32px}
+  .hero h1{margin:0 0 8px;font-size:27px;letter-spacing:.5px}
+  .hero p{margin:4px 0;color:#c9ded8;font-size:13.5px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .chip{font-size:12px;padding:4px 10px;border:1px solid rgba(255,255,255,.28);border-radius:999px;color:#e8f3ef}
+  nav.toc{position:sticky;top:0;z-index:9;background:rgba(246,247,249,.94);backdrop-filter:blur(8px);display:flex;flex-wrap:wrap;gap:6px;padding:10px 0;margin:18px 0 8px;border-bottom:1px solid var(--line)}
+  nav.toc a{font-size:13px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:#fff;border-bottom:1px solid var(--line)}
+  h2{font-size:20px;margin:34px 0 12px;padding-left:10px;border-left:4px solid var(--brand)}
+  h3{font-size:16px;margin:24px 0 8px}
+  p.lead{color:var(--ink2);margin:6px 0 14px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:16px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .card b{display:block;font-size:26px;line-height:1.2}
+  .card span{font-size:12.5px;color:var(--ink2)}
+  .card.p0 b{color:var(--p0)} .card.p1 b{color:var(--p1)} .card.p2 b{color:var(--p2)} .card.ok b{color:var(--ok)}
+  .concl{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 20px 14px}
+  .concl ol{margin:8px 0 0;padding-left:22px}
+  .concl li{margin:8px 0}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13.2px}
+  th,td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+  th{background:#eef3f1;color:#1f3d34;font-weight:700;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:#fafcff}
+  td.id{white-space:nowrap;font-weight:700;color:#1f3d34}
+  td.pos{min-width:170px}
+  td.ev{color:#2c3442}
+  .tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:999px;white-space:nowrap;font-weight:700}
+  .tag.p0{background:var(--p0bg);color:var(--p0)}
+  .tag.p1{background:var(--p1bg);color:var(--p1)}
+  .tag.p2{background:var(--p2bg);color:var(--p2)}
+  .tag.ok{background:var(--okbg);color:var(--ok)}
+  .status{font-size:12px;color:#5a4a00;background:#fff8dd;border:1px solid #f0e2a8;padding:1px 6px;border-radius:5px;white-space:nowrap}
+  .status.ok{color:#145c3a;background:#e8f5ef;border-color:#bfe3d3}
+  .note{background:#fffdf3;border:1px solid #ecdfae;border-left:4px solid #d9a900;border-radius:8px;padding:12px 16px;margin:14px 0;font-size:13.5px}
+  .note.red{background:#fdf2f1;border-color:#efc7c3;border-left-color:var(--p0)}
+  .note.green{background:#eff9f4;border-color:#c6e6d7;border-left-color:var(--brand)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:820px){.grid2{grid-template-columns:1fr}}
+  ul.tight{margin:6px 0 0;padding-left:20px}
+  ul.tight li{margin:4px 0}
+  footer.foot{margin-top:44px;padding-top:14px;border-top:1px solid var(--line);color:#6b7482;font-size:12.5px}
+  .nowrap{white-space:nowrap}
+  @media print{nav.toc{display:none}body{background:#fff}.wrap{padding:0}header.hero{border-radius:0}table{font-size:11px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <h1>绿音 GreenTune 内容与版权核对报告</h1>
+  <p>范围：页面文案、死链、占位与测试痕迹；不应外发文件；第三方音源 / 图片 / 字体版权；双旦活动后两周内容排期。</p>
+  <p>仓库：biu-King/greentune · 当前提交 e6dceb1（v20261228c）· 工作区干净 · 审计日期 2026-12-28 · 只读审计，未改代码、未提交、未部署。</p>
+  <div class="chips">
+    <span class="chip">29 项内容问题</span>
+    <span class="chip">13 类不应外发文件</span>
+    <span class="chip">19 项版权资产</span>
+    <span class="chip">1/4–1/17 两周排期</span>
+    <span class="chip">每条附文件路径与行号</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <a href="#summary">结论摘要</a>
+  <a href="#issues">一、内容问题清单</a>
+  <a href="#files">二、不应外发文件</a>
+  <a href="#rights">三、版权清单</a>
+  <a href="#schedule">四、双旦后两周排期</a>
+  <a href="#pending">五、待确认事项</a>
+  <a href="#method">方法与限制</a>
+</nav>
+
+<h2 id="summary">结论摘要</h2>
+<div class="cards">
+  <div class="card p0"><b>5</b><span>P0 立即处置</span></div>
+  <div class="card p1"><b>19</b><span>P1 本周处置</span></div>
+  <div class="card p2"><b>5</b><span>P2 排期优化</span></div>
+  <div class="card"><b>13</b><span>不应外发类别</span></div>
+  <div class="card"><b>19</b><span>版权资产条目</span></div>
+  <div class="card ok"><b>2</b><span>已合规可复用</span></div>
+</div>
+
+<div class="concl">
+<ol>
+  <li><b>最紧急的不是文案，而是发布范围。</b>GitHub Pages 工作流把仓库根目录整仓上传（<a href="../.github/workflows/deploy.yml#L27-L34">deploy.yml:27-34</a>），导致 <a href="../research/gqh.cookie">research/gqh.cookie</a>（含有效 PHPSESSID）、<a href="../server/data/greentune.mv.db">server/data/greentune.mv.db</a>、带本机用户名的日志等可被直接下载。处置优先级高于任何内容更新。</li>
+  <li><b>版权风险集中在四处：</b>未授权聚合音源且把第三方品牌替换为自有品牌（<a href="../assets/js/online.js#L360-L365">online.js:360-365</a>、<a href="../assets/js/app.js#L64-L74">app.js:64-74</a>）；<a href="../assets/data/lyrics.json">lyrics.json</a> 收录《晴天》65 行完整歌词；除 8 张场景图外，轮播/封面图无可溯源记录；3 张 banner 为带 TC260 AIGC 标识的 AI 生成图但页面未提示。</li>
+  <li><b>“无损”口径与实际不符。</b>页面写“320kbps 无损”“FLAC 无损”，但音质切换只改按钮文字（<a href="../assets/js/app.js#L5488-L5492">app.js:5488-5492</a>、<a href="../assets/js/app.js#L5520-L5528">app.js:5520-5528</a>）；本地音频为 19–36 秒、222–423KB 的 MP3，服务端三档音质也指向同一文件（<a href="../server/src/main/resources/db/data.sql#L84-L90">data.sql:84-90</a>）。</li>
+  <li><b>存在明显占位与开发者痕迹：</b>11 个“了解更多”按钮无响应；《服务条款》《隐私政策》指向 <code>javascript:void(0)</code>；第三方登录仅提示“暂未接入”；歌词空状态直接显示 <code>python tools/fetch_lyrics.py</code> 命令（<a href="../assets/js/app.js#L1296">app.js:1296</a>）。</li>
+  <li><b>公网离线时用虚构数据撑页面。</b>18 位虚构艺人（含粉丝数、专辑数）、15 个虚构歌单（含播放量）、12 条虚构热评（含点赞数），且在公网环境主动隐藏“离线”提示（<a href="../assets/js/app.js#L3991-L3993">app.js:3991-3993</a>、<a href="../assets/js/app.js#L4478-L4481">app.js:4478-4481</a>）。年度报告已有“演示数据”标识，可作为整改范本。</li>
+  <li><b>双旦收口本身较轻：</b>飘雪与徽章在 1 月 3 日后自动停止（<a href="../assets/js/app.js#L7933-L7963">app.js:7933-7963</a>），但“双旦知音”徽章会对已解锁用户长期展示“12/24-1/3”过期提示，需要改为纪念徽章文案；两周排期按“合规底座 → 换季 → 春节预热”推进。</li>
+</ol>
+</div>
+
+<div class="note red">
+  <b>发布建议（不在本次授权范围）：</b>在 P0-01 清退与凭据轮换完成前，建议暂停对 GitHub Pages 的发布；如必须发布，先将上传路径改为白名单（仅 <code>index.html</code>、<code>404.html</code>、<code>robots.txt</code>、<code>sitemap.xml</code>、<code>assets/</code>），并确认历史提交中的 cookie 与数据库文件已从可访问历史移除。是否执行由用户当轮明确授权。
+</div>
+
+<h2 id="issues">一、内容问题分类清单</h2>
+<p class="lead">按严重度排序。“位置”为文件与行号；“证据”为原文或可复核事实；“状态”区分已核实、待确认、待法务、待授权。</p>
+
+<table>
+<thead>
+<tr><th>ID</th><th>级别</th><th>类别</th><th>位置</th><th>证据</th><th>建议处置</th><th>状态</th></tr>
+</thead>
+<tbody>
+
+<tr>
+  <td class="id">C-01</td><td><span class="tag p0">P0</span></td><td>发布安全 / 敏感文件</td>
+  <td class="pos"><a href="../.github/workflows/deploy.yml#L27-L34">.github/workflows/deploy.yml:27-34</a><br><a href="../research/gqh.cookie">research/gqh.cookie</a><br><a href="../server/data/greentune.mv.db">server/data/greentune.mv.db</a></td>
+  <td class="ev">Pages 构建 <code>path: .</code> 上传整仓；cookie 第 5 行含 <code>PHPSESSID</code> 与会话令牌；数据库文件 120KB 含管理员/用户表；日志第 1 行含 <code>C:\Users\李炳辉biubiu</code> 与本机路径。</td>
+  <td>改为白名单发布；清退敏感文件并清理可访问历史；轮换 GitHub / cpolar / 站点会话凭据。由代码工程师执行，测试复测直链是否 404。</td>
+  <td><span class="status">待授权</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-02</td><td><span class="tag p0">P0</span></td><td>版权 / 歌词</td>
+  <td class="pos"><a href="../assets/data/lyrics.json#L1-L80">assets/data/lyrics.json:1-80</a><br><a href="../assets/js/app.js#L1245-L1275">assets/js/app.js:1245-1275</a></td>
+  <td class="ev">收录《晴天》全词 65 行，含 <code>netease_id: 2668397359</code>、作词/作曲/编曲署名；作为后端无歌词时的本地兜底直接展示。</td>
+  <td>下线全文歌词；改为授权歌词、自制歌词或仅保留时间轴不含文本；若保留元数据，去掉来源平台 ID。</td>
+  <td><span class="status">待法务</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-03</td><td><span class="tag p0">P0</span></td><td>版权 / 第三方音源</td>
+  <td class="pos"><a href="../assets/js/online.js#L360-L365">assets/js/online.js:360-365</a><br><a href="../assets/js/app.js#L64-L74">assets/js/app.js:64-74</a><br><a href="../assets/js/app.js#L828-L840">assets/js/app.js:828-840</a></td>
+  <td class="ev">代码自述“第三方未授权聚合源……不承诺稳定性与版权，仅供个人学习”；<code>brandText()</code> 把“网易云音乐/酷狗音乐/QQ音乐/iTunes/Audius/LRCLIB”分别替换为“绿音云/绿音精选/绿音无损/绿音曲库/绿音开放/逐字歌词”，在公开展示层移除来源标识。</td>
+  <td>公开站剥离未授权音源入口与榜单；停止品牌替换式文案；如继续聚合，需取得授权并保留来源署名。至少先恢复“来源：××”标识，避免自有品牌暗示。</td>
+  <td><span class="status">待授权</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-04</td><td><span class="tag p0">P0</span></td><td>文案失实 / 音质</td>
+  <td class="pos"><a href="../index.html#L421">index.html:421</a>、<a href="../index.html#L1178">:1178</a><br><a href="../assets/js/app.js#L5488-L5492">app.js:5488-5492</a><br><a href="../server/src/main/resources/db/data.sql#L84-L90">data.sql:84-90</a></td>
+  <td class="ev">首屏写“320kbps 无损 随时畅享”“VIP 曲目全解锁”；播放器可切“128k / 320k / FLAC（无损）”，但代码只改按钮文字，不切换文件；本地 MP3 实际 19–36 秒、222–423KB；服务端 standard/exhigh/lossless 三档 URL 全部指向同一 MP3。</td>
+  <td>删除“无损”“FLAC”“全解锁”表述，改为“标准 / 高清（试听片段）”；音质档位要么真正切换文件，要么下线该控件；服务端三档音质字段同步修正。</td>
+  <td><span class="status ok">已核实</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-05</td><td><span class="tag p0">P0</span></td><td>商标 / 旧副本</td>
+  <td class="pos"><a href="../greentune-go/public/index.html#L19">greentune-go/public/index.html:19</a>、<a href="../greentune-go/public/index.html#L341-L342">:341-342</a>、<a href="../greentune-go/public/index.html#L401">:401</a></td>
+  <td class="ev">旧副本 v20261218p 的 description 与页脚明写“聚合 QQ 音乐、酷狗音乐、网易云音乐完整曲库”，侧栏/页签直接叫“酷狗音乐”“网易云热歌”“QQ 音乐巅峰榜”；根站已是 v20261228c 并做了去品牌化。</td>
+  <td>确认 Render / Go 服务是否仍在对外提供该副本；若在，立即下线或同步根站文案；长期只保留一份前端源，避免两套口径。</td>
+  <td><span class="status">待确认</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-06</td><td><span class="tag p1">P1</span></td><td>死链 / 死按钮</td>
+  <td class="pos"><a href="../index.html#L411">index.html:411</a>、428、445、462、479、501、518、540、557、579、596</td>
+  <td class="ev">11 张轮播每张都有“了解更多”按钮，<code>app.js</code> 中未检索到对应选择器或事件绑定；只有“立即播放”（<code>data-play-album</code>）可用。</td>
+  <td>为每张 slide 配落地目标（歌单/专题/说明页），或删除按钮；不要保留点击无反馈的控件。</td>
+  <td><span class="status ok">已核实</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-07</td><td><span class="tag p1">P1</span></td><td>死按钮 / 误导</td>
+  <td class="pos"><a href="../index.html#L180-L183">index.html:180-183</a></td>
+  <td class="ev">“消息通知”铃铛带红点，但无事件监听、无通知数据源；红点长期存在。</td>
+  <td>未上线通知中心前隐藏按钮与红点；上线后红点需由真实未读数驱动。</td>
+  <td><span class="status ok">已核实</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-08</td><td><span class="tag p1">P1</span></td><td>协议 / 合规文本</td>
+  <td class="pos"><a href="../index.html#L1085">index.html:1085</a><br><a href="../assets/js/app.js#L5275">app.js:5275</a></td>
+  <td class="ev">注册必勾选“我已阅读并同意《服务条款》与《隐私政策》”，但两个链接均为 <code>href="javascript:void(0)"</code>；全仓检索无协议正文、无帮助中心、无联系方式。</td>
+  <td>补齐《服务条款》《隐私政策》《版权与内容来源说明》三份文本并接真实链接；注册页与页脚同时可达。</td>
+  <td><span class="status">待法务</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-09</td><td><span class="tag p1">P1</span></td><td>占位功能</td>
+  <td class="pos"><a href="../index.html#L1036-L1040">index.html:1036-1040</a><br><a href="../assets/js/app.js#L5414-L5418">app.js:5414-5418</a></td>
+  <td class="ev">登录弹窗展示网易云 / QQ / 微信三个第三方登录按钮，点击统一提示“第三方登录暂未接入，敬请期待”。</td>
+  <td>未接入前隐藏按钮；若要保留，改为禁用态并标注“即将上线”，避免用户误以为账号可互通。</td>
+  <td><span class="status ok">已核实</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-10</td><td><span class="tag p1">P1</span></td><td>断头文案</td>
+  <td class="pos"><a href="../index.html#L1029">index.html:1029</a><br><a href="../assets/js/app.js#L5422">app.js:5422</a></td>
+  <td class="ev">“忘记密码？”点击后仅 toast“请联系管理员重置账号”，站内没有任何管理员联系方式或工单入口。</td>
+  <td>补邮箱/表单/客服入口；或在文案中直接给出可点击的联系方式。</td>
+  <td><span class="status ok">已核实</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-11</td><td><span class="tag p1">P1</span></td><td>开发者痕迹</td>
+  <td class="pos"><a href="../assets/js/app.js#L1296">app.js:1296</a></td>
+  <td class="ev">歌词空状态直接输出：<code>暂无歌词（试试 python tools/fetch_lyrics.py "歌名" "歌手"）</code>，把内部抓词脚本暴露给终端用户。</td>
+  <td>改为“暂无歌词，换一首试试”，开发命令移到内部文档；全站再扫一遍 <code>tools/</code>、<code>python </code>、<code>localhost</code> 等字样。</td>
+  <td><span class="status ok">已核实</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-12</td><td><span class="tag p1">P1</span></td><td>虚构数据 / 内容真实性</td>
+  <td class="pos"><a href="../assets/js/app.js#L3581-L3618">app.js:3581-3618</a><br><a href="../assets/js/app.js#L3991-L3993">:3991-3993</a><br><a href="../assets/js/app.js#L4478-L4481">:4478-4481</a></td>
+  <td class="ev">18 位虚构艺人（如“林夏”“陈默”“苏晚”），带 <code>musicSize:86 / albumSize:9 / mvSize:12</code> 等具体数字与人物简介；15 个虚构歌单带 41.2 万–542 万播放量与“绿音编辑部”等创建者；公网环境（<code>IS_PUBLIC_WEB</code>）把“在线曲库暂不可用”提示直接隐藏。</td>
+  <td>对所有示例内容加显式标识（参考年度报告“演示数据预览 · 非你的真实听歌记录”），并把粉丝数/播放量改为“示例”或去掉数字；不得在公网把虚构数据呈现为真实榜单。</td>
+  <td><span class="status ok">已核实</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-13</td><td><span class="tag p1">P1</span></td><td>虚构数据 / 社会证明</td>
+  <td class="pos"><a href="../assets/js/app.js#L5006-L5035">app.js:5006-5035</a></td>
+  <td class="ev">12 条固定“热评”按歌曲哈希轮换展示，用户名、评论内容、点赞数（15–874）全部生成；界面标“热评”，无“示例”说明。内部截图 <a href="../.screenshots/comments_panel.jpg">comments_panel.jpg</a> 可见 688/589/240 赞。</td>
+  <td>未接入真实评论前，在评论面板顶部标注“示例评论，非真实用户发言”，或直接隐藏点赞数；接入后端后删除假数据兜底。</td>
+  <td><span class="status ok">已核实</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-14</td><td><span class="tag p1">P1</span></td><td>权益口径</td>
+  <td class="pos"><a href="../assets/js/app.js#L32-L34">app.js:32-34</a><br><a href="../index.html#L194">index.html:194</a>、<a href="../index.html#L1117">:1117</a></td>
+  <td class="ev">默认 <code>vip: true</code>（注释“默认 SVIP（企业内测版）”），未登录访客顶栏即显示“✦ SVIP”，VIP 弹窗对所有人显示“已生效”；“企业内测版”未对用户披露。</td>
+  <td>默认改为免费用户；“企业内测”如需保留，在页脚或弹窗明确说明；VIP 状态必须由账号/订单驱动。</td>
+  <td><span class="status ok">已核实</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-15</td><td><span class="tag p1">P1</span></td><td>权益文案不符</td>
+  <td class="pos"><a href="../index.html#L1108-L1115">index.html:1108-1115</a><br><a href="../assets/js/local.js#L9-L31">assets/js/local.js:9-31</a></td>
+  <td class="ev">VIP 表把“完整整曲播放”列为免费/VIP 均享，但本地原创曲目时长仅 18.99–36.01 秒，属于片段而非完整发行曲。</td>
+  <td>权益表改为“完整试听片段（当前曲库）”；待上线完整曲目后再恢复“完整整曲”表述，并注明曲库范围。</td>
+  <td><span class="status ok">已核实</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-16</td><td><span class="tag p1">P1</span></td><td>绝对化宣传</td>
+  <td class="pos"><a href="../index.html#L888">index.html:888</a>、<a href="../index.html#L992">:992</a>、<a href="../index.html#L422">:422</a></td>
+  <td class="ev">页脚“海量在线音乐”；注册品牌区“独家音乐人频道”；轮播“VIP 曲目全解锁 · 零缓冲流式播放”。均无可核验依据，且与当前 12 首本地曲目、无独家签约的现状不符。</td>
+  <td>改为可验证表述（“精选曲库”“独立音乐人作品”“会员高清试听”）；删除“独家”“全解锁”“海量”等绝对化用语。</td>
+  <td><span class="status ok">已核实</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-17</td><td><span class="tag p1">P1</span></td><td>时令不符</td>
+  <td class="pos"><a href="../index.html#L583-L597">index.html:583-597</a></td>
+  <td class="ev">12 月 28 日首页第 11 张轮播仍为“SUMMER · 把夏天装进口袋里 / 海边日落 · 海风与浪花”，与冬季/双旦氛围冲突。</td>
+  <td>1 月 4 日换季时替换为“新年第一首歌 / 冬日通勤”主题，图片换成冬季场景或自有素材。</td>
+  <td><span class="status ok">已核实</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-18</td><td><span class="tag p1">P1</span></td><td>活动收口</td>
+  <td class="pos"><a href="../assets/js/app.js#L7857-L7865">app.js:7857-7865</a><br><a href="../assets/js/app.js#L7933-L7963">:7933-7963</a></td>
+  <td class="ev">“双旦知音”徽章提示固定为“双旦季限定 · 12/24-1/3 到访即点亮”；窗口外仅对已获得用户保留展示，但文案仍写活动日期，节后长期挂在“听歌足迹”。</td>
+  <td>1 月 4 日起改为“2026 双旦纪念徽章 · 已解锁”，去掉过期日期；新用户不再展示该徽章入口。</td>
+  <td><span class="status ok">已核实</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-19</td><td><span class="tag p1">P1</span></td><td>资料准确性</td>
+  <td class="pos"><a href="../assets/js/app.js#L7029-L7046">app.js:7029-7046</a></td>
+  <td class="ev">“音乐日历”仅收录 14 位音乐人生日，1 月只有周杰伦 1 条；代码注释称“高置信度”，但无任何来源链接或核验日期。</td>
+  <td>每条补来源（官方/权威资料）与核验日期；1–2 月补足 10 条；无法核验的先下线，避免“年鉴”暗示。</td>
+  <td><span class="status">待确认</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-20</td><td><span class="tag p1">P1</span></td><td>死锚点</td>
+  <td class="pos"><a href="../index.html#L156">index.html:156</a>、<a href="../index.html#L210">:210</a><br><a href="../assets/js/app.js#L5903-L5908">app.js:5903-5908</a></td>
+  <td class="ev">导航与侧栏“开源曲库”指向 <code>#opensource</code>，但页面不存在 <code>id="opensource"</code>；路由回退到 <code>getElementById('opensource')</code> 为 null，点击后只回首页顶部、不滚动。</td>
+  <td>锚点改指向曲库 tabs 区块（如 <code>#sourceTabs</code>），或改名为“独立音乐”并指向新栏目。</td>
+  <td><span class="status ok">已核实</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-21</td><td><span class="tag p1">P1</span></td><td>术语 / 授权表述</td>
+  <td class="pos"><a href="../assets/js/app.js#L439-L444">app.js:439-444</a><br><a href="../assets/js/sources.js#L1-L5">assets/js/sources.js:1-5</a></td>
+  <td class="ev">文案称“开源曲库：完整长度音频，开放授权”；实际接入 Audius 独立音乐平台，曲目授权由上传者决定，并非“开源/开放授权”；“开源”一词易与软件开源混淆。</td>
+  <td>改称“独立音乐 / 开放平台”，逐曲标注来源与授权；未核验前不写“开放授权”。</td>
+  <td><span class="status">待确认</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-22</td><td><span class="tag p1">P1</span></td><td>来源暗示</td>
+  <td class="pos"><a href="../assets/js/app.js#L693-L729">app.js:693-729</a></td>
+  <td class="ev">“热门活动”卡片由第三方歌单动态填充，但标签固定为 <code>GREEN TUNE / PLAYLIST / DAILY MIX / HOT LIST</code>，且详情来自外部榜单；视觉上暗示为绿音自营精选。</td>
+  <td>卡片加“来源：公开榜单/第三方歌单”小字；或只使用自有歌单，避免自营暗示。</td>
+  <td><span class="status ok">已核实</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-23</td><td><span class="tag p1">P1</span></td><td>404 / 部署完整性</td>
+  <td class="pos"><a href="../404.html#L37">404.html:37</a>、<a href="../404.html#L14">:14</a><br><a href="../Dockerfile.frontend#L2-L4">Dockerfile.frontend:2-4</a></td>
+  <td class="ev">404 页“返回首页”指向 <code>/greentune/</code>，在根域/单容器部署下会 404；页面声明 Manrope 字体但未加载；Dockerfile 只复制 <code>index.html</code> 与 <code>assets</code>，未复制 404/robots/sitemap。</td>
+  <td>链接改 <code>./</code> 或站点根相对路径；字体加系统兜底或移除声明；Docker 构建补复制三个静态文件。</td>
+  <td><span class="status ok">已核实</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-24</td><td><span class="tag p1">P1</span></td><td>SEO / 抓取</td>
+  <td class="pos"><a href="../robots.txt#L4-L8">robots.txt:4-8</a><br><a href="../sitemap.xml#L4-L8">sitemap.xml:4-8</a></td>
+  <td class="ev">robots 与 sitemap 仍指向 <code>biu-king.github.io/greentune/</code>；sitemap 仅首页且 <code>lastmod</code> 为 2026-12-23，落后当前 v20261228c；robots 未屏蔽 <code>/research/</code>、<code>/.screenshots/</code>、<code>*.mp4</code>。</td>
+  <td>按最终域名统一更新；补 Disallow（但清理文件才是根本）；lastmod 随版本更新；如启用 Sealos 域，robots/sitemap 同步切换。</td>
+  <td><span class="status ok">已核实</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-25</td><td><span class="tag p2">P2</span></td><td>测试痕迹</td>
+  <td class="pos"><a href="../_diag_flicker.html">_diag_flicker.html</a><br><a href="../_fe_server.js#L6">_fe_server.js:6</a><br><a href="../test_bug.py#L1-L20">test_bug.py:1-20</a></td>
+  <td class="ev">根目录保留诊断页、调试静态服务器（硬编码 <code>D:/Users/李炳辉biubiu/...</code>）、Playwright 复现脚本；均会随整仓发布对外可见。</td>
+  <td>移入私有 <code>tools/dev/</code> 或仓库外；发布白名单排除；删除硬编码本机路径。</td>
+  <td><span class="status ok">已核实</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-26</td><td><span class="tag p2">P2</span></td><td>源码注释泄露</td>
+  <td class="pos"><a href="../index.html#L5-L11">index.html:5-11</a>、<a href="../index.html#L88">:88</a></td>
+  <td class="ev">HTML 注释写明 Sealos 域名、按量计费、“后端返回 {code:500}”兜底细节，以及 <code>trigger: re-run Pages deploy</code> 的 CI 触发备注；对查看源码的访客暴露部署与成本信息。</td>
+  <td>清理为简短技术说明，移除域名、计费、错误码与 CI 触发注释。</td>
+  <td><span class="status ok">已核实</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-27</td><td><span class="tag p2">P2</span></td><td>字体加载</td>
+  <td class="pos"><a href="../index.html#L69-L73">index.html:69-73</a></td>
+  <td class="ev">Orbitron / Rajdhani / Manrope / Noto Serif SC 全部走 Google Fonts 外链；大陆网络不稳定，且无本地字体兜底与许可声明；CSS 另有 JetBrains Mono 未加载。</td>
+  <td>自托管 WOFF2（OFL）并附许可文本，或只用系统字体；移除未加载字体名。</td>
+  <td><span class="status">待确认</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-28</td><td><span class="tag p2">P2</span></td><td>开源署名</td>
+  <td class="pos"><a href="../index.html#L889">index.html:889</a></td>
+  <td class="ev">页脚只列 Three.js / WebAudio / WaveSurfer.js / Howler.js / 原生粒子引擎；未列 APlayer、Sortable、Vissonance、Lyrica，也无许可与版权声明页。</td>
+  <td>增加“开源组件与许可”页，按组件列版权人、许可证与链接。</td>
+  <td><span class="status ok">已核实</span></td>
+</tr>
+
+<tr>
+  <td class="id">C-29</td><td><span class="tag p2">P2</span></td><td>图文不符</td>
+  <td class="pos"><a href="../assets/img/scenes/credits.json#L14">credits.json:14</a><br><a href="../assets/img/scenes/love.jpg">assets/img/scenes/love.jpg</a></td>
+  <td class="ev">“华语情歌”场景使用布拉耶斯湖山景（Pexels 1525041），画面与情歌语义无关联；“运动燃脂”使用森林小径跑步者，尚可但偏风景。</td>
+  <td>换用与栏目语义匹配的图；若保留，文案改为“湖光情歌”等与画面一致的表达。</td>
+  <td><span class="status ok">已核实</span></td>
+</tr>
+
+</tbody>
+</table>
+
+<h2 id="files">二、不应外发文件清单</h2>
+<div class="note red">
+  <b>外发路径已成立：</b><a href="../.github/workflows/deploy.yml#L27-L34">.github/workflows/deploy.yml:27-34</a> 使用 <code>path: .</code> 上传整仓。以下文件均已被 Git 跟踪（<code>git ls-files</code> 共 729 个），不是“仅本地残留”。
+</div>
+
+<table>
+<thead>
+<tr><th>编号</th><th>文件 / 目录</th><th>体量</th><th>敏感点与证据</th><th>建议处置</th><th>优先级</th></tr>
+</thead>
+<tbody>
+<tr><td class="id">F-01</td><td><a href="../research/">research/</a>（23 个文件）</td><td>2.0MB</td><td><a href="../research/gqh.cookie">gqh.cookie</a> 含 <code>PHPSESSID</code> 与 <code>server_session</code>；<a href="../research/report_draft.md">report_draft.md</a> 记录未授权聚合与侵权风险；其余为第三方站点抓取的 HTML/JS（含 three.min.js 等）。</td><td>整目录移出仓库；清历史；轮换相关会话；保留研究结论到内部文档。</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td class="id">F-02</td><td><a href="../server/data/">server/data/</a></td><td>120KB</td><td><code>greentune.mv.db</code> 为 H2 数据库，含 t_admin / t_user 表与密码哈希；<code>.lock.db</code> 暴露运行状态。</td><td>删除并加入 .gitignore；生产库不得入库；默认管理员密码立即更换。</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td class="id">F-03</td><td>cpo-final.log* / cpo-live.log*（4 个）</td><td>6.7KB</td><td>日志第 1 行含 Windows 用户名与本机路径；第 7/11 行含 cpolar client id；第 14-15 行含 <code>25209532.r49.cpolar.top</code> 隧道地址。</td><td>删除日志；更换 cpolar 隧道与客户端凭据；.gitignore 补 <code>*.log.*</code>。</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td class="id">F-04</td><td><a href="../bug2.mp4">bug2.mp4</a> / <a href="../bug3.mp4">bug3.mp4</a></td><td>32MB</td><td>缺陷复现录屏，含内部操作过程与页面状态；无产品价值。</td><td>移出发布目录，存内部缺陷库；.gitignore 补 <code>*.mp4</code>。</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td class="id">F-05</td><td><a href="../.screenshots/">.screenshots/</a>（352 个文件）</td><td>44MB</td><td>内部 QA 截图，含 GitHub 登录页（<code>github_login_page.jpg</code>，显示内部实例 <code>usw-1</code>）、桌面应用列表、测试用假评论等。</td><td>移出仓库；如需样例，挑 3–5 张脱敏后放 <code>docs/</code> 并人工复核。</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td class="id">F-06</td><td><a href="../cpolar_bin/">cpolar_bin/</a> + <a href="../cpolar_extracted2/">cpolar_extracted2/</a></td><td>9MB</td><td>cpolar 可执行文件与 Windows 安装包，受第三方 EULA 约束，且与站点内容无关。</td><td>删除；需要时从官方渠道安装，不入仓库。</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td class="id">F-07</td><td><a href="../_fe_server.js">_fe_server.js</a>、<a href="../_http_server.js">_http_server.js</a>、<a href="../_diag_flicker.html">_diag_flicker.html</a>、<a href="../test_bug.py">test_bug.py</a></td><td>11KB</td><td>本地调试服务器硬编码 <code>D:/Users/李炳辉biubiu/...</code>；诊断页依赖 bug2/bug3.mp4；测试脚本硬编码 <code>localhost:8765</code>。</td><td>移入私有开发目录或删除；发布白名单排除。</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td class="id">F-08</td><td><a href="../greentune-go/greentune.exe~">greentune-go/greentune.exe~</a><br><a href="../greentune-go/public/index.html">greentune-go/public/index.html</a></td><td>18MB 目录</td><td>Windows 编译产物备份；旧前端副本 v20261218p 仍含“聚合 QQ/酷狗/网易云完整曲库”文案。</td><td>删除二进制备份；旧副本同步或下线；.gitignore 补 <code>*.exe~</code>。</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td class="id">F-09</td><td><a href="../server/src/main/resources/application.yml#L50-L56">application.yml:50-56</a></td><td>4KB</td><td>JWT 默认密钥 <code>greentune-dev-secret-please-change-in-prod...</code>；H2 用户 <code>sa</code> 空密码；MySQL 默认 root 空密码。</td><td>生产仅用环境变量；默认值改随机并失效；文档标注必须注入。</td><td><span class="tag p0">P0</span></td></tr>
+<tr><td class="id">F-10</td><td><a href="../server/src/main/resources/db/data.sql#L13-L20">data.sql:13-20</a></td><td>20.6KB</td><td>公开种子含 admin / demo / xiaoya / azhe 的 bcrypt 哈希与昵称、邮箱。</td><td>公开种子不携带可登录哈希；默认账号首次登录强制改密；生产不加载演示账号。</td><td><span class="tag p1">P1</span></td></tr>
+<tr><td class="id">F-11</td><td><a href="../deploy.ps1#L49">deploy.ps1:49</a>、start-all*.bat、run-cpolar.bat</td><td>14KB</td><td>本机绝对路径、Sealos 部署模板调用方式、cpolar 启动命令；属运维内部信息。</td><td>移入私有运维仓库；README 仅保留通用说明。</td><td><span class="tag p2">P2</span></td></tr>
+<tr><td class="id">F-12</td><td><a href="../.sealos/">.sealos/</a></td><td>28KB</td><td>部署模板含 <code>jwt_secret</code> 变量与镜像/端口拓扑；非机密但属内部架构。</td><td>保留可运行版本，删除模板中的默认密钥占位说明；或转私有。</td><td><span class="tag p2">P2</span></td></tr>
+<tr><td class="id">F-13</td><td><a href="../assets/img/banner/">assets/img/banner/</a>（banner-1..3）</td><td>647KB</td><td>根站未引用，仅旧 Go 副本使用；文件带 TC260 AIGC 标识与第三方 ContentProducer 编码（<code>001191110102MACQD9K64013851</code>）。</td><td>若确认不用则删除；若使用，保留 AIGC 元数据并在页面标注“AI 生成”。</td><td><span class="tag p1">P1</span></td></tr>
+</tbody>
+</table>
+
+<h2 id="rights">三、版权清单</h2>
+<p class="lead">“可溯源”指仓库内能定位到作者、来源页与许可；“不可溯源”指仅有文件、无来源记录。许可结论以仓库证据为准，法务最终确认。</p>
+
+<table>
+<thead>
+<tr><th>编号</th><th>资产</th><th>使用位置</th><th>权利 / 许可状态</th><th>证据</th><th>建议署名 / 处置</th><th>审核状态</th></tr>
+</thead>
+<tbody>
+
+<tr><td class="id">K-01</td><td>本地 12 首 MP3 与歌词</td><td><a href="../assets/audio/">assets/audio/</a><br><a href="../assets/js/local.js#L1-L33">local.js:1-33</a></td><td>站内原创合成（oscillator + 包络），署名“绿音工作室”；可商用。</td><td>local.js 头部注释说明“音频由本地合成脚本生成”；12 个文件均无 ID3 版权字段。</td><td>在“版权与来源”页声明原创；为 MP3 写入作者/版权/年份 ID3；保留生成脚本作为权属证据。</td><td><span class="status ok">已核实</span></td></tr>
+
+<tr><td class="id">K-02</td><td>本地 12 张 SVG 封面</td><td><a href="../assets/img/covers/">assets/img/covers/lc1-12.svg</a><br><a href="../assets/js/local.js#L42">local.js:42</a></td><td>站内生成，无第三方素材。</td><td>封面路径由 <code>'assets/img/covers/' + t.id + '.svg'</code> 拼接，均为几何/渐变 SVG。</td><td>标注设计者/生成方式；可继续使用。</td><td><span class="status ok">已核实</span></td></tr>
+
+<tr><td class="id">K-03</td><td>场景图 8 张</td><td><a href="../assets/img/scenes/">assets/img/scenes/</a><br><a href="../index.html#L683-L691">index.html:683-691</a></td><td>Pexels License，可商用、可修改、无需署名；作者与来源页齐全。</td><td><a href="../assets/img/scenes/credits.json#L1-L15">credits.json:1-15</a> 逐张记录 Pexels ID、作者、页面与场景；EXIF 可对上 Aleksandar Pasaric、Wendy Wei 等。</td><td>保留 credits.json；在站内“图片来源”页展示作者与 Pexels 链接；love.jpg 建议换图（见 C-29）。</td><td><span class="status ok">可溯源</span></td></tr>
+
+<tr><td class="id">K-04</td><td>轮播/活动/封面图：b1-b3、m1-m12、s1-s5、fb1-fb8</td><td><a href="../index.html#L398-L599">index.html:398-599</a><br><a href="../assets/css/ins-2026.css#L818-L855">ins-2026.css:818-855</a></td><td>无来源记录，许可不明；部分文件 EXIF 留有作者名，可视作线索但不能替代授权记录。</td><td>m9-m12 的 EXIF/XMP 出现 <code>Daniel Xavier</code>、<code>WendyWei</code>、<code>ALEKSANDAR PASARIC</code>；s1-s5、fb1-fb8、b1-b3 仅有 JFIF/ICC，无作者与来源。</td><td>逐张补 Pexels/Unsplash 页面与作者（参照 credits.json），下一发布窗口前不能补齐的替换为自有/AI 标注素材；在“图片来源”页公开。</td><td><span class="status">不可溯源</span></td></tr>
+
+<tr><td class="id">K-05</td><td>banner-1..3（AI 生成）</td><td><a href="../greentune-go/public/index.html#L206-L240">greentune-go/public/index.html:206-240</a></td><td>AI 生成合成内容；带 TC260 AIGC 标识与 C2PA 清单，生成方编码为第三方主体。</td><td>XMP 中 <code>TC260:AIGC {"Label":"1","ContentProducer":"001191110102MACQD9K64013851"}</code>，并含 <code>urn:c2pa:...</code> 清单。</td><td>保留原始元数据；页面展示“AI 生成”提示（按《人工智能生成合成内容标识办法》）；核实生成工具商用授权与 ContentProducer 归属；根站未使用时优先删除。</td><td><span class="status">待确认</span></td></tr>
+
+<tr><td class="id">K-06</td><td>可识别人像图（m9、m11、s1 等）</td><td><a href="../index.html#L483-L582">index.html:483-582</a><br>slide 5 / slide 9 写真位</td><td>来源未记录；即使来自 Pexels，其许可也不得暗示人物为产品/服务背书。</td><td>m9、m11 为清晰正面人像；s1 为美妆特写；页面以“EXCLUSIVE / PREMIUM / GIRL CRUSH”营销语配合展示。</td><td>换成风景/静物，或取得模特授权与来源记录；避免在会员/独家营销位使用可识别人像。</td><td><span class="status">待确认</span></td></tr>
+
+<tr><td class="id">K-07</td><td>Google Fonts 四款字体</td><td><a href="../index.html#L69-L73">index.html:69-73</a></td><td>Orbitron、Rajdhani、Manrope、Noto Serif SC 均为 SIL OFL 1.1，可商用与再分发。</td><td>外链 <code>fonts.googleapis.com</code>；仓库无字体文件、无 OFL 文本。</td><td>自托管 WOFF2 并附 OFL 许可与版权声明；或改系统字体。保留字体名版权。</td><td><span class="status ok">可合规</span></td></tr>
+
+<tr><td class="id">K-08</td><td>Three.js r128</td><td><a href="../index.html#L1305">index.html:1305</a><br><a href="../assets/vendor/three/three.min.js#L1-L6">three.min.js:1-6</a></td><td>MIT。</td><td>文件头：<code>Copyright 2010-2021 Three.js Authors / SPDX-License-Identifier: MIT</code>。</td><td>保留版权头；在开源许可页列入 MIT 与版权人。</td><td><span class="status ok">合规</span></td></tr>
+
+<tr><td class="id">K-09</td><td>Howler / WaveSurfer / Sortable</td><td><a href="../index.html#L1301-L1303">index.html:1301-1303</a></td><td>均为 MIT。</td><td>Howler 头 <code>(c) 2013-2020 James Simpson ... MIT</code>；Sortable 头 <code>Sortable 1.15.7 - MIT</code>；WaveSurfer 无头部声明，需补证版本与许可。</td><td>统一登记到开源许可页；WaveSurfer 从官方仓库补 LICENSE 与版本号。</td><td><span class="status ok">基本合规</span></td></tr>
+
+<tr><td class="id">K-10</td><td>APlayer</td><td><a href="../index.html#L81-L82">index.html:81-82</a><br><a href="../assets/vendor/aplayer/APlayer.min.css">APlayer.min.css</a></td><td>项目注释称 MIT，但 vendor CSS 无许可头、仓库无 LICENSE。</td><td><a href="../index.html#L81">index.html:81</a> 注释“APlayer (MIT) 基础样式”；文件本身无版权信息。</td><td>补 APlayer LICENSE 与版本号；保留“布局/类名体系”说明，避免与上游样式产生混淆。</td><td><span class="status">待补证</span></td></tr>
+
+<tr><td class="id">K-11</td><td>Lyrica / Vissonance</td><td><a href="../index.html#L1313-L1314">index.html:1313-1314</a><br><a href="../assets/vendor/Lyrica.umd.js">Lyrica.umd.js</a>、<a href="../assets/vendor/vissonance.umd.js">vissonance.umd.js</a></td><td>仓库内无许可头、无 LICENSE、无版本信息，许可不明。</td><td>两个 UMD 文件头部仅 UMD 包装，无 copyright/license 字段；全仓 <code>*license*</code> 检索为空。</td><td>从上游确认许可证并补文件；无法确认则替换为自研或 MIT 方案。</td><td><span class="status">待确认</span></td></tr>
+
+<tr><td class="id">K-12</td><td>iTunes 试听片段与元数据</td><td><a href="../assets/js/sources.js#L9">sources.js:9</a>、<a href="../assets/js/sources.js#L79-L97">:79-97</a></td><td>受 Apple / iTunes 条款约束，仅限试听推广；不得下载、再分发或用于完整播放。</td><td><code>previewUrl</code> 映射为 <code>src</code>，<code>preview: true</code>；播放器对 preview 有“不播 30 秒”的保护逻辑。</td><td>保留“试听”标识；禁止缓存/下载；不将 preview 混入“完整曲库”计数。</td><td><span class="status">待法务</span></td></tr>
+
+<tr><td class="id">K-13</td><td>Audius 曲目</td><td><a href="../assets/js/sources.js#L4">sources.js:4</a>、<a href="../assets/js/sources.js#L252-L308">:252-308</a></td><td>代码注释称“CC 授权”，但 Audius 曲目授权由上传者逐曲决定，并非平台统一 CC。</td><td>注释原文“开源音乐平台，提供完整长度可播放音频流(CC 授权)”；代码未读取或展示每首曲目的 license 字段。</td><td>逐曲读取并展示授权；无明确授权的曲目不下发；文案避免“开放授权”统称。</td><td><span class="status">待核验</span></td></tr>
+
+<tr><td class="id">K-14</td><td>LRCLIB 歌词</td><td><a href="../assets/js/sources.js#L331-L449">sources.js:331-449</a></td><td>社区歌词库，不保证权利清晰；商用/公开展示存在风险。</td><td>通过 <code>lrclib.net/api/</code> 拉取 <code>plainLyrics/syncedLyrics</code> 并直接展示。</td><td>正式站改用授权歌词或自制/空歌词；如保留，标注“歌词来源：LRCLIB 社区”并建立下架通道。</td><td><span class="status">待法务</span></td></tr>
+
+<tr><td class="id">K-15</td><td>网易云 / QQ / 酷狗音源与封面</td><td><a href="../assets/js/online.js#L46-L200">online.js:46-200</a><br><a href="../server/src/main/java/com/greentune/service/NetEaseService.java#L79-L81">NetEaseService.java:79-81</a></td><td>未授权聚合；封面经后端返回第三方 CDN 地址，前端 <code>preconnect</code> 到 <code>p1/p2.music.126.net</code> 形成热链。</td><td><a href="../assets/js/online.js#L363">online.js:363</a> 明确“第三方未授权聚合源……不承诺稳定性与版权，仅供个人学习”；<a href="../index.html#L59-L62">index.html:59-62</a> 预连接网易云与 GDStudio。</td><td>公开站移除这些入口；如保留仅限本地个人学习并默认关闭；封面改为自有占位或授权图。</td><td><span class="status">待授权</span></td></tr>
+
+<tr><td class="id">K-16</td><td>《晴天》完整歌词</td><td><a href="../assets/data/lyrics.json">assets/data/lyrics.json</a></td><td>未授权复制完整歌词（65 行），含词曲编署名。</td><td>JSON 内含 <code>"song":"晴天"</code>、<code>"artist":"周杰伦"</code>、<code>netease_id:2668397359</code> 与全部行文本。</td><td>立即下线；替换为不含歌词文本的时间轴或授权内容；清理提交历史中的同文件。</td><td><span class="status">待法务</span></td></tr>
+
+<tr><td class="id">K-17</td><td>第三方平台名称 / 视觉风格</td><td><a href="../assets/js/app.js#L64-L74">app.js:64-74</a><br><a href="../greentune-go/public/index.html#L19">旧副本:19</a><br><a href="../assets/css/ins-2026.css#L723">ins-2026.css:723</a></td><td>商标性使用与仿冒风格风险：旧副本直接使用“QQ 音乐/酷狗音乐/网易云音乐”；根站替换为“绿音无损/绿音精选/绿音云”，仍可能造成来源混淆；样式注释自述“QQ音乐风格/酷狗式”。</td><td>旧副本 description 与页脚直接列平台名；根站 <code>brandText()</code> 做品牌替换；CSS 注释“酷狗式: 活动行放大”。</td><td>停止在对外文案中使用他方商标与“同款/风格”描述；如需说明兼容性，用“支持导入公开歌单”等中性表述；旧副本下线。</td><td><span class="status">待法务</span></td></tr>
+
+<tr><td class="id">K-18</td><td>双旦祝福与活动文案</td><td><a href="../assets/js/app.js#L7934-L7948">app.js:7934-7948</a></td><td>站内原创短句与祝福语，无第三方来源。</td><td>6 条季节文案 + 5 条彩蛋文案，均为中文原创表达；未使用歌词或商标。</td><td>可继续使用；节后归档到“往期活动”文案库。</td><td><span class="status ok">已核实</span></td></tr>
+
+<tr><td class="id">K-19</td><td>音乐人生日资料</td><td><a href="../assets/js/app.js#L7031-L7046">app.js:7031-7046</a></td><td>事实性资料，权利风险低；但无来源、无核验日期，准确性待确认。</td><td>14 条“月-日 + 姓名 + 搜索词”，代码注释称“高置信度”，未附来源。</td><td>逐条补权威来源与核验日期；错误条目下线；页面标注“资料整理，供参考”。</td><td><span class="status">待核</span></td></tr>
+
+</tbody>
+</table>
+
+<div class="note green">
+  <b>可作为整改范本：</b><a href="../assets/js/app.js#L7469-L7511">app.js:7469-7511</a> 的年度报告在生成数据时明确标注“演示数据预览 · 非你的真实听歌记录”“数据为生成示例”，并提供“还没有数据？先看演示样式”入口。建议把同一套标识规范复用到离线艺人、歌单、评论、榜单。
+</div>
+
+<h2 id="schedule">四、双旦活动结束后两周内容更新排期</h2>
+<p class="lead">双旦窗口为 2026-12-24 至 2027-01-03（<a href="../assets/js/app.js#L7958-L7963">app.js:7958-7963</a>），1 月 4 日起飘雪与徽章自动停止。排期覆盖 2027-01-04（周一）至 2027-01-17（周日），主线为“合规底座 → 换季 → 春节预热”。</p>
+
+<div class="note">
+  <b>1 月 4 日收口检查（当天完成）：</b>
+  <ul class="tight">
+    <li>确认首页不再出现飘雪层、双旦品牌徽章、节日问候；“双旦知音”改为“2026 双旦纪念徽章 · 已解锁”，去掉 12/24-1/3 日期。</li>
+    <li>清理调试开关 <code>gt_fest_force</code> 的对外说明；确认强制节日模式的入口不对普通用户开放。</li>
+    <li>保留已解锁用户的徽章展示，不再新增发放；在“听歌足迹”里补一句“限定活动已结束，徽章永久保留”。</li>
+  </ul>
+</div>
+
+<h3>第一周：1 月 4 日 – 1 月 10 日（收口与合规底座）</h3>
+<table>
+<thead>
+<tr><th>日期</th><th>主题</th><th>页面 / 位置</th><th>内容动作</th><th>交付与验收</th><th>协作</th></tr>
+</thead>
+<tbody>
+<tr><td class="nowrap">1/4 周一</td><td>双旦收口</td><td>首页 daily rail、品牌区、听歌足迹</td><td>核对自动下线；改徽章文案；准备 8 条冬季问候语替换节日文案。</td><td>截图证明 0 残留；徽章文案评审通过；问候语入库。</td><td>内容 + 测试</td></tr>
+<tr><td class="nowrap">1/5 周二</td><td>搜索与导流</td><td>搜索页热词、空结果页</td><td>热词换为“跨年 / 返乡 / 冬日 / 围炉 / 新年歌单”等 8 个；统一空结果提示。</td><td>8 个热词均可点出结果；空态无开发命令、无英文 kicker。</td><td>内容</td></tr>
+<tr><td class="nowrap">1/6 周三</td><td>协议底座</td><td>注册弹窗、页脚</td><td>起草《服务条款》《隐私政策》《版权与内容来源说明》，覆盖第三方音源、歌词、图片、AI 标识、免责声明。</td><td>三份文本评审稿；链接替换方案；法务意见记录。</td><td>内容 + 法务</td></tr>
+<tr><td class="nowrap">1/7 周四</td><td>口径修正</td><td>首屏、VIP 弹窗、播放器</td><td>删除“无损 / 320kbps 无损 / FLAC / 全解锁 / 海量 / 独家”；改为“高清试听 / 精选曲库 / 会员高清”。</td><td>全站检索 0 处“无损”误导；VIP 权益表与曲目时长一致。</td><td>内容</td></tr>
+<tr><td class="nowrap">1/8 周五</td><td>图片来源</td><td>场景电台、轮播、封面</td><td>建“图片来源”页；补 8 张场景图；为 b/m/s/fb 系列逐张补作者与页面；无源图列替换单。</td><td>credits 覆盖 100% 在用图片；不可溯源图 0 张或已替换。</td><td>内容 + 美术</td></tr>
+<tr><td class="nowrap">1/9 周六</td><td>冬日歌单</td><td>推荐歌单、场景电台</td><td>上线《冬日通勤》《围炉夜读》《年末清账》3 个歌单文案（标题、简介、场景标签）。</td><td>3 个歌单可播放；简介无版权风险表述。</td><td>内容</td></tr>
+<tr><td class="nowrap">1/10 周日</td><td>春节素材</td><td>首页 hero、活动位</td><td>准备 3 组春节 banner 文案与选图（自有或 AI 且标注），避开可识别人像。</td><td>3 版文案 + 图片授权记录；AI 图带标识。</td><td>内容 + 美术</td></tr>
+</tbody>
+</table>
+
+<h3>第二周：1 月 11 日 – 1 月 17 日（换季与春节预热）</h3>
+<table>
+<thead>
+<tr><th>日期</th><th>主题</th><th>页面 / 位置</th><th>内容动作</th><th>交付与验收</th><th>协作</th></tr>
+</thead>
+<tbody>
+<tr><td class="nowrap">1/11 周一</td><td>首页换季</td><td>第 11 张轮播（夏季）</td><td>替换为“新年第一首歌”；文案与冬季图片；同步更新进度条与 alt。</td><td>换季 slide 上线；无“夏天/海边”残留。</td><td>内容 + 代码</td></tr>
+<tr><td class="nowrap">1/12 周二</td><td>音乐日历</td><td>音乐日历、今日节目单</td><td>补 1–2 月生日 10 条（附来源与核验日期）；新增“春节返乡”节目档。</td><td>10 条可点击播放；来源可查；节目档时间不与现有冲突。</td><td>内容</td></tr>
+<tr><td class="nowrap">1/13 周三</td><td>年度报告</td><td>个人中心入口、报告封面</td><td>更新 1 月推广文案；强调“仅统计本机播放”“演示数据已标注”；补隐私口径。</td><td>文案上线；与隐私政策表述一致。</td><td>内容</td></tr>
+<tr><td class="nowrap">1/14 周四</td><td>术语统一</td><td>全站</td><td>发布术语表 v1：曲库（在线/精选/独立/本地）、音质（标准/高清/试听）、演示内容、来源标注四组。</td><td>术语表评审通过；替换点清单交代码工程师。</td><td>内容</td></tr>
+<tr><td class="nowrap">1/15 周五</td><td>春节专题</td><td>热门活动、歌单</td><td>春节专题文案与 3 个歌单；只使用自有/授权音源；活动卡标注来源。</td><td>专题可预览；版权清单复核通过。</td><td>内容 + 美术</td></tr>
+<tr><td class="nowrap">1/16 周六</td><td>全站走查</td><td>全部页面</td><td>死链、占位、测试痕迹复查；协议链接、第三方登录、通知铃铛处置确认。</td><td>问题清零清单；未闭环项带负责人与截止日。</td><td>内容 + 测试 + 模拟用户</td></tr>
+<tr><td class="nowrap">1/17 周日</td><td>复盘与下一周期</td><td>—</td><td>复盘两周内容数据与问题；锁定 1/18–2/6 春节排期与素材清单。</td><td>复盘纪要；春节排期表；风险清单更新。</td><td>内容 + 团队助理</td></tr>
+</tbody>
+</table>
+
+<div class="note">
+  <b>排期约束：</b>所有新歌单、专题、榜单不得接入未授权音源；所有示例数据必须带“示例/演示”标识；所有图片必须有来源记录；所有 AI 生成图必须保留 AIGC 标识并在页面提示。以上四条作为每周五内容验收的硬门槛。
+</div>
+
+<h2 id="pending">五、待确认事项</h2>
+<table>
+<thead><tr><th>编号</th><th>事项</th><th>为什么需要确认</th><th>建议确认人</th></tr></thead>
+<tbody>
+<tr><td class="id">Q-01</td><td>Render / Go 旧副本是否仍在线</td><td>旧副本含第三方平台商标与“完整曲库”表述，若在线则风险高于根站。</td><td>代码工程师 / 运维</td></tr>
+<tr><td class="id">Q-02</td><td>s1-s5、fb1-fb8、b1-b3、m1-m8 的原始来源</td><td>决定是补 credits 还是整批替换；涉及 30 余张在用图片。</td><td>美术 / 内容</td></tr>
+<tr><td class="id">Q-03</td><td>banner-1..3 的生成工具与 ContentProducer 归属</td><td>AI 图商用授权与 AIGC 标识责任主体不明确。</td><td>美术 / 法务</td></tr>
+<tr><td class="id">Q-04</td><td>第三方音源是否保留、以何种方式保留</td><td>决定 C-03、K-15 的处置深度；公开传播与个人学习边界不同。</td><td>用户 / 法务</td></tr>
+<tr><td class="id">Q-05</td><td>最终对外域名（GitHub Pages 还是 Sealos）</td><td>robots、sitemap、404、协议页脚都要按最终域名写。</td><td>用户</td></tr>
+<tr><td class="id">Q-06</td><td>“企业内测版”是否对外披露</td><td>默认 SVIP 与模拟支付需要明确的产品定性。</td><td>用户 / 产品</td></tr>
+<tr><td class="id">Q-07</td><td>音乐日历生日资料的权威来源</td><td>当前 14 条无出处，补齐前不宜称“音乐年鉴”。</td><td>内容</td></tr>
+</tbody>
+</table>
+
+<h2 id="method">方法与限制</h2>
+<ul class="tight">
+  <li>本次为静态只读审阅：读取仓库文件、资源元数据与 Git 状态，未启动站点、未做线上抓取、未修改任何源码、未提交、未部署。</li>
+  <li>Git 历史仅有 1 个提交（<code>e6dceb1</code>），无法做版本演进对比；旧副本差异通过文件内容比对得出。</li>
+  <li>图片许可判断依据仓库内 credits.json 与文件内嵌 EXIF/XMP；未逐张访问 Pexels/Unsplash 页面核对，最终授权以原始页面为准。</li>
+  <li>“不应外发”基于当前 <code>deploy.yml</code> 的整仓上传行为推演；线上实际可下载性需由测试在修复前后各做一次直链验证。</li>
+  <li>所有“待确认/待法务/待授权”结论均未替用户做决定；涉及发布、清退、凭据轮换的动作需当轮明确授权。</li>
+</ul>
+
+<footer class="foot">
+  绿音 GreenTune 内容与版权核对报告 · 2026-12-28 · 只读审计 · 编制：内容设计师 · 供代码工程师、测试、法务与团队助理分工使用。
+</footer>
+
+</div>
+</body>
+</html>
