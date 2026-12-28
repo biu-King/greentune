@@ -123,6 +123,7 @@
       'attribute float aSize;',
       'attribute vec3 aColor;',
       'attribute float aSeed;',
+      'attribute float aExtra;', // 1 = 副歌加密粒子 (平时不渲染, 仅高潮段淡入)
       'uniform float uTime;',
       'uniform vec3 uGravity;',
       'uniform vec2 uWind;',
@@ -133,6 +134,16 @@
       'uniform float uAudio;', // 音乐能量 (0..1): 音量越大, 律动越强
       'uniform float uBass;',  // 低频节拍脉冲 (0..1): 鼓点驱动
       'uniform float uHighFreq;', // 高频爆发 (0..1): 高音驱动星点闪烁
+      'uniform vec2 uRipA;',   // 节拍涟漪槽 A: x=归一化半径, y=强度
+      'uniform vec2 uRipB;',   // 节拍涟漪槽 B
+      'uniform float uRippleR;', // 粒子分布最大半径 (涟漪归一化用)
+      'uniform float uChorus;', // 副歌跃升 (0..1): 加密粒子淡入 + 轻微提亮
+      'uniform vec4 uTapA;',    // L4 交互涟漪槽 A: xy=中心(NDC), z=半径, w=强度
+      'uniform vec4 uTapB;',
+      'uniform float uAspect;', // 视口宽高比, 校正 NDC 圆形
+      'uniform float uLyric;',  // L5 歌词换行脉冲 (0..1 快起慢落): 波浪轻涌 + 粒子微提亮
+      'uniform float uLyricFlow;', // L5.1 当前歌词行演唱电平 (0..1): 演唱期间波浪持续温和流动
+      'uniform float uImm;',       // L6 沉浸播放页状态 (0..1 平滑): 开启歌词-粒子纵深联动',
       'varying vec3 vColor;',
       'varying float vAlpha;',
       'varying float vSeed;',
@@ -152,9 +163,22 @@
       '  p.x += uGravity.z * t * 0.05;',
       '',
       '  // 3D 波浪起伏 (SR-particle wave preset): 网格点阵随时间波浪流动, 音乐能量放大波幅',
-      '  p.y += uWave * (1.0 + uAudio * 0.9 + uBass * 0.55) * (sin(p.x * 0.9 + t * 1.6) * 1.0 + sin(p.x * 1.7 - t * 1.2) * 0.3);',
+      '  p.y += uWave * (1.0 + uAudio * 0.9 + uBass * 0.55 + uLyric * 0.6 + uLyricFlow * 0.32) * (sin(p.x * 0.9 + t * 1.6) * 1.0 + sin(p.x * 1.7 - t * 1.2) * 0.3);',
+      '  // L6 沉浸页歌词纵深联动: wave 点阵沿 z 轴做与歌词进度/换行同相的纵浪, 近大远小形成纵深; 只动 z, xy 保持网格规则',
+      '  float immPhase = uLyricFlow * 3.14159 + uLyric * 1.2;',
+      '  p.z += uWave * uImm * (0.5 + uLyricFlow * 0.85 + uLyric * 0.7) * sin(p.y * 1.15 - t * 2.1 + immPhase) * 1.15;',
       '  // 非网格预设: 随节拍整体呼吸扩张 (以原点为中心)',
       '  p *= 1.0 + nz * (uBass * 0.09 + uAudio * 0.04);',
+      '',
+      '  // 节拍涟漪 (L2): 以画面中心为圆心向外扩散的柔光环; 只沿 z 抬起 + wave 面轻微隆起 + 放大提亮,',
+      '  // 不改 wave 点阵 xy → 网格保持规则, 不会出现遮挡或异常光束',
+      '  float rn = length(position.xy) / max(0.001, uRippleR);',
+      '  float dA = rn - uRipA.x;',
+      '  float dB = rn - uRipB.x;',
+      '  float ring = min(1.0, uRipA.y * exp(-dA * dA * 60.0) + uRipB.y * exp(-dB * dB * 60.0));',
+      '  p.z += ring * 1.6;',
+      '  p.y += uWave * ring * 0.6;',
+      '  p.xy += nz * ring * 0.3 * (position.xy / max(0.001, length(position.xy)));',
       '',
       '  // 噪声漂浮 (wave 时关闭, 保持网格整齐)',
       '  p.x += nz * sin(t * 0.4 + s * 2.1) * 0.25;',
@@ -163,11 +187,23 @@
       '',
       '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
       '  float dist = -mv.z;',
-      '  // 高频轻微放大: wave 点阵保持规则感 (0.12), 非 wave 预设略明显 (0.35)',
-      '  gl_PointSize = aSize * (1.0 + uEnergy * 0.32 + uAudio * 0.25 + uBass * 0.35 + uHighFreq * mix(0.35, 0.12, uWave)) * (300.0 / max(10.0, dist)) * uPixelRatio;',
-      '  gl_Position = projectionMatrix * mv;',
-      '  // wave 时亮度稳定不闪烁 (闪烁会破坏点阵规则感); 节拍/高频脉冲温和提亮 (避免刺眼, 保持低饱和)',
-      '  vAlpha = mix(0.68 + 0.22 * sin(t * 1.2 + s), 0.72, uWave) + uBass * 0.12 + uAudio * 0.05 + uHighFreq * mix(0.18, 0.06, uWave);',
+      '  // L4 交互涟漪: 在裁剪空间按指针/触摸点计算扩散圆环 (aspect 校正为正圆)',
+      '  vec4 clipPos = projectionMatrix * mv;',
+      '  vec2 ndc = clipPos.xy / max(0.001, clipPos.w);',
+      '  vec2 ap = vec2(ndc.x * uAspect, ndc.y);',
+      '  float tdA = distance(ap, vec2(uTapA.x * uAspect, uTapA.y));',
+      '  float tdB = distance(ap, vec2(uTapB.x * uAspect, uTapB.y));',
+      '  float ga = (tdA - uTapA.z) * 9.0;',
+      '  float gb = (tdB - uTapB.z) * 9.0;',
+      '  float tRing = min(1.0, uTapA.w * exp(-ga * ga) + uTapB.w * exp(-gb * gb));',
+      '  // 副歌加密粒子: 平时 reveal=0 (不渲染), 高潮段随 uChorus 淡入 → 密度提升且无突变',
+      '  float reveal = mix(1.0, uChorus, aExtra);',
+      '  // 高频轻微放大: wave 点阵保持规则感 (0.12), 非 wave 预设略明显 (0.35); L4 触摸环带内粒子温和放大',
+      '  gl_PointSize = aSize * (1.0 + uEnergy * 0.32 + uAudio * 0.25 + uBass * 0.35 + uHighFreq * mix(0.35, 0.12, uWave) + ring * 0.6 + tRing * 0.5 + uLyric * 0.18 + uLyricFlow * 0.06 + uChorus * 0.08 - uImm * 0.04) * (300.0 / max(10.0, dist)) * uPixelRatio * reveal;',
+      '  gl_Position = clipPos;',
+      '  if (reveal < 0.01) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; }',
+      '  // wave 时亮度稳定不闪烁 (闪烁会破坏点阵规则感); 节拍/高频/涟漪/触摸/副歌脉冲温和提亮 (避免刺眼, 保持低饱和)',
+      '  vAlpha = (mix(0.68 + 0.22 * sin(t * 1.2 + s), 0.72, uWave) + uBass * 0.12 + uAudio * 0.05 + uHighFreq * mix(0.18, 0.06, uWave) + ring * 0.30 + tRing * 0.24 + uLyric * 0.10 + uLyricFlow * 0.04 + uChorus * 0.06 - uImm * 0.05) * reveal;',
       '}'
     ].join('\n');
   }
@@ -272,6 +308,26 @@
     this._audio = 0;
     this._bass = 0;
     this._hi = 0; // 高频平滑值: 必须初始化, 否则 undefined 参与运算 → NaN 污染 shader 导致粒子整体不渲染
+    // L2 节拍涟漪: 两个槽位循环复用 (同一时刻最多两圈涟漪), 由 app.js 的 beatSeq 事件触发
+    this._beatSeq = 0;
+    this._rip = [{ r: 1.5, a: 0 }, { r: 1.5, a: 0 }];
+    this._ripI = 0;
+    this._ripSpeed = 2;   // 归一化半径/秒 = 1 / 节拍周期 → 涟漪正好在下一拍抵达边缘
+    this._lastT = 0;
+    // L3 副歌跃升: 能量慢速滑动均值做基线, 高于基线一定比例即判定副歌
+    this._eAvg = 0;
+    this._eAvgInit = false;
+    this._chorus = 0;
+    this._rippleR = 1;
+    // L4 指针/触摸交互涟漪: 双槽 {x,y 归一化设备坐标, r 半径, a 强度}, 点击/触摸时在触点绽放
+    this._tap = [{ x: 0, y: 0, r: 1.5, a: 0 }, { x: 0, y: 0, r: 1.5, a: 0 }];
+    this._tapI = 0;
+    this._onTap = null;
+    // L5 歌词随动: 换行事件计数 + 当前脉冲值 (快起慢落)
+    this._lyricSeq = 0;
+    this._lyric = 0;
+    this._lyricFlow = 0; // L5.1 行内演唱电平平滑值
+    this._imm = 0;       // L6 沉浸页状态平滑值
     // 自适应性能降级状态
     this._degraded = false;
     this._frames = 0;
@@ -380,6 +436,17 @@
       };
       window.addEventListener('pointermove', this._onPointer, { passive: true });
     }
+    // L4 交互涟漪: 点击/触摸任意位置在触点绽放一圈柔环 (触屏也有反馈; 减少动效/性能模式关闭)
+    this._onTap = function (e) {
+      if (reducedMotion || self._perf || document.documentElement.hasAttribute('data-perf')) return;
+      var w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
+      var tx = (e.clientX / w) * 2 - 1;
+      var ty = -((e.clientY / h) * 2 - 1);
+      var slot = self._tap[self._tapI];
+      slot.x = tx; slot.y = ty; slot.r = 0; slot.a = 0.9;
+      self._tapI = (self._tapI + 1) % 2;
+    };
+    window.addEventListener('pointerdown', this._onTap, { passive: true });
     // 容器尺寸变化监听 (布局变化/侧栏折叠也能自适应)
     if (window.ResizeObserver) {
       try {
@@ -403,6 +470,7 @@
     this.camera.updateProjectionMatrix();
     if (this.material && this.material.uniforms && this.material.uniforms.uPixelRatio) {
       this.material.uniforms.uPixelRatio.value = this.renderer.getPixelRatio();
+      if (this.material.uniforms.uAspect) this.material.uniforms.uAspect.value = this.camera.aspect;
     }
     if (this._composer) {
       // 泛光后处理固定 1x 内部分辨率 (DPR2 下像素量减少 4 倍, 视觉几乎无损, FPS 明显提升)
@@ -544,14 +612,21 @@
       this._waveRows = rows;
       this._waveAspect = vpAspect;
     }
+    // L3 副歌加密粒子: 追加在基础粒子之后, 平时不渲染 (shader 里 aExtra=1 → reveal=0),
+    // 高潮段淡入 → 密度提升而基础画面 (nonZeroPx / 点阵规则) 保持不变。性能模式不追加。
+    var nBase = n;
+    var nExtra = this._perf ? 0 : Math.min(Math.round(nBase * 0.22), 2600);
+    n = nBase + nExtra;
     this._positions = new Float32Array(n * 3);
     this._colors = new Float32Array(n * 3);
     this._sizes = new Float32Array(n);
     this._seeds = new Float32Array(n);
+    this._extra = new Float32Array(n);
     // 缓存每颗粒子的随机基准, 调色/调大小可原地更新 attribute, 无需整块重建几何体
     this._colorT = new Float32Array(n);
     this._bright = new Float32Array(n);
     this._sizeBase = new Float32Array(n);
+    var maxR = 0.001;
 
     var c1 = hexToRgb(this.params.color);
     var c2 = hexToRgb(this.params.color2);
@@ -589,16 +664,26 @@
       } else if (this.params.wave) {
         // 3D 波浪网格 (SR-particle 风格): 按宽高比自适应行列的 XY 点阵 + 倾斜透视, shader 驱动波浪起伏
         // 注意 double scale: 下面 pos = x*scale*0.3, shader 里又 ×uScale(=scale*0.3) → 总 ×9
-        var wcols = this._waveCols || Math.ceil(Math.sqrt(n));
+        var wcols = this._waveCols || Math.ceil(Math.sqrt(nBase));
         var wrows = this._waveRows || wcols;
-        var wgx = (i % wcols) / Math.max(1, wcols - 1) - 0.5;
-        var wgy = Math.floor(i / wcols) / Math.max(1, wrows - 1) - 0.5;
+        var wgx, wgy;
+        if (i >= nBase) {
+          // 副歌加密粒子: 落在 2x2 网格块中心 (与基础点错开半格) → 规则子点阵, 不与基础点重合
+          var ecols = Math.max(2, Math.floor(wcols / 2));
+          var erows = Math.max(2, Math.floor(wrows / 2));
+          var j = (i - nBase) % (ecols * erows);
+          wgx = ((j % ecols) * 2 + 0.5) / Math.max(1, wcols - 1) - 0.5;
+          wgy = (Math.floor(j / ecols) * 2 + 0.5) / Math.max(1, wrows - 1) - 0.5;
+        } else {
+          wgx = (i % wcols) / Math.max(1, wcols - 1) - 0.5;
+          wgy = Math.floor(i / wcols) / Math.max(1, wrows - 1) - 0.5;
+        }
         x = wgx * 1.22;
         y = wgy * 1.05;
         z = 0; // 平整网格: 深度随机会让点阵透视糊掉, 看不出规则网格
       } else if (this.params.grid) {
         // 网格分布
-        var gs = Math.sqrt(n);
+        var gs = Math.sqrt(nBase);
         var gx = (i % gs) / gs - 0.5;
         var gz = Math.floor(i / gs) / gs - 0.5;
         x = gx * 4 + rand(-0.05, 0.05);
@@ -616,6 +701,10 @@
       this._positions[i * 3] = x * scale * 0.3;
       this._positions[i * 3 + 1] = y * scale * 0.3;
       this._positions[i * 3 + 2] = z * scale * 0.3;
+      // 涟漪归一化半径: 取分布最大半径 (xy 平面), shader 里 rn = length(position.xy) / uRippleR
+      var rr = Math.sqrt(this._positions[i * 3] * this._positions[i * 3] + this._positions[i * 3 + 1] * this._positions[i * 3 + 1]);
+      if (rr > maxR) maxR = rr;
+      this._extra[i] = i >= nBase ? 1 : 0;
 
       var rawT = (this.params.wave && typeof wgx === 'number') ? (wgx + 0.5) : r1;
       this._colorT[i] = rawT;
@@ -638,6 +727,8 @@
     this.geometry.setAttribute('aColor', new THREE.BufferAttribute(this._colors, 3));
     this.geometry.setAttribute('aSize', new THREE.BufferAttribute(this._sizes, 1));
     this.geometry.setAttribute('aSeed', new THREE.BufferAttribute(this._seeds, 1));
+    this.geometry.setAttribute('aExtra', new THREE.BufferAttribute(this._extra, 1));
+    this._rippleR = Math.max(0.5, maxR);
     if (this._drawFrac < 1) this.geometry.setDrawRange(0, Math.max(200, Math.floor(n * this._drawFrac)));
     this._fitScale();
   };
@@ -657,6 +748,16 @@
         uAudio: { value: 0 },
         uBass: { value: 0 },
         uHighFreq: { value: 0 },
+        uRipA: { value: new THREE.Vector2(1.5, 0) },
+        uRipB: { value: new THREE.Vector2(1.5, 0) },
+        uRippleR: { value: this._rippleR || 1 },
+        uChorus: { value: 0 },
+        uTapA: { value: new THREE.Vector4(0, 0, 1.5, 0) },
+        uTapB: { value: new THREE.Vector4(0, 0, 1.5, 0) },
+        uLyric: { value: 0 },
+        uLyricFlow: { value: 0 },
+        uImm: { value: 0 },
+        uAspect: { value: (window.innerWidth || 1280) / Math.max(1, window.innerHeight || 800) },
         uOpacity: { value: this.params.opacity },
         uEdgeSoftness: { value: this.params.edgeSoftness },
         uTwinkle: { value: this.params.wave ? 0 : 1 }
@@ -704,6 +805,71 @@
         self._hi += (hf - self._hi) * 0.12; // 指数平滑防抖动
         u.uHighFreq.value = self._hi;
       }
+
+      // L2 节拍涟漪 + L3 副歌跃升 (减少动效 / 性能模式 / data-perf 下全部关闭)
+      var dt = self._lastT ? clamp(t - self._lastT, 0, 0.1) : 0.016;
+      self._lastT = t;
+      var fxOn = !reducedMotion && !self._perf && !document.documentElement.hasAttribute('data-perf');
+      var seq = (ae && ae.beatSeq) || 0;
+      if (seq !== self._beatSeq) {
+        self._beatSeq = seq;
+        if (fxOn) {
+          // 每拍放出一圈涟漪, 扩散速度 = 1/BPM 周期 → 正好在下一拍抵达边缘
+          var per = (ae && ae.bpmPeriod) || 0.5;
+          var slot = self._rip[self._ripI];
+          slot.r = 0;
+          slot.a = clamp(0.75 + ((ae && ae.bass) || 0) * 0.35, 0.7, 1.0);
+          self._ripI = (self._ripI + 1) % 2;
+          self._ripSpeed = 1 / Math.max(0.25, per);
+        }
+      }
+      if (!fxOn) { self._rip[0].a = 0; self._rip[1].a = 0; }
+      for (var ri = 0; ri < 2; ri++) {
+        var rp = self._rip[ri];
+        if (rp.a > 0) { rp.r += dt * self._ripSpeed; if (rp.r > 1.45) rp.a = 0; }
+      }
+      if (u.uRipA) u.uRipA.value.set(self._rip[0].r, self._rip[0].a * Math.max(0, 1 - self._rip[0].r / 1.45));
+      if (u.uRipB) u.uRipB.value.set(self._rip[1].r, self._rip[1].a * Math.max(0, 1 - self._rip[1].r / 1.45));
+      if (u.uRippleR) u.uRippleR.value = self._rippleR || 1;
+      // L4 交互涟漪扩散/衰减 (半径单位为半屏高; 到达 1.35 后消亡)
+      var tapSpeed = 1.7;
+      for (var ti = 0; ti < 2; ti++) {
+        var tp = self._tap[ti];
+        if (!fxOn) { tp.a = 0; }
+        else if (tp.a > 0) { tp.r += dt * tapSpeed; if (tp.r > 1.35) tp.a = 0; }
+      }
+      if (u.uTapA) u.uTapA.value.set(self._tap[0].x, self._tap[0].y, self._tap[0].r, self._tap[0].a * Math.max(0, 1 - self._tap[0].r / 1.35));
+      if (u.uTapB) u.uTapB.value.set(self._tap[1].x, self._tap[1].y, self._tap[1].r, self._tap[1].a * Math.max(0, 1 - self._tap[1].r / 1.35));
+      // L5 歌词随动: 监听到换行行事件 → 脉冲置 1; 帧率无关指数衰减 (约 0.7s 落到 0.05); 门控关闭时不触发
+      var lfx = window.__gtLyricFx;
+      if (lfx && lfx.lineSeq !== self._lyricSeq) {
+        self._lyricSeq = lfx.lineSeq;
+        if (fxOn) self._lyric = 1;
+      }
+      self._lyric += (0 - self._lyric) * Math.min(1, dt * 4.2);
+      if (u.uLyric) u.uLyric.value = self._lyric;
+      // L5.1 行内进度持续随动: 仅在播放且门控开启时保持温和演唱电平 (0.30~1.0 随行进度), 否则平滑回落
+      var flowTarget = 0;
+      if (fxOn && lfx && lfx.active && ae && ae.playing) {
+        flowTarget = 0.3 + 0.7 * clamp(lfx.progress || 0, 0, 1);
+      }
+      self._lyricFlow += (flowTarget - self._lyricFlow) * Math.min(1, dt * 3.0);
+      if (u.uLyricFlow) u.uLyricFlow.value = self._lyricFlow;
+      // L6 沉浸播放页纵深联动: html.imm-open 由 openImmersive/closeImmersive 同步维护 (退场延迟 380ms 与动画匹配)
+      var immTarget = 0;
+      if (fxOn && document.documentElement.classList.contains('imm-open')) immTarget = 1;
+      self._imm += (immTarget - self._imm) * Math.min(1, dt * 3.2);
+      if (u.uImm) u.uImm.value = self._imm;
+      // 副歌判定: 能量高于慢速滑动均值(约 3s) 25% 且基线/绝对值够大 → 快起慢落, 避免频繁抖动
+      // 基线只在播放时更新 (暂停不衰减到 0), 否则每次起播都会误判成副歌
+      var playing = !!(ae && ae.playing);
+      if (playing) {
+        if (!self._eAvgInit) { self._eAvg = tgtE; self._eAvgInit = true; }
+        else self._eAvg += (tgtE - self._eAvg) * 0.005;
+      }
+      var chT = (fxOn && playing && self._eAvg > 0.1 && self._audio > 0.2 && self._audio > self._eAvg * 1.25) ? 1 : 0;
+      self._chorus += (chT - self._chorus) * (chT > self._chorus ? 0.07 : 0.03);
+      if (u.uChorus) u.uChorus.value = self._chorus;
       if (u.uTwinkle) u.uTwinkle.value = p.wave ? 0 : 1;
 
       // 3D 指针视差: 相机与点阵缓慢跟随 (指数平滑, 无突变; 性能模式关闭视差)
@@ -764,9 +930,9 @@
         self._frames = 0;
         self._fpsT0 = nowMs;
       }
-      // 泛光强度随音乐能量/节拍呼吸 (音乐联动发光)
+      // 泛光强度随音乐能量/节拍/副歌呼吸 (音乐联动发光, 副歌只温和上浮 0.12, 不过曝)
       if (self._bloomOn && self._composer) {
-        if (self._bloomPass) self._bloomPass.strength = 0.42 + self._audio * 0.22 + self._bass * 0.28;
+        if (self._bloomPass) self._bloomPass.strength = 0.42 + self._audio * 0.22 + self._bass * 0.28 + self._chorus * 0.12;
         self._composer.render();
       } else {
         self.renderer.render(self.scene, self.camera);
@@ -870,6 +1036,7 @@
       window.removeEventListener('orientationchange', this._resizeHandler);
     }
     if (this._onPointer) window.removeEventListener('pointermove', this._onPointer);
+    if (this._onTap) window.removeEventListener('pointerdown', this._onTap);
     if (this._ro) { try { this._ro.disconnect(); } catch (e) {} this._ro = null; }
     if (this._visibilityHandler) document.removeEventListener('visibilitychange', this._visibilityHandler);
     if (this.geometry) this.geometry.dispose();
