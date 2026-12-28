@@ -1,5 +1,4 @@
 -- GreenTune 全库种子（幂等：先清表再插入）。H2 MODE=MySQL / MySQL 8 兼容。
--- 演示账号: admin/admin123, demo/demo123456 (BCrypt $2a$10$/ix44JibvYhhX1JwkHuzBu3jhwupNRXFdSyA6ydKdhYuFw5r1an4a)
 
 DELETE FROM t_play_history; DELETE FROM t_user_like; DELETE FROM t_user_follow; DELETE FROM t_user_favorite;
 DELETE FROM t_song_comment; DELETE FROM t_playlist_comment; DELETE FROM t_download; DELETE FROM t_order;
@@ -11,9 +10,6 @@ DELETE FROM t_album_singer; DELETE FROM t_album; DELETE FROM t_singer_photo; DEL
 DELETE FROM t_genre; DELETE FROM t_admin; DELETE FROM t_user;
 
 -- 管理员 / 用户
-INSERT INTO t_admin (id, username, password_hash, role) VALUES
-(1, 'admin', '$2a$10$rBrk4v4dbqTJ7e3CHUicye18oMoomuBivLaWU.ZgB1FWump0qWjGy', 'super');
-
 INSERT INTO t_user (id, username, password_hash, email, avatar, nickname, gender, signature, level, vip_type, status) VALUES
 (1, 'demo', '$2a$10$/ix44JibvYhhX1JwkHuzBu3jhwupNRXFdSyA6ydKdhYuFw5r1an4a', 'demo@greentune.local', '../assets/img/covers/lc1.svg', '演示用户', 1, '听听慢速列车', 5, 'free', 1),
 (2, 'xiaoya', '$2a$10$/ix44JibvYhhX1JwkHuzBu3jhwupNRXFdSyA6ydKdhYuFw5r1an4a', 'xiaoya@greentune.local', '../assets/img/covers/lc4.svg', '小雅', 2, '深夜电台听众', 3, 'vip', 1),
