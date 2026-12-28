@@ -6961,6 +6961,31 @@
         + '<svg class="scene-chip__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + sc.icon + '</svg>'
         + '<span>' + sc.label + '</span></button>';
     }).join('');
+
+    // B2 NEBULA 风景卡: Pexels 免费场景图 (assets/img/scenes/credits.json 留存来源), 点击转发给同名 chip 复用开播逻辑
+    var cardsRow = $('#sceneCardsRow');
+    if (cardsRow) {
+      var SCENE_IMG = {
+        commute: 'assets/img/scenes/commute.jpg', study: 'assets/img/scenes/study.jpg',
+        sport: 'assets/img/scenes/sport.jpg', rain: 'assets/img/scenes/rain.jpg',
+        sleep: 'assets/img/scenes/sleep.jpg', coffee: 'assets/img/scenes/coffee.jpg',
+        party: 'assets/img/scenes/party.jpg', love: 'assets/img/scenes/love.jpg'
+      };
+      cardsRow.innerHTML = SCENES.map(function (sc) {
+        return '<button class="scene-card scene-card--' + sc.tone + '" type="button" data-scene-card="' + sc.key + '" aria-label="播放场景电台：' + sc.label + '">'
+          + '<img class="scene-card__img" src="' + (SCENE_IMG[sc.key] || '') + '" alt="" loading="lazy" decoding="async">'
+          + '<span class="scene-card__veil" aria-hidden="true"></span>'
+          + '<span class="scene-card__label">' + sc.label + '</span>'
+          + '<span class="scene-card__play" aria-hidden="true">' + icon('play') + '</span>'
+          + '</button>';
+      }).join('');
+      cardsRow.addEventListener('click', function (e) {
+        var card = e.target && e.target.closest ? e.target.closest('[data-scene-card]') : null;
+        if (!card) return;
+        var chip = row.querySelector('.scene-chip[data-scene="' + card.getAttribute('data-scene-card') + '"]');
+        if (chip) chip.click();
+      });
+    }
     row.addEventListener('click', function (e) {
       var btn = e.target && e.target.closest ? e.target.closest('.scene-chip') : null;
       if (!btn || !row.contains(btn)) return;
@@ -6973,6 +6998,9 @@
       });
       btn.classList.add('is-active');
       btn.setAttribute('aria-selected', 'true');
+      if (cardsRow) cardsRow.querySelectorAll('.scene-card').forEach(function (c) {
+        c.classList.toggle('is-active', c.getAttribute('data-scene-card') === key);
+      });
       gtWithTracks(function (pool) {
         var ids = gtMatchScene(sc, pool);
         gtPlayIds(ids, '场景电台 · ' + sc.label + ' · ' + ids.length + ' 首');
