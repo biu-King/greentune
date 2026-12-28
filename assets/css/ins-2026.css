@@ -1765,3 +1765,30 @@ body.has-search-view #trackList {
 @media (prefers-reduced-motion: reduce) {
   .scene-card, .scene-card__img, .scene-card__play { transition: none; }
 }
+
+/* ============================================================
+   B3 NEBULA 桌面/平板升级: 横滑卡 → 响应式网格
+   ≥900px 四列两行; ≥1600px 宽屏八列一行; ≤480 手机横滑规则保持不变
+   ============================================================ */
+@media (min-width: 900px) {
+  .scene-cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    overflow: visible;
+    padding: 4px 0 8px;
+  }
+  .scene-card { width: auto; height: 148px; }
+  .scene-card__label { font-size: 15px; left: 14px; right: 14px; bottom: 12px; }
+  .scene-card__play { width: 34px; height: 34px; top: 10px; right: 10px; }
+  .scene-card__play .ic { width: 16px; height: 16px; }
+}
+@media (min-width: 1280px) {
+  .scene-cards { gap: 18px; }
+  .scene-card { height: 168px; border-radius: 18px; }
+}
+@media (min-width: 1600px) {
+  .scene-cards { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 14px; }
+  .scene-card { height: 172px; }
+  .scene-card__label { font-size: 13.5px; }
+}
