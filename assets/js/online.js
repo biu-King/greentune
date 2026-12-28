@@ -190,7 +190,8 @@
     return {
       id: 'kg_' + s.hash,
       source: 'kugou',
-      title: s.name || '',
+      // 酷狗搜索会用 <1>…</1> 包裹命中词，各渲染口均为 textContent，需在数据入口剥离，避免字面标签上屏
+      title: String(s.name || '').replace(/<[^>]+>/g, ''),
       artist: s.artistNames || ((s.artists || []).join(' / ')) || '未知歌手',
       album: s.albumName || '',
       duration: s.duration || 0,

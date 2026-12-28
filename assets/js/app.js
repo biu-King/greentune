@@ -1246,7 +1246,7 @@
   var _gtLyricsCache = null;
   function loadLocalLyrics() {
     if (_gtLyricsCache) return Promise.resolve(_gtLyricsCache);
-    return fetch('assets/data/lyrics.json?v=20261222j')
+    return fetch('assets/data/lyrics.json?v=20261228d')
       .then(function (r) { return r.json(); })
       .then(function (db) { _gtLyricsCache = db; return db; })
       .catch(function () { _gtLyricsCache = {}; return _gtLyricsCache; });
@@ -3055,6 +3055,34 @@
 
   /* ---- 数据装配（请求序号防旧词覆盖） ---- */
 
+  /* P3 空状态风景插画：按关键词确定性选图，同一词不跳图；素材凭据见 assets/img/empty/credits.json */
+  var SV_EMPTY_ART = [
+    'assets/img/empty/empty-mist-layers.jpg',
+    'assets/img/empty/empty-blue-valley.jpg',
+    'assets/img/empty/empty-fog-pines.jpg'
+  ];
+  function svPaintEmptyArt(kw) {
+    var box = $('#svEmptyArt');
+    var empty = $('#svEmpty');
+    if (!box || !empty) return;
+    var img = box.querySelector('img');
+    if (img) {
+      var h = 0, s = String(kw || 'green');
+      for (var i = 0; i < s.length; i++) { h = ((h * 31) + s.charCodeAt(i)) | 0; }
+      var src = SV_EMPTY_ART[Math.abs(h) % SV_EMPTY_ART.length];
+      if (img.getAttribute('src') !== src) {
+        img.classList.remove('is-loaded');
+        img.addEventListener('load', function () { img.classList.add('is-loaded'); }, { once: true });
+        img.src = src;
+        if (img.complete && img.naturalWidth) img.classList.add('is-loaded');
+      } else {
+        img.classList.add('is-loaded');
+      }
+    }
+    box.hidden = false;
+    empty.classList.add('sv-empty--art');
+  }
+
   /** 搜索页统一错误态：区分“无结果”与“服务异常”，避免文案自相矛盾 */
   function svShowError(kw, err) {
     console.warn('[svSearch] load failed for', kw, err && (err.stack || err.message || err));
@@ -3064,6 +3092,7 @@
     if (title) title.textContent = '搜索暂时不可用';
     var empty = $('#svEmpty');
     if (empty) empty.hidden = false;
+    svPaintEmptyArt(kw);
     var tip = $('#svEmptyTip');
     if (tip) tip.textContent = '网络或搜索服务暂时不可用，请检查网络后重试；也可以试试其他关键词。';
     svFillChips($('#svEmptyChips'), HOT_WORDS);
@@ -3162,6 +3191,7 @@
       var et = $('#svEmptyTitle');
       if (et) et.textContent = '没有找到相关结果';
       empty.hidden = false;
+      svPaintEmptyArt(kw);
       $('#svEmptyTip').textContent = '换个关键词试试，或检查是否有错别字；也可以试试拼音或更短的词。';
       svFillChips($('#svEmptyChips'), HOT_WORDS);
     } else {
