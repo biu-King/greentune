@@ -16,3 +16,15 @@ lt-err.log
 server/data/*.lock.db
 server/data/*.trace.db
 server/data/*.log.db
+
+# 2026-12-28 Pages 安全清退：敏感调研材料 / QA 截图 / Agent 工作区 / 服务端运行数据 / cpolar / 媒体与临时二进制
+# 注：*.log 通用规则已在本文件顶部声明，此处不重复
+research/
+.screenshots/
+.trae/
+server/data/
+cpolar_bin/
+*.mp4
+*.exe~
+# cpolar 按日轮转日志实际命名为 cpo-*.log.YYYYMMDD，顶部 *.log 无法覆盖，按根目录前缀兜底
+/cpo-*.log*

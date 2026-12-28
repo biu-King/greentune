@@ -3,6 +3,10 @@ name: Deploy to GitHub Pages
 # v20261225j: 前端主入口已迁国内 Sealos 同域(greentune.sealoshzh.site)。
 # 保留 Pages 自动部署，是因为 index.html 内含「域名判断跳转」——访问 github.io 会自动跳到 Sealos。
 # 这样旧书签/旧链接打开 Pages 会 301 到快站，无需用户手动改收藏。
+#
+# 2026-12-28 安全清退：不再把整个仓库(path: .)作为 Pages 制品，
+# 改为只组装并发布 _site 白名单（index/404/robots/sitemap + assets），
+# research/、server/、.trae/、.screenshots/、tools/、cpolar*、日志与二进制一律不发布。
 on:
   push:
     branches: [master]
@@ -26,11 +30,52 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Assemble _site whitelist
+        run: |
+          set -euo pipefail
+          rm -rf _site
+          mkdir -p _site
+          # 零构建原生前端：仅复制浏览器运行所需白名单条目
+          for item in index.html 404.html robots.txt sitemap.xml assets; do
+            if [ -e "$item" ]; then
+              cp -r "$item" "_site/$item"
+            else
+              echo "::warning::whitelist item missing: $item"
+            fi
+          done
+          # 防御性清扫：白名单目录内若混入敏感/大体积/二进制文件，一律剔除
+          find _site -type f \( \
+               -name '*.cookie' -o -name '*.db' -o -name '*.mv.db' \
+               -o -name '*.log' -o -name '*.log.*' \
+               -o -name '*.mp4' -o -name '*.msi' \
+               -o -name '*.exe' -o -name '*.exe~' \
+            \) -delete
+          find _site -depth -type d \( \
+               -name research -o -name server -o -name .trae \
+               -o -name .screenshots -o -name tools \
+               -o -name cpolar_bin -o -name cpolar_extracted2 \
+            \) -prune -exec rm -rf {} +
+          echo "::_site file count::$(find _site -type f | wc -l)"
+          echo '::_site top-level::'
+          ls -A _site
+
+      - name: Verify no sensitive path in _site
+        run: |
+          set -euo pipefail
+          if find _site -type f | grep -Eq '(^|/)(research|server|\.trae|\.screenshots|tools|cpolar_bin|cpolar_extracted2)/|\.(cookie|mv\.db|mp4|msi|exe~?)$|(^|/)cpo-.*\.log'; then
+            echo '::error::敏感文件混入 _site，终止 Pages 发布：'
+            find _site -type f | grep -E '(^|/)(research|server|\.trae|\.screenshots|tools|cpolar_bin|cpolar_extracted2)/|\.(cookie|mv\.db|mp4|msi|exe~?)$|(^|/)cpo-.*\.log' || true
+            exit 1
+          fi
+          test -f _site/index.html
+          test -d _site/assets
+          echo 'whitelist verify passed'
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
 
       - id: deployment
         uses: actions/deploy-pages@v4
