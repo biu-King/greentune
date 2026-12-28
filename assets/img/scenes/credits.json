@@ -1,0 +1,16 @@
+{
+  "license": "Pexels License (https://www.pexels.com/license/) — 可免费商用/修改，无需署名；此处保留来源与作者以备核查",
+  "source": "https://www.pexels.com",
+  "fetched": "2026-12-28",
+  "note": "由搜索结果选取并经主模型逐张视觉核验；统一裁剪为 720x450 q80",
+  "images": [
+    { "file": "commute.jpg", "pexels_id": 3402955, "author": "Aleksandar Pasaric", "page": "https://www.pexels.com/photo/traffic-jam-scenery-during-night-time-3402955/", "scene": "通勤路上" },
+    { "file": "study.jpg", "pexels_id": 34084875, "author": "Sami TURK", "page": "https://www.pexels.com/photo/cozy-library-interior-with-open-books-on-table-34084875/", "scene": "学习专注" },
+    { "file": "sport.jpg", "pexels_id": 247477, "author": "Pixabay", "page": "https://www.pexels.com/photo/scenic-view-of-forest-247477/", "scene": "运动燃脂" },
+    { "file": "rain.jpg", "pexels_id": 2068411, "author": "Aleksandar Pasaric", "page": "https://www.pexels.com/photo/water-droplets-on-glass-window-2068411/", "scene": "雨夜独处" },
+    { "file": "sleep.jpg", "pexels_id": 355465, "author": "Pixabay", "page": "https://www.pexels.com/photo/black-mountains-under-the-stars-at-nighttime-355465/", "scene": "睡前助眠" },
+    { "file": "coffee.jpg", "pexels_id": 17305195, "author": "Esra Afsar", "page": "https://www.pexels.com/photo/coffee-cup-on-table-17305195/", "scene": "咖啡午后" },
+    { "file": "party.jpg", "pexels_id": 1387174, "author": "Wendy Wei", "page": "https://www.pexels.com/photo/crowd-in-front-of-blue-and-orange-stage-during-a-concert-at-night-1387174/", "scene": "电子律动" },
+    { "file": "love.jpg", "pexels_id": 1525041, "author": "Francesco Ungaro", "page": "https://www.pexels.com/photo/reflection-of-mountain-on-lake-braies-1525041/", "scene": "华语情歌" }
+  ]
+}
