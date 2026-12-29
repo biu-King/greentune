@@ -49,3 +49,15 @@
 
 ## v20261229a（faf7b79）— 补记
 - 改了什么：去除「无损」虚标文案；新增 .dockerignore 纵深防御。
+
+---
+
+## 历史批次索引（2026-12-16 → 12-28，要点归档，细节见项目记忆）
+- **v20261225m「粒子频谱热修」**：线上粒子全灭事故修复（`_hi` 未初始化 NaN 污染 uniform）；Pages 独立化起点。
+- **v20261228a「NEBULA 星律纪元 L2-L6」**：节拍涟漪/副歌加密/触摸涟漪/歌词脉冲/行内流动/沉浸纵深六批粒子能力上线；同批删除 Pages→Sealos 强制跳转（修复 Pages 整站 500）。
+- **v20261228b/c**：Pexels 8 张场景风景卡（B2）+ 桌面场景网格（B3）+ C1 沉浸歌词色块修复。
+- **Sealos 止血与恢复（12-28）**：Pod 缩 0 停算 → 后续恢复 scale=1；JWT 密钥已轮换（`GT_JWT_SECRET` 注入 Deployment）；admin 口令改由 `AdminPasswordInitializer`+环境变量供给，data.sql 不再内置默认哈希。
+- **P1 设计令牌三批（12-28）**：四套 CSS 圆角/曲线全量令牌化；concept `[class*=modal/toast/tag/divider]` 通配误伤审计与 :not 排除修复。
+- **已核实的历史候选项落地状态**：播放行均衡器动画（rowEqHTML）✓、动态封面 img onerror 兜底 ✓、FAB 滚动自动隐藏（fab-scroll-hidden）✓、推荐歌单冷启动骨架 ✓、空态「0 首」改氛围标签 ✓、`/api/health` 与 404 语义 ✓（本批 f 补齐到 release 分支）。
+- **仍未完成（截至 20261229f）**：① Sealos 线上 Pod 仍跑旧镜像（今日 build-server-image 已产出新镜像，刷新需删 Pod——涉及云操作与费用，待用户决定）；② L2-L6 粒子真实播放态动态联动仅 headless 契约验证，动态观感待用户真机目验；③ 线上 `GT_ADMIN_PASSWORD` 未注入（注入后 admin 登录才可用，属安全运维决定项）；④ P1 时长/颜色/阴影收敛（刻意留为动效与主题专项）。
+- **需用户决定的产品候选**：成就/签到任务体系、首页双形态 IA、彩胶多皮肤、Pixabay Key 扩图、`_http_server.js` 绑 0.0.0.0（局域网手机调试）。
