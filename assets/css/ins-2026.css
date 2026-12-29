@@ -412,15 +412,17 @@ html[data-theme="dark"] .progress__track, html[data-theme="dark"] .volume__track
   -webkit-backdrop-filter: blur(10px);
 }
 html[data-theme="dark"] .scrim { background: rgba(0, 0, 0, .56) !important; }
+/* A4 v3 2026-12-29 液态玻璃: 去 !important, 浅色 .82 玻璃 */
 .modal {
-  border-radius: 28px !important;
-  background: rgba(255, 252, 247, .9) !important;
-  border: 1px solid rgba(255, 255, 255, .85) !important;
-  box-shadow: 0 40px 120px rgba(60, 45, 32, .28) !important;
+  border-radius: 28px;
+  background: rgba(255, 252, 247, .82);
+  border: 1px solid rgba(255, 255, 255, .85);
+  box-shadow: 0 40px 120px rgba(60, 45, 32, .28);
 }
+/* A4 v3 2026-12-29 液态玻璃: 去 !important, 引用玻璃变量(深色 .80 / 浅色 .82), 保留色相 */
 html[data-theme="dark"] .modal {
-  background: rgba(24, 21, 19, .92) !important;
-  border-color: rgba(255, 246, 235, .1) !important;
+  background: rgba(24, 21, 19, .80);
+  border-color: rgba(255, 246, 235, .1);
 }
 .modal__meta h3 { font-family: var(--gt-serif); font-weight: 600; }
 .modal__meta p { color: var(--text-2) !important; }

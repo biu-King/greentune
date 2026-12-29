@@ -2281,3 +2281,114 @@ body[data-player-style="clean"] .ctrl--play { background: #0f172a !important; co
 @media (prefers-reduced-motion: reduce) {
   #nowCover.now-flip, #nowTitle.now-flip, #nowArtist.now-flip { animation: none; }
 }
+
+/* ============================================================
+ * A1 2026-12-29 DIY 个性化中心: 右侧抽屉式面板, 不遮挡底部播放条
+ * ============================================================ */
+.diy-panel {
+  position: fixed; top: 0; right: 0; height: 100dvh;
+  width: min(420px, 92vw);
+  background: var(--panel-bg, rgba(20,24,34,.96));
+  backdrop-filter: blur(18px);
+  border-left: 1px solid var(--line, rgba(255,255,255,.08));
+  box-shadow: -12px 0 40px rgba(0,0,0,.35);
+  z-index: 130;                       /* 低于播放条 z(150), 不遮挡 */
+  display: flex; flex-direction: column;
+  transform: translateX(0);
+  animation: diySlideIn .25s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes diySlideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+.diy-panel__head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 18px; border-bottom: 1px solid var(--line, rgba(255,255,255,.08));
+}
+.diy-panel__head h3 { margin: 0; font-size: 16px; color: var(--text-strong, #fff); }
+.diy-panel__body { flex: 1; overflow-y: auto; padding: 16px 18px 100px; }   /* 底部留播放条安全区 */
+.diy-group { margin-bottom: 22px; }
+.diy-group h4 { margin: 0 0 10px; font-size: 13px; color: var(--text-dim, #9aa); font-weight: 600; }
+.diy-group .seg-group, .diy-group .skin-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (prefers-reduced-motion: reduce) { .diy-panel { animation: none; } }
+@media (max-width: 640px) { .diy-panel { width: 100vw; } }
+
+/* A1 2026-12-29 顶栏 DIY 入口: 仅桌面显示, 移动端「我的」页已有入口不重复 */
+@media (max-width: 640px) { .diy-topbar-entry { display: none !important; } }
+
+/* A3 2026-12-29 频谱 canvas: 紧贴播放条上方, 不占额外布局 */
+#spectrumCanvas { display: block; width: 100%; height: 36px; background: transparent; }
+@media (max-width: 640px) { #spectrumCanvas { height: 24px; } }
+@media (prefers-reduced-motion: reduce) { #spectrumCanvas { display: none !important; } }
+
+/* ============================================================
+ * A4 2026-12-29 液态玻璃弹窗 (.modal / .auth-modal 白名单)
+ * 半透明 token + backdrop-filter 模糊; 深/浅两套变量;
+ * 不支持 backdrop-filter 或低端机(prefers-reduced-motion)回退纯色, 不糊字。
+ * 浅色沿用 AA 修复对比度值, 不回退。
+ * ============================================================ */
+.modal, .auth-modal {
+  --glass-bg: rgba(24, 29, 33, .72);          /* 深色: 半透明 */
+  --glass-blur: blur(20px) saturate(150%);
+  --glass-border: 1px solid rgba(255,255,255,.10);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: var(--glass-border);
+}
+html[data-theme="light"] .modal,
+html[data-theme="light"] .auth-modal {
+  --glass-bg: rgba(255, 252, 247, .80);       /* 浅色: 沿用 AA 修复, 不回退 */
+  --glass-blur: blur(20px) saturate(150%);
+  --glass-border: 1px solid rgba(60, 50, 40, .14);
+}
+/* 不支持 backdrop-filter -> 回退纯色(不糊字) */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .modal, .auth-modal { background: rgba(24, 29, 33, .97); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html[data-theme="light"] .modal, html[data-theme="light"] .auth-modal { background: rgba(255, 252, 247, .98); }
+}
+/* 低端机 reduced-motion -> 回退纯色 */
+@media (prefers-reduced-motion: reduce) {
+  .modal, .auth-modal { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(24, 29, 33, .97); }
+  html[data-theme="light"] .modal, html[data-theme="light"] .auth-modal { background: rgba(255, 252, 247, .98); }
+}
+/* 移动端 390: 弹窗底部留迷你播放条安全区, 不压 */
+@media (max-width: 640px) {
+  .modal, .auth-modal { bottom: 76px !important; max-height: calc(100vh - 90px) !important; }
+}
+
+/* ============================================================
+ * A4 v2 2026-12-29 液态玻璃: 提高特异性(body .modal)让 .72/.80 真正生效, 不用 !important
+ * ============================================================ */
+body .modal, body .auth-modal {
+  background: rgba(24, 29, 33, .72);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, .10);
+}
+body html[data-theme="light"] .modal,
+html[data-theme="light"] body .modal,
+html[data-theme="light"] body .auth-modal {
+  background: rgba(255, 252, 247, .80);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+  border: 1px solid rgba(60, 50, 40, .14);
+}
+/* 回退: 不支持 backdrop-filter -> 纯色不糊字 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  body .modal, body .auth-modal { background: rgba(24, 29, 33, .97); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html[data-theme="light"] body .modal, html[data-theme="light"] body .auth-modal { background: rgba(255, 252, 247, .98); }
+}
+/* 低端机 reduced-motion -> 回退纯色 */
+@media (prefers-reduced-motion: reduce) {
+  body .modal, body .auth-modal { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(24, 29, 33, .97); }
+  html[data-theme="light"] body .modal, html[data-theme="light"] body .auth-modal { background: rgba(255, 252, 247, .98); }
+}
+/* 移动端 390 不压播放条 */
+@media (max-width: 640px) {
+  body .modal, body .auth-modal { bottom: 76px; max-height: calc(100vh - 90px); }
+}
+
+/* A5 2026-12-29 黑胶拖拽: 拖拽时暂停既有自转/浮动 animation, 让位 inline rotate */
+#immDisc.is-dragging,
+.immersive .turntable .disc.is-dragging {
+  animation: none !important;
+  -webkit-animation: none !important;
+}
