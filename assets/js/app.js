@@ -579,7 +579,7 @@
       row.innerHTML =
         rowIndexPlayHTML(i) +
         '<div class="cover trow__cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
-          (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="专辑封面">' : '') +
+          (t.art ? '<img class="cover__img" loading="lazy" decoding="async" src="' + t.art + '" alt="专辑封面">' : '') +
         '</div>' +
         '<div class="trow__name"><b class="trow__title"></b><span class="trow__album"></span></div>' +
         '<div class="trow__artist"></div>' +
@@ -744,7 +744,7 @@
       el.innerHTML =
         '<div class="pcard__art pcard__art--ph" style="--pc-hue:' + pcHue + '">' +
           '<span class="pcard__ph" aria-hidden="true">' + icon('music') + '</span>' +
-          (c.art ? '<img class="pcard__img" loading="lazy" src="' + c.art + '" alt="歌单封面">' : '') +
+          (c.art ? '<img class="pcard__img" loading="lazy" decoding="async" src="' + c.art + '" alt="歌单封面">' : '') +
           '<span class="pcard__count"></span>' +
           '<button class="pcard__play" aria-label="播放歌单 ' + c.name + '">' + icon('play') + '</button>' +
         '</div>' +
@@ -796,7 +796,7 @@
         li.innerHTML =
           '<span class="rank-item__no"><b class="rank-item__num">' + (i + 1) + '</b>' + rowEqHTML('row-eq--rank') + '</span>' +
           '<div class="cover rank-item__cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
-            (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="专辑封面">' : '') + '</div>' +
+            (t.art ? '<img class="cover__img" loading="lazy" decoding="async" src="' + t.art + '" alt="专辑封面">' : '') + '</div>' +
           '<div class="rank-item__meta"><p class="rank-item__name"></p><p class="rank-item__artist"></p></div>' +
           '<span class="rank-item__trend">' + trendMark(t) + ' 热度 ' + (100 - i * 7) + '</span>';
         li.querySelector('.rank-item__name').textContent = t.title;
@@ -850,7 +850,7 @@
       li.innerHTML =
         '<span class="rank-item__no"><b class="rank-item__num">' + (i + 1) + '</b>' + rowEqHTML('row-eq--rank') + '</span>' +
         '<div class="cover rank-item__cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
-          (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="专辑封面">' : '') + '</div>' +
+          (t.art ? '<img class="cover__img" loading="lazy" decoding="async" src="' + t.art + '" alt="专辑封面">' : '') + '</div>' +
         '<div class="rank-item__meta"><p class="rank-item__name"></p><p class="rank-item__artist"></p></div>' +
         '<span class="rank-item__trend">热歌</span>';
       li.querySelector('.rank-item__name').textContent = t.title;
@@ -882,7 +882,7 @@
       li.innerHTML =
         '<span class="rank-item__no"><b class="rank-item__num">' + it.rank + '</b>' + rowEqHTML('row-eq--rank') + '</span>' +
         '<div class="cover rank-item__cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
-          (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="专辑封面">' : '') + '</div>' +
+          (t.art ? '<img class="cover__img" loading="lazy" decoding="async" src="' + t.art + '" alt="专辑封面">' : '') + '</div>' +
         '<div class="rank-item__meta"><p class="rank-item__name"></p><p class="rank-item__artist"></p></div>' +
         '<span class="rank-item__trend">' + mark + ' 第 ' + (it.weeksOnChart || 1) + ' 周</span>';
       li.querySelector('.rank-item__name').textContent = t.title;
@@ -1071,7 +1071,7 @@
       el.className = 'acard';
       el.type = 'button';
       el.innerHTML =
-        '<div class="acard__art">' + (c.art ? '<img loading="lazy" src="' + c.art + '" alt="艺人头像">' : '') + '</div>' +
+        '<div class="acard__art">' + (c.art ? '<img loading="lazy" decoding="async" src="' + c.art + '" alt="艺人头像">' : '') + '</div>' +
         '<p class="acard__name"></p><p class="acard__meta">' + (c.count || 0) + ' 首</p>';
       el.querySelector('.acard__name').textContent = c.name;
       el.addEventListener('click', function () { closeArtist(); openAlbum(c); });
@@ -1246,7 +1246,7 @@
   var _gtLyricsCache = null;
   function loadLocalLyrics() {
     if (_gtLyricsCache) return Promise.resolve(_gtLyricsCache);
-    return fetch('assets/data/lyrics.json?v=20261229c')
+    return fetch('assets/data/lyrics.json?v=20261229d')
       .then(function (r) { return r.json(); })
       .then(function (db) { _gtLyricsCache = db; return db; })
       .catch(function () { _gtLyricsCache = {}; return _gtLyricsCache; });
@@ -2727,7 +2727,7 @@
       el.className = 'acard';
       el.type = 'button';
       el.innerHTML = '<div class="acard__art acard__art--round">' +
-        (a.art ? '<img loading="lazy" src="' + a.art + '" alt="艺人头像">' : '') + '</div>' +
+        (a.art ? '<img loading="lazy" decoding="async" src="' + a.art + '" alt="艺人头像">' : '') + '</div>' +
         '<p class="acard__name"></p><p class="acard__meta">' + escapeHTML(a.genre || '歌手') + '</p>';
       el.querySelector('.acard__name').textContent = a.name;
       el.addEventListener('click', function () {
@@ -2749,7 +2749,7 @@
       var el = document.createElement('button');
       el.className = 'acard';
       el.type = 'button';
-      el.innerHTML = '<div class="acard__art">' + (c.art ? '<img loading="lazy" src="' + c.art + '" alt="艺人头像">' : '') + '</div>' +
+      el.innerHTML = '<div class="acard__art">' + (c.art ? '<img loading="lazy" decoding="async" src="' + c.art + '" alt="艺人头像">' : '') + '</div>' +
         '<p class="acard__name"></p><p class="acard__meta">' + escapeHTML(c.artist || '') + ' · ' + (c.count || 0) + ' 首</p>';
       el.querySelector('.acard__name').textContent = c.name;
       el.addEventListener('click', function () { openAlbum(c); });
@@ -3256,7 +3256,7 @@
     row.innerHTML =
       rowIndexPlayHTML(i) +
       '<div class="cover trow__cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
-        (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="专辑封面">' : '') +
+        (t.art ? '<img class="cover__img" loading="lazy" decoding="async" src="' + t.art + '" alt="专辑封面">' : '') +
       '</div>' +
       '<div class="trow__name"><b class="trow__title"></b><span class="trow__album"></span></div>' +
       '<div class="trow__artist"></div>' +
@@ -3306,7 +3306,7 @@
     var liked = P.isLiked(t.id);
     box.innerHTML =
       '<div class="sv-best__cover cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
-        (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="专辑封面">' : '') +
+        (t.art ? '<img class="cover__img" loading="lazy" decoding="async" src="' + t.art + '" alt="专辑封面">' : '') +
       '</div>' +
       '<div class="sv-best__info">' +
         '<p class="sv-best__tag">最佳匹配</p>' +
@@ -3556,7 +3556,7 @@
       var el = document.createElement('button');
       el.className = 'acard';
       el.type = 'button';
-      el.innerHTML = '<div class="acard__art acard__art--round">' + (a.art ? '<img loading="lazy" src="' + a.art + '" alt="艺人头像">' : '') + '</div>' +
+      el.innerHTML = '<div class="acard__art acard__art--round">' + (a.art ? '<img loading="lazy" decoding="async" src="' + a.art + '" alt="艺人头像">' : '') + '</div>' +
         '<p class="acard__name"></p><p class="acard__meta">已关注</p>';
       el.querySelector('.acard__name').textContent = a.name;
       el.addEventListener('click', function () {
