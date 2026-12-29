@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>绿音 greentune 视觉升级参考调研 · 可执行清单</title>
+<style>
+  :root{
+    --bg:#f3f6fc; --panel:#ffffff; --panel-2:rgba(255,255,255,.78);
+    --line:rgba(120,150,200,.22); --text:#182436; --text-2:#52657f; --text-3:#8797ad;
+    --blue:#3b82f6; --sky:#38bdf8; --soft:rgba(59,130,246,.10); --soft-2:rgba(56,189,248,.12);
+    --p0:#e5484d; --p1:#f5a524; --p2:#3b82f6;
+    --shadow:0 12px 32px rgba(60,90,150,.14); --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:linear-gradient(165deg,#eaf2fd 0%,#f7faff 36%,#fff 62%,#eef1fc 100%);color:var(--text);line-height:1.65;padding:32px 20px 80px}
+  .wrap{max-width:1080px;margin:0 auto}
+  header{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:36px 40px;box-shadow:var(--shadow);margin-bottom:28px}
+  h1{font-size:28px;letter-spacing:.02em;background:linear-gradient(92deg,#182436,#2b4a7a 55%,#3b82f6);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .sub{color:var(--text-2);margin-top:10px;font-size:14px;max-width:760px}
+  .meta-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .chip{font-size:12px;padding:5px 12px;border-radius:999px;background:var(--soft);border:1px solid var(--line);color:var(--text-2)}
+  h2{font-size:20px;margin:36px 0 14px;padding-left:14px;border-left:4px solid var(--blue)}
+  h3{font-size:15px;margin:20px 0 8px;color:var(--text)}
+  p.note{font-size:13.5px;color:var(--text-2);margin:8px 0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px 24px;box-shadow:0 4px 14px rgba(60,90,150,.06);margin-bottom:16px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  table{width:100%;border-collapse:collapse;font-size:13px;background:var(--panel);border-radius:12px;overflow:hidden}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:var(--soft);font-weight:600;white-space:nowrap}
+  td a{color:var(--blue);text-decoration:none;word-break:break-all}
+  td a:hover{text-decoration:underline}
+  .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;color:#fff;white-space:nowrap}
+  .b-p0{background:var(--p0)} .b-p1{background:var(--p1)} .b-p2{background:var(--p2)}
+  .cost{font-size:12px;color:var(--text-2)}
+  .item-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+  .item-head b{font-size:15.5px}
+  .item-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;font-size:12.5px;margin-top:10px}
+  @media(max-width:760px){.item-grid{grid-template-columns:1fr 1fr}}
+  .item-grid div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+  .item-grid b{color:var(--text-3);font-size:11px;display:block;margin-bottom:2px;letter-spacing:.05em}
+  .src{font-size:12.5px;color:var(--text-2)}
+  .src a{color:var(--blue);text-decoration:none;word-break:break-all}
+  .verdict{font-size:13px;padding:10px 14px;border-radius:10px;background:var(--soft-2);border:1px solid var(--line);margin:8px 0}
+  .exclude{background:#fff5f5;border-color:#f3c1c1}
+  .ok{background:#f0f9f2;border-color:#bfe3c8}
+  footer{margin-top:40px;font-size:12px;color:var(--text-3);text-align:center}
+  code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:var(--soft);padding:1px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>绿音 greentune · 视觉升级参考调研与可执行清单</h1>
+  <p class="sub">
+    目标风格：ins 氛围、轻奢淡蓝白、粒子质感、音乐随动、科技感；功能与交互对齐 QQ 音乐，移动端布局与主流平台一致。
+    本报告只读不改：基于仓库当前前端实现（index.html / assets/css / assets/js）与外部参考调研产出，共 16 项可执行升级 + 参考素材库。
+  </p>
+  <div class="meta-row">
+    <span class="chip">调研日期 2026-12-29</span>
+    <span class="chip">当前版本 v20261229a</span>
+    <span class="chip">技术栈约束：原生 HTML/CSS/JS 零构建</span>
+    <span class="chip">已有 vendor：three r128 + UnrealBloom / howler / wavesurfer / Lyrica / Vissonance / APlayer</span>
+    <span class="chip">不 push、不部署、不改代码</span>
+  </div>
+</header>
+
+<!-- ================= 一、现状诊断 ================= -->
+<h2>一、当前实现诊断（已读代码，非通用建议）</h2>
+<div class="card">
+  <div class="grid2">
+    <div>
+      <h3>已有资产（可直接复用/扩展）</h3>
+      <p class="note">• <b>粒子系统</b>：<code>assets/js/particles.js</code> — Three.js BufferGeometry + ShaderMaterial，6 预设（aurora / galaxy / wave / heart-rain / fireworks / tech-grid），wave 点阵为默认；已有高低端设备降配、DPR 上限、prefers-reduced-motion 处理。</p>
+      <p class="note">• <b>后处理</b>：<code>assets/vendor/three/</code> 本地已有 EffectComposer + UnrealBloomPass（泛光），Mineradio 同款链路。</p>
+      <p class="note">• <b>主题层</b>：<code>theme-light.css</code> 已是「轻奢淡蓝白」变量体系（--bg:#f3f6fc、--green:#3b82f6、--accent-2:#38bdf8、玻璃 --glass）；<code>skins.css</code> 6 套皮肤（aurora/violet/sakura/forest/amber/light）。</p>
+      <p class="note">• <b>沉浸模式</b>：<code>#immersive</code> 黑胶唱机（turntable+唱臂）+ 逐字歌词（.char.is-sung）+ 音乐风格预设（stage.js 的 pop/club/rock/rap/chill 配色）。</p>
+      <p class="note">• <b>播放器</b>：APlayer 概念皮肤（player-concept.css），底部固定条 + 悬浮黑胶 orb（可收起）。</p>
+    </div>
+    <div>
+      <h3>关键缺口（对照主流平台）</h3>
+      <p class="note">• <b>移动端无底部 Tab 导航</b>：<code>style.css</code> @900px 仅把侧栏收成 64px 图标列、topnav 隐藏；QQ/网易云移动端均为「顶部内容 + 底部 5 格 Tab + 迷你播放条悬浮其上」。</p>
+      <p class="note">• <b>移动端播放器过高</b>：@900px 时 <code>--player-h:128px</code> 两行横排条，占屏 1/4；主流是 ~56px 单行迷你条。</p>
+      <p class="note">• <b>沉浸页是「深空蓝紫+金」</b>（ins-2026.css L609 起），与「轻奢淡蓝白」目标不一致；且无玻璃拟态面板。</p>
+      <p class="note">• <b>频谱 canvas 被隐藏</b>：ins-2026.css L607 <code>.lyric__spectrum{display:none!important}</code>，音乐随动只剩粒子，缺频谱视觉。</p>
+      <p class="note">• <b>封面动态主题</b>仍写死绿色 <code>--pa:#31c27c</code>（style.css L1032），未与淡蓝白/封面取色联动。</p>
+      <p class="note">• 字体混用：Orbitron（科幻数字）+ Noto Serif SC 标题，与 ins 轻奢调性不完全统一。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 二、参考素材库 ================= -->
+<h2>二、外部参考素材库（含许可证与零构建适配判定）</h2>
+
+<h3>A. 主流平台（交互/布局对齐目标）</h3>
+<table>
+  <tr><th>来源</th><th>可借鉴点</th><th>链接</th></tr>
+  <tr><td>QQ音乐 20.0</td><td>轻量化通透 UI、3D 播放器 360° 旋转、极简「羽白」播放器模板（静态方形/旋转圆形）、灵控岛 Minibar 长按展开</td><td><a href="https://www.geekpark.net/news/358409">geekpark 报道</a> · <a href="https://www.sina.cn/news/detail/5200366272250544.html">极简羽白播放器</a></td></tr>
+  <tr><td>网易云音乐（2023 改版）</td><td>纯白底 + 亮红点缀、圆角封面图、顶部一级 Tab + 底部播放器结构、留白分割、播放页常用操作下移到手指舒适区</td><td><a href="https://www.mockplus.cn/blog/post/1511">设计分析</a> · <a href="http://news.qq.com/rain/a/20231213A03ZDJ00">改版报道</a></td></tr>
+  <tr><td>Mineradio</td><td>封面驱动粒子颜色、歌词舞台（当前行高亮放大流动）、电影镜头推拉环绕、3D 歌单架</td><td><a href="https://mineradio.cn/">官网</a> · <a href="https://gitee.com/liele/mineradio">gitee 仓库</a> · <a href="https://huggingface.co/spaces/reolest/mineradio">demo</a></td></tr>
+  <tr><td>酷狗音乐</td><td>沉浸式「活动行放大 + 渐变光晕 + 打字机逐字」歌词（绿音已在 ins-2026.css L733 标注为酷狗式）</td><td>已在现有实现中部分落地</td></tr>
+</table>
+
+<h3>B. 开源组件（优先复用，已核许可证/适配）</h3>
+<table>
+  <tr><th>组件</th><th>用途</th><th>许可证</th><th>零构建适配</th><th>链接</th></tr>
+  <tr><td><b>tsParticles</b></td><td>轻量粒子背景/网络/连线，可降级替代自研 2D 粒子；slim 单 bundle</td><td>MIT</td><td><span class="verdict ok" style="margin:0">✅ UMD/单文件，可放 assets/vendor，无需构建</span></td><td><a href="https://particles.js.org/guides/vanilla">vanilla 指南</a> · <a href="https://www.npmjs.com/package/@tsparticles/slim">npm</a></td></tr>
+  <tr><td><b>GSAP</b>（含 ScrollTrigger / 全部插件）</td><td>入场动效、滚动视差、FLIP、卡片 3D 翻转</td><td>100% 免费（含原 Club 插件）</td><td><span class="verdict ok" style="margin:0">✅ UMD，可本地 vendor</span></td><td><a href="https://www.npmjs.com/package/gsap">npm</a> · <a href="https://gsapvault.com/free">免费模板库</a></td></tr>
+  <tr><td><b>audioMotion-analyzer</b></td><td>高分辨率实时频谱/条形/能量环，小体积高性能</td><td>MIT</td><td><span class="verdict ok" style="margin:0">✅ 原生 ESM/UMD，可接现有 AnalyserNode</span></td><td><a href="https://audiomotion.dev/">官网</a></td></tr>
+  <tr><td><b>phase-viz (7g3n)</b></td><td>audio-reactive 3D 粒子参考实现，Web Audio + Three.js</td><td>MIT</td><td><span class="verdict" style="margin:0">△ 仅作参考代码，不整仓引入</span></td><td><a href="https://discourse.threejs.org/t/audio-reactive-3d-visualizer-three-js-web-audio-api-with-in-browser-mp4-export/92234/1">three.js 论坛</a></td></tr>
+  <tr><td><b>Liquid Glass Web Components</b></td><td>WWDC25 液体玻璃卡/面板，SVG turbulence + backdrop-filter</td><td>开源 demo</td><td><span class="verdict" style="margin:0">△ 抄思路不抄依赖</span></td><td><a href="https://codepen.io/spark/453">CodePen Spark</a></td></tr>
+</table>
+
+<h3>C. 已排除（不符合零构建/授权不清/需整仓重建）</h3>
+<table>
+  <tr><th>项目</th><th>排除原因</th></tr>
+  <tr><td><a href="https://github.com/SmallRuralDog/vue3-music">vue3-music（高仿 QQ 音乐）</a></td><td>Vue3+TS 构建链，需整仓重建，违反零构建约束 → 仅作布局参考，不引代码</td></tr>
+  <tr><td>高仿网易云（Vue2+ElementUI）</td><td>同上，构建链 + 重型 UI 库，排除</td></tr>
+  <tr><td><a href="https://gitee.com/w3126197382/openmusic">openmusic 多人点歌</a></td><td>功能型全栈项目（含房间同步/后端），非视觉组件，排除</td></tr>
+  <tr><td>glsl-audio-visualizer / nyhmas / glasatarjs</td><td>WebGL 重型或面向语音/录制导出，与现有 three 粒子链重复，排除</td></tr>
+</table>
+
+<!-- ================= 三、可执行升级清单 ================= -->
+<h2>三、可执行升级清单（16 项）</h2>
+
+<!-- P0 -->
+<div class="card">
+  <div class="item-head"><span class="badge b-p0">P0</span><b>1. 移动端底部 Tab 导航（对齐 QQ/网易云）</b></div>
+  <p class="src">参考：<a href="https://www.mockplus.cn/blog/post/1511">网易云「顶部 Tab + 底部播放器」结构</a> · <a href="https://www.geekpark.net/news/358409">QQ 音乐 20.0 轻量化</a></p>
+  <div class="item-grid">
+    <div><b>当前位置</b>index.html <code>.topnav</code>（@900px 隐藏）+ <code>.sidebar</code>；无移动端 Tab 容器</div>
+    <div><b>改动点</b>新增 <code>.mobile-tabbar</code>（发现/排行/歌单/搜索/我的 5 格），CSS 仅 @≤620px 显示；JS 复用现有 anchor 路由切换 view</div>
+    <div><b>预期效果</b>手机端一级导航单手可达，与主流音乐 App 一致</div>
+    <div><b>成本/风险</b>中（~0.5d）/ 低（纯新增 DOM+CSS，不动桌面端）</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="item-head"><span class="badge b-p0">P0</span><b>2. 移动端播放器压缩为单行迷你条（对齐 QQ 灵控岛）</b></div>
+  <p class="src">参考：<a href="https://www.sina.cn/news/detail/5200366272250544.html">QQ 音乐极简播放器</a> · <a href="http://m.mumayi.cn/28282/history">灵控岛 Minibar</a></p>
+  <div class="item-grid">
+    <div><b>当前位置</b>style.css L977 <code>--player-h:128px</code> @900px 两行条</div>
+    <div><b>改动点</b>@≤620px 把播放器收成 ~56px 单行（封面+标题/歌手+播放键+展开），进度条移到沉浸页；右侧按钮折叠进「⋯」</div>
+    <div><b>预期效果</b>手机端内容区多回 ~80px 可视高度</div>
+    <div><b>成本/风险</b>中（~0.5d）/ 中（需回归播放/进度/like 手势，勿误触）</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="item-head"><span class="badge b-p0">P0</span><b>3. 沉浸模式改「淡蓝白轻奢 + 液体玻璃」面板</b></div>
+  <p class="src">参考：<a href="https://codepen.io/spark/453">Liquid Glass (WWDC25)</a> · <a href="https://www.awwwards.com/sites/askane-agency-1">Askane 玻璃镜头</a></p>
+  <div class="item-grid">
+    <div><b>当前位置</b>ins-2026.css L609 起 <code>.immersive</code>（深空蓝紫+金）</div>
+    <div><b>改动点</b>新增 <code>html[data-theme="light"] .immersive</code>：背景换淡蓝白渐变 + 磨砂玻璃面板（backdrop-filter: blur+saturate），保留黑胶但降为低饱和雾蓝</div>
+    <div><b>预期效果</b>与全站「轻奢淡蓝白」统一，ins 氛围</div>
+    <div><b>成本/风险</b>中（~0.5d）/ 低（仅浅色主题覆盖，深色不动）</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="item-head"><span class="badge b-p0">P0</span><b>4. 封面取色驱动主题（替换写死的绿色）</b></div>
+  <p class="src">参考：Mineradio <a href="https://mineradio.cn/">封面粒子取色</a> · Spotify/Apple 动态取色</p>
+  <div class="item-grid">
+    <div><b>当前位置</b>style.css L1032 <code>.player{--pa:#31c27c;--pb:#0d6b47}</code></div>
+    <div><b>改动点</b>player.js 切歌时用 canvas 读取封面主色，写入 <code>--pa/--pb</code> 与粒子 SKIN_COLORS；无封面时回退淡蓝白</div>
+    <div><b>预期效果</b>播放器/沉浸页光晕随歌曲呼吸，科技感</div>
+    <div><b>成本/风险</b>中（~0.5d）/ 中（跨域封面需先转 canvas，注意 taint 回退）</div>
+  </div>
+</div>
+
+<!-- P1 -->
+<div class="card">
+  <div class="item-head"><span class="badge b-p1">P1</span><b>5. 恢复并美化频谱可视化（音乐随动）</b></div>
+  <p class="src">参考：<a href="https://audiomotion.dev/">audioMotion-analyzer (MIT)</a> · <a href="https://slicker.me/javascript/mp3/mp3_visualizer.htm">极简频谱教程</a></p>
+  <div class="item-grid">
+    <div><b>当前位置</b>ins-2026.css L607 <code>.lyric__spectrum{display:none!important}</code></div>
+    <div><b>改动点</b>移除隐藏；用 audioMotion 或复用现有 AnalyserNode 在沉浸页画淡蓝青渐变频谱条，高度跟随 bass</div>
+    <div><b>预期效果</b>「音乐随动」从只有粒子升级为粒子+频谱双通道</div>
+    <div><b>成本/风险</b>中（~1d）/ 低（已有共享 Analyser，仅补绘制）</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="item-head"><span class="badge b-p1">P1</span><b>6. 入场滚动动效（GSAP ScrollTrigger）</b></div>
+  <p class="src">参考：<a href="https://gsapvault.com/free">GSAP 免费模板（CSS Scroll Reveal / 3D 卡片翻转）</a></p>
+  <div class="item-grid">
+    <div><b>当前位置</b>banner / plq-grid / 歌单卡片无入场动画</div>
+    <div><b>改动点</b>vendor 本地引入 gsap+ScrollTrigger；卡片 fade+translateY 错峰入场，<code>prefers-reduced-motion</code> 时跳过</div>
+    <div><b>预期效果</b>Awwwards 级轻盈感，轻奢不浮夸</div>
+    <div><b>成本/风险</b>中（~1d）/ 低（纯增强，降级安全）</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="item-head"><span class="badge b-p1">P1</span><b>7. 歌单卡片 3D 倾斜 + 悬浮播放键</b></div>
+  <p class="src">参考：<a href="https://gsapvault.com/free">GSAP 3D Card Flip Gallery</a> · QQ 音乐卡片 hover 浮出播放</p>
+  <div class="item-grid">
+    <div><b>当前位置</b><code>.pcard</code> / <code>.plq-grid</code> 静态封面卡</div>
+    <div><b>改动点</b>hover 时卡片微 tilt + 播放圆钮淡入上浮；移动端禁用（pointer:coarse）</div>
+    <div><b>预期效果</b>交互精致度，科技感</div>
+    <div><b>成本/风险</b>低（~0.5d）/ 低</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="item-head"><span class="badge b-p1">P1</span><b>8. 粒子配色校准为 ins 淡蓝白预设</b></div>
+  <p class="src">参考：Mineradio <a href="https://gitee.com/liele/mineradio">粒子配色</a> · 现有 SKIN_COLORS</p>
+  <div class="item-grid">
+    <div><b>当前位置</b>particles.js PRESETS.wave（#4f7cff/#1fb6c9）+ SKIN_COLORS.light</div>
+    <div><b>改动点</b>新增 <code>ins-mist</code> 预设：雾蓝 #7cc7f5 + 冰青 #a7d8ff + 低 alpha，normal blending 避免白底过曝</div>
+    <div><b>预期效果</b>浅色主题下粒子「看得见但不晃眼」，ins 质感</div>
+    <div><b>成本/风险</b>低（~0.3d）/ 低（新增预设不影响现有）</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="item-head"><span class="badge b-p1">P1</span><b>9. Banner 玻璃箭头 + 圆角统一</b></div>
+  <p class="src">参考：<a href="https://www.mockplus.cn/blog/post/1511">网易云圆角封面图</a> · ins-2026.css L315 现有玻璃箭头</p>
+  <div class="item-grid">
+    <div><b>当前位置</b><code>.banner__arrow</code> / <code>.acard__art</code> / 封面圆角不统一</div>
+    <div><b>改动点</b>全站封面圆角统一 12~16px，banner 箭头用半透明白玻璃</div>
+    <div><b>预期效果</b>视觉一致性，柔和轻奢</div>
+    <div><b>成本/风险</b>低（~0.3d）/ 低</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="item-head"><span class="badge b-p1">P1</span><b>10. 字体体系统一为 ins 轻奢感</b></div>
+  <p class="src">参考：ins / Pinterest 无衬线 + 轻标题</p>
+  <div class="item-grid">
+    <div><b>当前位置</b>Orbitron（科幻）+ Noto Serif SC 混用于品牌/标题</div>
+    <div><b>改动点</b>浅色主题标题换 Manrope/Inter 系 + 字重 600；Orbitron 仅保留给数字/秒数</div>
+    <div><b>预期效果</b>去掉「赛博」感，贴近 ins 轻奢</div>
+    <div><b>成本/风险</b>低（~0.3d）/ 低</div>
+  </div>
+</div>
+
+<!-- P2 -->
+<div class="card">
+  <div class="item-head"><span class="badge b-p2">P2</span><b>11. 黑胶唱机 360° 可拖拽旋转（QQ 3D 播放器）</b></div>
+  <p class="src">参考：<a href="https://www.geekpark.net/news/358409">QQ 音乐 3D 播放器 360° 旋转</a></p>
+  <div class="item-grid">
+    <div><b>当前位置</b><code>.turntable#turntable</code> 纯 CSS 旋转</div>
+    <div><b>改动点</b>加指针拖拽改变 rotateY，松手缓动回正；仅桌面端</div>
+    <div><b>预期效果</b>趣味交互</div>
+    <div><b>成本/风险</b>中（~1d）/ 中（勿与滚动/歌词滑动冲突）</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="item-head"><span class="badge b-p2">P2</span><b>12. 搜索面板/弹窗液体玻璃化</b></div>
+  <p class="src">参考：<a href="https://codepen.io/spark/453">Liquid Glass WebGPU</a></p>
+  <div class="item-grid">
+    <div><b>当前位置</b><code>.search-panel</code> / <code>.modal</code> 实色面板</div>
+    <div><b>改动点</b>浅色下改半透明白 + backdrop-filter + 细高光边</div>
+    <div><b>预期效果</b>通透轻奢</div>
+    <div><b>成本/风险</b>低（~0.5d）/ 中（backdrop-filter 性能，移动端降 blur）</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="item-head"><span class="badge b-p2">P2</span><b>13. 听歌养鱼/彩蛋粒子（QQ 社交玩法轻量版）</b></div>
+  <p class="src">参考：<a href="https://www.geekpark.net/news/358409">QQ 音乐「听歌养鱼」</a></p>
+  <div class="item-grid">
+    <div><b>当前位置</b>无</div>
+    <div><b>改动点</b>播放 N 首后在粒子场随机释放一条游鱼（three mesh 或 CSS），纯装饰</div>
+    <div><b>预期效果</b>记忆点/传播</div>
+    <div><b>成本/风险</b>高（~1.5d）/ 低（独立 layer，可关）</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="item-head"><span class="badge b-p2">P2</span><b>14. 滚动视差（banner 景深）</b></div>
+  <p class="src">参考：Awwwards 站点滚动视差 + 历史经验（rAF 节流）</p>
+  <div class="item-grid">
+    <div><b>当前位置</b>banner 无滚动视差</div>
+    <div><b>改动点</b>GSAP ScrollTrigger 让 slide 图层差速移动；用 CSS 变量承载 transform 避免覆盖</div>
+    <div><b>预期效果</b>空间纵深感</div>
+    <div><b>成本/风险</b>中（~0.5d）/ 低</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="item-head"><span class="badge b-p2">P2</span><b>15. 移动端沉浸页全屏歌词上下滑动切歌</b></div>
+  <p class="src">参考：网易云 <a href="http://news.qq.com/rain/a/20231213A03ZDJ00">播放页舒适区操作</a></p>
+  <div class="item-grid">
+    <div><b>当前位置</b>沉浸页 <code>#immersive</code> 左右键切歌</div>
+    <div><b>改动点</b>手机端加 swipe 手势切上/下一首</div>
+    <div><b>预期效果</b>单手切歌</div>
+    <div><b>成本/风险</b>低（~0.5d）/ 中（勿与歌词垂直滚动冲突）</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="item-head"><span class="badge b-p2">P2</span><b>16. 启动/切歌淡入淡出转场（FLIP）</b></div>
+  <p class="src">参考：GSAP FLIP 免费插件</p>
+  <div class="item-grid">
+    <div><b>当前位置</b>切歌无转场，封面硬切</div>
+    <div><b>改动点</b>切歌时封面/标题 FLIP 位移动画，淡出淡入</div>
+    <div><b>预期效果</b>顺滑高级感</div>
+    <div><b>成本/风险</b>中（~0.5d）/ 低</div>
+  </div>
+</div>
+
+<!-- ================= 四、实施路线 ================= -->
+<h2>四、建议实施批次（不替代码工程师排期，仅参考）</h2>
+<div class="card">
+  <p class="note"><b>第一批（P0，~2 人日）</b>：1 移动端 Tab + 2 迷你播放条 + 3 沉浸玻璃化 + 4 封面取色 —— 直接解决「手机布局不对齐主流」与「风格不统一」两大硬伤。</p>
+  <p class="note"><b>第二批（P1，~3 人日）</b>：5 频谱 + 6/14 滚动动效 + 7 卡片 + 8 粒子预设 + 9 圆角 + 10 字体 —— 建立 ins 轻奢与音乐随动质感。</p>
+  <p class="note"><b>第三批（P2，按兴趣）</b>：11~16 为体验加分项，可独立开关。</p>
+  <p class="note"><b>复用原则</b>：tsParticles / GSAP / audioMotion 全部以 vendor 单文件本地引入，保持零构建；Vue 复刻类仅作布局参考，不引代码。</p>
+</div>
+
+<footer>
+  绿音美术画面团队 · 视觉升级参考调研 · 2026-12-29 · 本报告仅为方案，未改动任何代码，未提交。
+</footer>
+
+</div>
+</body>
+</html>
