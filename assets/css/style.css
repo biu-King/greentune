@@ -1970,7 +1970,8 @@ img { max-width: 100%; }
 
 /* ---------- 640：顶栏紧凑、播放器紧凑、弹窗全屏化、新页面两列 ---------- */
 @media (max-width: 640px) {
-  :root { --player-h: 130px; }
+  /* P0 2026-12-29: 移动端播放器从 130px 压到 64px 单行迷你条 (480px 以下由 ins-2026.css 进一步压到 60px) */
+  :root { --player-h: 64px; }
   .topbar { padding: 0 10px; gap: 8px; }
   .brand { gap: 7px; }
   .brand__disc { width: 26px; height: 26px; }
@@ -1987,25 +1988,32 @@ img { max-width: 100%; }
   .user-chip { padding: 3px 9px 3px 3px; max-width: 130px; }
   .user-chip__name { max-width: 60px; font-size: 12.5px; }
 
-  /* 播放器更紧凑 */
-  .player { padding: 6px 10px 6px; gap: 2px 8px; }
-  .player__now { gap: 8px; }
+  /* 播放器更紧凑 (P0 2026-12-29: 单行迷你条 64px, 三列改单行, 隐藏次要控件) */
+  .player {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-rows: 1fr;
+    padding: 4px 10px 4px; gap: 2px 8px;
+  }
+  .player__now { gap: 8px; grid-column: 1; grid-row: 1; min-width: 0; }
+  .player__center { grid-column: 2; grid-row: 1; flex-direction: row; align-items: center; gap: 6px; }
+  .player__right { grid-column: 3 / 5; grid-row: 1; gap: 6px; }
   .player .cover--mini { width: 36px; height: 36px; }
   .player__title { font-size: 13px; }
   .player__artist { font-size: 11.5px; }
   .controls { gap: 6px; }
-  .ctrl--play { width: 34px; height: 34px; }
-  #rateBtn, #qualityBtn { display: none; }
+  .ctrl--play { width: 32px; height: 32px; }
+  /* 单行迷你条: 隐藏倍速/音质/音效/歌词文字按钮、音量条、评论、定时 */
+  #rateBtn, #qualityBtn, #eqBtn, #lyricBtn,
+  .player__right .volume, #commentBtn, #timerBtn { display: none; }
   .ctrl--text { padding: 4px 6px; font-size: 12px; }
-  .progress { gap: 6px; }
-  .progress__time { min-width: 30px; font-size: 11px; }
-  .wave-wrap, .wave-wrap wave { height: 38px; overflow: hidden; }
-  .player__right { gap: 6px; }
+  .progress { display: none; } /* 单行条不显示进度行, 进度由沉浸页承担 */
   .player__right .icon-btn, .icon-btn--like { width: 30px; height: 30px; }
 
-  /* 弹窗全屏化 */
+  /* 弹窗全屏化 (P0 2026-12-29: 安全区 padding ≥12px, 含 env(safe-area) 避免刘海/小黑条遮挡) */
   .modal {
-    left: 8px; right: 8px; top: 8px; bottom: 8px;
+    left: 12px; right: 12px;
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     width: auto; max-width: none; max-height: none;
     transform: none; border-radius: var(--r-control);
   }
@@ -2013,6 +2021,10 @@ img { max-width: 100%; }
   .modal__cover { width: 56px; height: 56px; border-radius: var(--r-sm); }
   .modal__meta h3 { font-size: 16px; }
   .modal__body { flex: 1; min-height: 0; }
+  /* P0 2026-12-29: 弹窗关闭按钮触控区 ≥44px (WCAG 移动端触控标准), 仅放大热区不放大视觉 */
+  .modal .icon-btn, .auth-modal .auth-close, .lyric .lyric-close {
+    min-width: 44px; min-height: 44px; width: 44px; height: 44px;
+  }
   .modal--comment .modal__body, .modal--playlist .modal__body { max-height: none; }
   .vip-table th, .vip-table td { padding: 8px 6px; font-size: 12.5px; }
 
@@ -2194,3 +2206,36 @@ button:focus-visible, a:focus-visible, input:focus-visible {
     transform: none;
   }
 }
+
+/* ============================================================
+ * P0 2026-12-29 播放条 DIY 变体 (body[data-player-style])
+ * 三套故意做成高对比: default=默认深青绿 / deepspace=亮紫玻璃 / clean=纯白
+ * 必须用 #player.aplayer-concept 才能压过 player-concept.css 的同优先级 !important
+ * ============================================================ */
+/* 变体 2: 深空 (亮紫玻璃, 与默认深青绿拉开) */
+body[data-player-style="deepspace"] #player.aplayer-concept,
+body[data-player-style="deepspace"] .player {
+  background: linear-gradient(120deg, #4c1d95 0%, #6d28d9 50%, #4338ca 100%) !important;
+  border-top: 1px solid rgba(196,181,253,.5) !important;
+  box-shadow: 0 -8px 32px rgba(109,40,217,.5) !important;
+  backdrop-filter: blur(12px) !important;
+}
+body[data-player-style="deepspace"] #player.aplayer-concept::before { opacity: 0 !important; }
+body[data-player-style="deepspace"] .player__title,
+body[data-player-style="deepspace"] .player__artist,
+body[data-player-style="deepspace"] .icon-btn { color: #ede9fe !important; }
+body[data-player-style="deepspace"] .ctrl--play { background: #f5d0fe !important; color: #4c1d95 !important; }
+/* 变体 3: 极简白 (纯白高对比, 不受 data-theme=dark 影响) */
+body[data-player-style="clean"] #player.aplayer-concept,
+body[data-player-style="clean"] .player {
+  background: #ffffff !important;
+  border-top: 1px solid #e2e8f0 !important;
+  box-shadow: 0 -4px 20px rgba(15,23,42,.12) !important;
+  backdrop-filter: none !important;
+}
+body[data-player-style="clean"] #player.aplayer-concept::before { opacity: 0 !important; }
+body[data-player-style="clean"] .player__title,
+body[data-player-style="clean"] .player__icon-btn,
+body[data-player-style="clean"] .icon-btn { color: #0f172a !important; }
+body[data-player-style="clean"] .player__artist { color: #64748b !important; }
+body[data-player-style="clean"] .ctrl--play { background: #0f172a !important; color: #ffffff !important; }

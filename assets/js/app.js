@@ -579,7 +579,7 @@
       row.innerHTML =
         rowIndexPlayHTML(i) +
         '<div class="cover trow__cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
-          (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="">' : '') +
+          (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="专辑封面">' : '') +
         '</div>' +
         '<div class="trow__name"><b class="trow__title"></b><span class="trow__album"></span></div>' +
         '<div class="trow__artist"></div>' +
@@ -744,7 +744,7 @@
       el.innerHTML =
         '<div class="pcard__art pcard__art--ph" style="--pc-hue:' + pcHue + '">' +
           '<span class="pcard__ph" aria-hidden="true">' + icon('music') + '</span>' +
-          (c.art ? '<img class="pcard__img" loading="lazy" src="' + c.art + '" alt="">' : '') +
+          (c.art ? '<img class="pcard__img" loading="lazy" src="' + c.art + '" alt="歌单封面">' : '') +
           '<span class="pcard__count"></span>' +
           '<button class="pcard__play" aria-label="播放歌单 ' + c.name + '">' + icon('play') + '</button>' +
         '</div>' +
@@ -796,7 +796,7 @@
         li.innerHTML =
           '<span class="rank-item__no"><b class="rank-item__num">' + (i + 1) + '</b>' + rowEqHTML('row-eq--rank') + '</span>' +
           '<div class="cover rank-item__cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
-            (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="">' : '') + '</div>' +
+            (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="专辑封面">' : '') + '</div>' +
           '<div class="rank-item__meta"><p class="rank-item__name"></p><p class="rank-item__artist"></p></div>' +
           '<span class="rank-item__trend">' + trendMark(t) + ' 热度 ' + (100 - i * 7) + '</span>';
         li.querySelector('.rank-item__name').textContent = t.title;
@@ -850,7 +850,7 @@
       li.innerHTML =
         '<span class="rank-item__no"><b class="rank-item__num">' + (i + 1) + '</b>' + rowEqHTML('row-eq--rank') + '</span>' +
         '<div class="cover rank-item__cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
-          (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="">' : '') + '</div>' +
+          (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="专辑封面">' : '') + '</div>' +
         '<div class="rank-item__meta"><p class="rank-item__name"></p><p class="rank-item__artist"></p></div>' +
         '<span class="rank-item__trend">热歌</span>';
       li.querySelector('.rank-item__name').textContent = t.title;
@@ -882,7 +882,7 @@
       li.innerHTML =
         '<span class="rank-item__no"><b class="rank-item__num">' + it.rank + '</b>' + rowEqHTML('row-eq--rank') + '</span>' +
         '<div class="cover rank-item__cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
-          (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="">' : '') + '</div>' +
+          (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="专辑封面">' : '') + '</div>' +
         '<div class="rank-item__meta"><p class="rank-item__name"></p><p class="rank-item__artist"></p></div>' +
         '<span class="rank-item__trend">' + mark + ' 第 ' + (it.weeksOnChart || 1) + ' 周</span>';
       li.querySelector('.rank-item__name').textContent = t.title;
@@ -1246,7 +1246,7 @@
   var _gtLyricsCache = null;
   function loadLocalLyrics() {
     if (_gtLyricsCache) return Promise.resolve(_gtLyricsCache);
-    return fetch('assets/data/lyrics.json?v=20261229a')
+    return fetch('assets/data/lyrics.json?v=20261229b')
       .then(function (r) { return r.json(); })
       .then(function (db) { _gtLyricsCache = db; return db; })
       .catch(function () { _gtLyricsCache = {}; return _gtLyricsCache; });
@@ -1592,7 +1592,7 @@
       var row = document.createElement('div');
       row.className = 'hrow';
       row.innerHTML =
-        '<div class="cover hrow__cover">' + (h.art ? '<img class="cover__img" src="' + h.art + '" loading="lazy" decoding="async" alt="">' : '') + '</div>' +
+        '<div class="cover hrow__cover">' + (h.art ? '<img class="cover__img" src="' + h.art + '" loading="lazy" decoding="async" alt="专辑封面">' : '') + '</div>' +
         '<div class="hrow__meta"><p class="hrow__title"></p><p class="hrow__artist"></p></div>';
       row.querySelector('.hrow__title').textContent = h.title;
       row.querySelector('.hrow__artist').textContent = h.artist;
@@ -1624,7 +1624,7 @@
       li.className = 'drow';
       li.setAttribute('data-id', id);
       li.innerHTML =
-        '<div class="cover drow__cover">' + (t.art ? '<img class="cover__img" src="' + t.art + '" loading="lazy" decoding="async" alt="">' : '') + '<span class="drow__eq">' + rowEqHTML() + '</span></div>' +
+        '<div class="cover drow__cover">' + (t.art ? '<img class="cover__img" src="' + t.art + '" loading="lazy" decoding="async" alt="专辑封面">' : '') + '<span class="drow__eq">' + rowEqHTML() + '</span></div>' +
         '<div class="drow__meta"><p class="drow__name"></p><p class="drow__artist"></p></div>' +
         '<span class="drow__dur">' + fmtTime(t.duration) + '</span>' +
         '<button class="drow__del" aria-label="移除">' + icon('x') + '</button>';
@@ -1708,7 +1708,7 @@
       var row = document.createElement('div');
       row.className = 'hrow';
       row.innerHTML =
-        '<div class="cover hrow__cover">' + (item.art ? '<img class="cover__img" src="' + item.art + '" loading="lazy" decoding="async" alt="">' : '') + '</div>' +
+        '<div class="cover hrow__cover">' + (item.art ? '<img class="cover__img" src="' + item.art + '" loading="lazy" decoding="async" alt="专辑封面">' : '') + '</div>' +
         '<div class="hrow__meta"><p class="hrow__title"></p><p class="hrow__artist"></p></div>';
       row.querySelector('.hrow__title').textContent = item.title;
       row.querySelector('.hrow__artist').textContent = item.artist || '后端收藏';
@@ -3250,7 +3250,7 @@
     row.innerHTML =
       rowIndexPlayHTML(i) +
       '<div class="cover trow__cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
-        (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="">' : '') +
+        (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="专辑封面">' : '') +
       '</div>' +
       '<div class="trow__name"><b class="trow__title"></b><span class="trow__album"></span></div>' +
       '<div class="trow__artist"></div>' +
@@ -3300,7 +3300,7 @@
     var liked = P.isLiked(t.id);
     box.innerHTML =
       '<div class="sv-best__cover cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
-        (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="">' : '') +
+        (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="专辑封面">' : '') +
       '</div>' +
       '<div class="sv-best__info">' +
         '<p class="sv-best__tag">最佳匹配</p>' +
@@ -5129,6 +5129,14 @@
     });
     var box = $('#cmList');
     box.innerHTML = '';
+    // P0 2026-12-29: 评论空态占位文案 (原来空列表时只清空不提示)
+    if (!list.length) {
+      var emptyCm = document.createElement('p');
+      emptyCm.className = 'empty';
+      emptyCm.textContent = '还没有评论，来抢沙发～';
+      box.appendChild(emptyCm);
+      return;
+    }
     list.forEach(function (c) {
       var el = document.createElement('div');
       el.className = 'cm-item';
@@ -6066,16 +6074,27 @@
     P.on('notice', function (msg) {
       if (msg) toast(msg);
     });
+    // P0 2026-12-29: 播放失败错误收敛——同一错误消息 8 秒内只 toast 一次, 避免控制台刷 10 条 + toast 连弹
+    var _lastErrToast = { msg: '', t: 0 };
     P.on('error', function (err) {
       var msg = err && err.message ? err.message : '';
+      var now = Date.now();
       if (msg.indexOf('完整音源') >= 0) {
         $('#nowTitle').textContent = '暂无完整音源';
         $('#nowArtist').textContent = '该版本受版权限制，已为你跳过试听片段';
-        toast('这首歌暂未找到完整音源，已停止播放以免只播 30 秒');
+        var key = 'no-full-src';
+        if (_lastErrToast.msg !== key || now - _lastErrToast.t > 8000) {
+          _lastErrToast = { msg: key, t: now };
+          toast('这首歌暂未找到完整音源，请换一首或到「本地」页挑选');
+        }
       } else {
         $('#nowTitle').textContent = '音频加载失败';
         $('#nowArtist').textContent = '请检查网络后重试';
-        toast('音频加载失败，可切歌或稍后重试');
+        var key2 = 'load-fail:' + msg.slice(0, 40);
+        if (_lastErrToast.msg !== key2 || now - _lastErrToast.t > 8000) {
+          _lastErrToast = { msg: key2, t: now };
+          toast('音频加载失败，可切歌或稍后重试');
+        }
       }
     });
     P.on('preview-end', function () { P.stopPreview(); });
@@ -6119,6 +6138,24 @@
     $('#drawerBtn').addEventListener('click', function () {
       if ($('#drawer').classList.contains('is-open')) closeDrawer(); else openDrawer();
     });
+    // P0 2026-12-29: 播放条样式 DIY — 默认/深空/极简白 三态循环, localStorage 持久化, 纯 class 切换不打断播放
+    (function initPlayerStyle() {
+      var STYLES = ['default', 'deepspace', 'clean'];
+      var LABELS = { default: 'ins 轻奢', deepspace: '深空', clean: '极简白' };
+      var saved = store.get('playerStyle', 'default');
+      var idx = STYLES.indexOf(saved) >= 0 ? STYLES.indexOf(saved) : 0;
+      function apply(i) {
+        document.body.setAttribute('data-player-style', STYLES[i]);
+        store.set('playerStyle', STYLES[i]);
+      }
+      apply(idx);
+      var btn = $('#playerStyleBtn');
+      if (btn) btn.addEventListener('click', function () {
+        idx = (idx + 1) % STYLES.length;
+        apply(idx);
+        toast('播放条样式：' + LABELS[STYLES[idx]]);
+      });
+    })();
     $('#drawerClose').addEventListener('click', closeDrawer);
     $('#scrim').addEventListener('click', closeDrawer);
     $('#drawerClear').addEventListener('click', function () { P.clearQueue(); closeDrawer(); });

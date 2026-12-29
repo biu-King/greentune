@@ -480,3 +480,16 @@ html[data-theme="light"] .gt-panel__toggle {
 body.imm-open .gt-particles-layer {
   z-index: 101;
 }
+
+/* P0 2026-12-29: 弹窗/歌词面板打开时, 粒子层降到内容之下并降透明度,
+ * 杜绝粒子从弹窗右侧/半透明面板后透出、不压弹窗文字。
+ * :has() 现代浏览器(Edge/Chrome/Safari 15.4+)均支持。 */
+body:has(.modal:not([hidden]):not(.lyric), .auth-modal:not([hidden]), .lyric:not([hidden])) .gt-particles-layer {
+  z-index: 0;
+  opacity: 0.35;
+}
+/* 首页文字保护: 粒子 z-index:3 浮在内容上时, 主文案区保持可读
+ * (banner 已有 overlay, 这里仅兜底降低粒子层整体不透明度) */
+@media (max-width: 768px) {
+  .gt-particles-layer { opacity: 0.85; }
+}

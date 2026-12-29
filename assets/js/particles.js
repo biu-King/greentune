@@ -23,10 +23,13 @@
   function isSmallScreen() { return (window.innerWidth || 1280) < 768; }
   function isTouch() { try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (e) { return false; } }
   // 按视口面积自适应粒子密度: 手机降密保帧率, 大屏适度加密保持观感
-  // 基准从 1440x900 提到 1680x1050 → 默认密度整体降一档, 更丝滑
+  // P0 2026-12-29 跨时代升级: 整体密度降 35% (基准等效面积 ×1.54), 低端机/reduced-motion 再降
   function densityFactor() {
     var area = (window.innerWidth || 1280) * (window.innerHeight || 800);
-    return clamp(area / (1920 * 1080), 0.35, 1.1);
+    var f = clamp(area / (1920 * 1080 * 1.54), 0.3, 0.9);
+    if (reducedMotion) f *= 0.5;        // 减少动效偏好: 粒子数减半
+    if (lowEnd) f *= 0.7;               // 低端机: 再降 30%
+    return f;
   }
 
   function isDarkTheme() {
@@ -773,10 +776,15 @@
   ParticleSystem.prototype._start = function () {
     if (this._rafId) return; // 防止重复启动多个 rAF 循环
     var self = this;
+    // P0 2026-12-29: reduced-motion / 低端机 主动降帧到 ~30fps (隔帧渲染), 省 GPU/电量
+    var frameSkip = (reducedMotion || lowEnd) ? 2 : 1;
+    self._frameCount = 0;
     function tick() {
       self._rafId = requestAnimationFrame(tick);
       if (!self.renderer || !self.material) return;
       if (document.hidden) return;
+      self._frameCount++;
+      if (frameSkip > 1 && (self._frameCount % frameSkip !== 0)) return;
       var t = self.clock.getElapsedTime();
       var u = self.material.uniforms;
       var p = self.params;

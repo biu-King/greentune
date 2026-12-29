@@ -1021,6 +1021,27 @@ html:not([data-theme="dark"]) .immersive__lyrics .lyric__line.is-current {
   filter: drop-shadow(0 2px 8px rgba(0, 0, 0, .55));
 }
 
+/* ============================================================
+ * P0 2026-12-29 浅色主题对比度 AA 修复 (WCAG ≥4.5:1 on #fff)
+ * 日程行(时间/结束时间/副标题/标签/分隔线) + 日历次要文字
+ * ============================================================ */
+/* 日程时间 <b>: 深色专用 #a9c6ff 在浅底不可读 → 深蓝 #1d4ed8 (~6.4:1) */
+html:not([data-theme="dark"]) .gt-sched__time b { color: #1d4ed8 !important; }
+/* 结束时间 <i>: 半透明 rgba(178,196,235,.48) → text-2 #52657f (~5.9:1) */
+html:not([data-theme="dark"]) .gt-sched__time i { color: #52657f !important; opacity: 1 !important; }
+/* 日程副标题 p: 默认继承 text-3 (#8797ad ~3.6:1 不达标) → #475569 (~7:1) */
+html:not([data-theme="dark"]) .gt-sched__body p { color: #475569 !important; }
+/* 「下一档」标签: 半透明 → 深蓝灰 */
+html:not([data-theme="dark"]) .gt-sched__next { color: #475569 !important; border-color: rgba(71,85,105,.35) !important; }
+/* 日历日期次要数字(上月填充): text-3 偏淡 → #64748b (~4.8:1) */
+html:not([data-theme="dark"]) .cal__muted,
+html:not([data-theme="dark"]) .cal__day--out,
+html:not([data-theme="dark"]) [class*="cal"] .is-muted { color: #64748b !important; }
+/* 分隔线: --line rgba(120,150,200,.18) 太淡 → 提到 .32 让卡片边界可见 */
+html:not([data-theme="dark"]) { --line: rgba(100, 130, 190, .32); }
+/* text-3 全局兜底提亮: #8797ad(~3.6:1) → #64748b(~4.8:1) 达 AA */
+html:not([data-theme="dark"]) { --text-3: #64748b; }
+
 /* --- 封面圆盘封面 INS 风：多层发光 + 播放态旋转 --- */
 .cover--mini {
   position: relative;

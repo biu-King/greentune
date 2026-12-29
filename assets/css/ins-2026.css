@@ -1116,8 +1116,9 @@ html, body { max-width: 100%; overflow-x: hidden; }
  * 480px 移动端专项：QQ 式 4 tab 底部导航、播放器紧凑化、banner 竖屏友好
  * ============================================================ */
 @media (max-width: 480px) {
-  /* --- 底部导航：QQ 式 4 tab，侧边栏 → fixed bottom --- */
-  :root { --mobile-nav-h: 56px; }
+  /* --- 底部导航：QQ 式 tab，侧边栏 → fixed bottom ---
+   * P0 2026-12-29: 高度含安全区 (env(safe-area-inset-bottom)), 避免 iPhone 底部小黑条遮挡 */
+  :root { --mobile-nav-h: calc(56px + env(safe-area-inset-bottom, 0px)); }
   body { padding-left: 0 !important; padding-bottom: calc(var(--player-h) + var(--mobile-nav-h) + 8px) !important; }
   /* 歌词面板/舞台需整体位于「播放器 + 底部导航」之上 */
   .lyric { bottom: calc(var(--player-h) + var(--mobile-nav-h) + 12px) !important; }
@@ -1127,7 +1128,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .sidebar {
     position: fixed !important; left: 0 !important; right: 0 !important; top: auto !important; bottom: 0 !important;
     width: 100% !important; height: var(--mobile-nav-h) !important;
-    padding: 4px 2px !important; z-index: 850;
+    padding: 4px 2px env(safe-area-inset-bottom, 0px) !important; z-index: 850;
     background: rgba(255, 252, 247, .92) !important;
     backdrop-filter: blur(14px) saturate(140%);
     box-shadow: 0 -1px 14px rgba(90, 72, 56, .14) !important;
@@ -1163,13 +1164,13 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .side-item span { font-size: 10px !important; letter-spacing: 0 !important; }
   .side-item.is-active { background: rgba(49, 194, 124, .12); color: var(--brand); }
 
-  /* --- 播放器紧凑化 --- */
-  :root { --player-h: 72px; }
+  /* --- 播放器紧凑化 (P0 2026-12-29: 压到 60px 单行迷你条, 留安全区) --- */
+  :root { --player-h: calc(60px + env(safe-area-inset-bottom, 0px)); }
   .player {
-    padding: 5px 8px 5px !important;
+    padding: 4px 8px env(safe-area-inset-bottom, 0px) !important;
     gap: 2px 6px !important;
   }
-  .player .cover--mini { width: 40px !important; height: 40px !important; border-radius: var(--r-xs); }
+  .player .cover--mini { width: 36px !important; height: 36px !important; border-radius: var(--r-xs); }
   .player__title { font-size: 12.5px !important; line-height: 1.2; }
   .player__artist { font-size: 10.5px !important; }
   .player__now { gap: 6px !important; min-width: 0; flex: 1 1 auto; }
@@ -1192,12 +1193,17 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .player__right #expandBtn,
   .player__right #drawerBtn { width: 26px !important; height: 26px !important; }
 
-  /* --- Banner 竖屏友好 --- */
-  .banner { height: 150px !important; margin-bottom: 14px !important; border-radius: var(--r-control) !important; }
-  .slide__body { padding: 0 16px !important; max-width: 100% !important; }
-  .slide__tag { font-size: 9px !important; padding: 2px 8px !important; letter-spacing: 1.5px !important; margin-bottom: 4px !important; }
-  .slide__title { font-size: clamp(16px, 4.4vw, 22px) !important; margin: 4px 0 4px !important; line-height: 1.2 !important; }
-  .slide__desc { font-size: 11px !important; margin-bottom: 6px !important; line-height: 1.4 !important; }
+  /* --- Banner 竖屏友好 (P0 2026-12-29: 修 390 视口文案叠影, 加高 banner + 文案区半透明底) --- */
+  .banner { height: 200px !important; margin-bottom: 14px !important; border-radius: var(--r-control) !important; }
+  .slide__body {
+    padding: 12px 14px !important; max-width: 80% !important; justify-content: center !important;
+    background: linear-gradient(90deg, rgba(0,0,0,.55), transparent) !important;
+    border-radius: var(--r-sm) !important;
+  }
+  .slide__tag { font-size: 9px !important; padding: 2px 8px !important; letter-spacing: 1.5px !important; margin: 0 0 8px !important; }
+  /* 修 390 叠影: title 内含 <br/> 两行, line-height 提到 1.5 拉开行间距 */
+  .slide__title { font-size: clamp(14px, 4vw, 18px) !important; margin: 0 0 12px !important; line-height: 1.5 !important; white-space: normal !important; display: block !important; }
+  .slide__desc { font-size: 10.5px !important; margin: 0 0 10px !important; line-height: 1.5 !important; display: block !important; }
   .slide__actions { margin-top: 6px !important; gap: 6px !important; }
   .slide__actions .btn { height: 26px !important; padding: 0 10px !important; font-size: 11px !important; }
   .slide__actions .btn--ghost { display: none !important; }
