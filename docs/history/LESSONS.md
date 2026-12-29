@@ -35,7 +35,12 @@
 - DOM 断言 PASS ≠ 视觉 PASS：必须截图主模型亲验（渐变文字白底白字、双 X 按钮等只有截图能抓到）。
 - 本机到 github.io 偶发极慢（defer 脚本 1 分钟+未跑完，GT 未就绪但静态首屏正常）——线上 E2E 超时应给足 120-150s，或先本地全量回归 + 线上静态抽检（版本戳/新文件 200/首屏截图）。
 
-## 6. 编辑卫生
+## 6. 可用性验收（退出路径，用户 2026-12-29 硬性要求）
+- **每个页面/面板/弹窗必须有明确返回/关闭/退出路径**，「能显示能运行」不算过。验收法：静态审计关闭钮存在 + 运行时「开→关→断言 hidden/类回退」+ 走查后全页无卡死遮罩、主列表仍可交互。
+- 本项目 12 个弹层入口对照表：authModal/#authClose、drawer/#drawerClose(+#scrim)、gtParticlePanel/#gtPanelClose(+Esc)、diyPanel/#diyClose(+点遮罩)、vipModal/#vipClose、keysModal/Esc、lyricPanel/#lyricClose、playlistModal/#plqClose、commentModal/#cmClose、immersive/#immClose、场景菜单/点外即关(.gt-ctx 同)、搜索视图/导航回退。
+- 沉浸页有 `P.currentTrack()` 前置：无当前曲时点封面不开沉浸（测移动端必须先点歌；这也是走查脚本常见假阴性根因）。
+
+## 7. 编辑卫生
 - PowerShell/编辑器写 CSS 可能引入 UTF-8 BOM（`\xEF\xBB\xBF`），提交前检查 `assets/css/*.css` 首字节；BOM 会让首行规则前多出不可见字符。
 - 压缩单行 CSS 的 diff 不可读，审查改动用「新增行内容预览 + 定向 grep」而非整段 diff。
 - 根 Dockerfile、部署脚本、`assets/js` 脚本加载顺序为高危区，改动需专项评估（本项目用户明令）。

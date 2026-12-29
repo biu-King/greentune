@@ -30,6 +30,11 @@
 - 公网地址：https://biu-king.github.io/greentune/ ；线上 index 版本戳含 20261229f（改动文件），vinyl-drag.js 线上 200。
 - 线上 Playwright 实测：见 docs/history 同批截图取证（%TEMP%\gt_live）。
 
+### 退出路径可用性走查（用户 2026-12-29 16:11 补充硬性验收项，同批完成）
+- **范围**：登录/队列抽屉/粒子 DIY Studio/个性化中心(DIY)/VIP/快捷键/歌词面板/歌单详情/评论/沉浸页/场景菜单/右键菜单/搜索视图回退，桌面 1280×900 + 移动 390×844 双端。
+- **方式**：静态审计（index.html 12 个弹层全部具备显式关闭钮：diyClose/drawerClose/gtPanelClose/keysClose/albumClose/artistClose/cmClose/authClose/vipClose/plqClose/lyricClose/immClose）+ 运行时「开→关→断言状态回退」E2E 自动化。
+- **结果**：18/18 通过——每个面板打开后可经关闭钮/Esc/点遮罩退出且状态正确回退；走查后无卡死遮罩（stuck=[]）、歌单仍可点（rows=52）；右键菜单外部点击即关；搜索视图返回后 109 行正常。两个首轮「失败」均为测试脚本自身问题（Playwright 对动画元素稳定性等待、移动端未先选歌不满足沉浸页前置），修正测法后复测通过。
+
 ## v20261229e（1c80bc7）— 补记
 - 改了什么：修复 DIY 主题刷新后回退、皮肤按钮事件冲突。验证：本地回归。
 
