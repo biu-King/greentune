@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS t_user (
   gender TINYINT DEFAULT 0,
   birthday DATE,
   signature VARCHAR(255),
+  settings TEXT,
   level INT DEFAULT 1,
   vip_type VARCHAR(16) DEFAULT 'free',
   vip_expire_time TIMESTAMP NULL,
@@ -365,3 +366,6 @@ ALTER TABLE t_song_comment ADD INDEX idx_cm_song (song_id);
 ALTER TABLE t_play_history ADD INDEX idx_hist_user (user_id);
 ALTER TABLE t_user_like ADD INDEX idx_like_user (user_id, target_type);
 ALTER TABLE t_chart_snapshot ADD INDEX idx_snap_chart (chart_id, snapshot_date);
+
+-- A2 2026-12-29 settings 列迁移(MySQL 8.0.29+ 支持 IF NOT EXISTS; 对已有生产库幂等补列)
+ALTER TABLE t_user ADD COLUMN IF NOT EXISTS settings TEXT NULL;

@@ -1,5 +1,7 @@
 package com.greentune.service;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.greentune.common.BizException;
 import com.greentune.common.CurrentUser;
 import com.greentune.entity.User;
@@ -13,6 +15,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -22,6 +25,11 @@ public class UserService {
     private final UserFavoriteMapper favoriteMapper;
     private final UserFollowMapper followMapper;
     private final PlayHistoryMapper historyMapper;
+
+    /** A2 2026-12-29 settings 允许的键白名单 */
+    private static final Set<String> SETTINGS_KEYS = Set.of("theme", "skin", "bgPreset", "playerStyle", "spectrum");
+    private static final int SETTINGS_MAX_BYTES = 4096;
+    private static final ObjectMapper SETTINGS_MAPPER = new ObjectMapper();
 
     public User profile() {
         User u = userMapper.selectById(CurrentUser.id());
@@ -63,9 +71,43 @@ public class UserService {
             SensitiveWords.check(signature);
             u.setSignature(signature);
         }
+        if (body.get("settings") != null) {
+            u.setSettings(validateSettings(body.get("settings")));
+        }
         userMapper.updateById(u);
         u.setPasswordHash(null);
         return u;
+    }
+
+    /**
+     * A2 2026-12-29 校验并规范化 settings:
+     * - 必须是 JSON 对象;
+     * - 仅允许 theme/skin/bgPreset/playerStyle/spectrum 五键, 未知键拒绝;
+     * - 序列化后 ≤4KB, 超出拒绝。
+     * 返回规范化后的 JSON 字符串(紧凑形式)。
+     */
+    private String validateSettings(Object raw) {
+        Map<String, Object> map;
+        try {
+            map = SETTINGS_MAPPER.convertValue(raw, new TypeReference<Map<String, Object>>() {});
+        } catch (Exception e) {
+            throw new BizException(400, "settings 必须是 JSON 对象");
+        }
+        for (String k : map.keySet()) {
+            if (!SETTINGS_KEYS.contains(k)) {
+                throw new BizException(400, "settings 含非法键: " + k);
+            }
+        }
+        String json;
+        try {
+            json = SETTINGS_MAPPER.writeValueAsString(map);
+        } catch (Exception e) {
+            throw new BizException(400, "settings 序列化失败");
+        }
+        if (json.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > SETTINGS_MAX_BYTES) {
+            throw new BizException(400, "settings 超过 4KB 上限");
+        }
+        return json;
     }
 
     /** type: song（当前仅歌曲收藏支持联表展示） */

@@ -23,6 +23,7 @@ public class User {
     private Integer gender;
     private LocalDate birthday;
     private String signature;
+    private String settings;   // A2 2026-12-29 JSON 字符串, 仅 theme/skin/bgPreset/playerStyle/spectrum 五键
     private Integer level;
     private String vipType;
     private LocalDateTime vipExpireTime;

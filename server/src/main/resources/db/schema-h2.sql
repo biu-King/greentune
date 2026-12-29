@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS t_user (
   gender TINYINT DEFAULT 0,
   birthday DATE,
   signature VARCHAR(255),
+  settings TEXT,
   level INT DEFAULT 1,
   vip_type VARCHAR(16) DEFAULT 'free',
   vip_expire_time TIMESTAMP NULL,
@@ -365,3 +366,6 @@ CREATE INDEX IF NOT EXISTS idx_cm_song ON t_song_comment(song_id);
 CREATE INDEX IF NOT EXISTS idx_hist_user ON t_play_history(user_id);
 CREATE INDEX IF NOT EXISTS idx_like_user ON t_user_like(user_id, target_type);
 CREATE INDEX IF NOT EXISTS idx_snap_chart ON t_chart_snapshot(chart_id, snapshot_date);
+
+-- A2 2026-12-29 settings 列迁移(对已有文件库幂等补列; 新库 CREATE TABLE 已含此列, 重复执行无副作用)
+ALTER TABLE t_user ADD COLUMN IF NOT EXISTS settings TEXT;
