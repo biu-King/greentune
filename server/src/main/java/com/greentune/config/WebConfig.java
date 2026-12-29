@@ -14,7 +14,9 @@ import org.springframework.core.Ordered;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import org.springframework.http.CacheControl;
 
 import java.io.IOException;
 
@@ -74,6 +76,21 @@ public class WebConfig implements WebMvcConfigurer {
         });
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
         return registration;
+    }
+
+    /** 与 spring.web.resources.static-locations 同源，供入口文档专用 handler 使用 */
+    @org.springframework.beans.factory.annotation.Value("${spring.web.resources.static-locations:file:./static/,classpath:/static/}")
+    private String[] staticLocations;
+
+    /**
+     * 入口文档协商缓存。全局 7d cachecontrol 由资源处理器在响应阶段写入，
+     * 过滤器提前 setHeader 会被其覆盖，必须在 handler 层用 setCacheControl 覆盖。
+     */
+    @Override
+    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        registry.addResourceHandler("/index.html")
+                .addResourceLocations(staticLocations)
+                .setCacheControl(CacheControl.noCache());
     }
 
     @Override
