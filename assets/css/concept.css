@@ -177,7 +177,7 @@ html[data-svip="on"] .sng-cover:hover {
 /* SVIP 侧边栏菜单：hover 金色扫光 */
 html[data-svip="on"] .nav-item {
   position: relative;
-  transition: color .25s ease;
+  transition: color var(--dur-2) ease;
 }
 html[data-svip="on"] .nav-item:hover {
   color: #ffd700;
@@ -196,7 +196,7 @@ html[data-svip="on"] .nav-item.is-active::after {
 }
 /* SVIP 播控按钮全部金色 */
 html[data-svip="on"] .ctrl {
-  transition: box-shadow .25s ease, color .25s ease;
+  transition: box-shadow var(--dur-2) ease, color var(--dur-2) ease;
 }
 html[data-svip="on"] .ctrl:hover {
   color: #ffd700;
@@ -283,7 +283,7 @@ html[data-svip="on"] .immersive__lyrics .lyric__line.is-current { background: no
 /* SVIP 歌单/歌曲卡片：金色 hover 上浮 */
 html[data-svip="on"] .pl-item,
 html[data-svip="on"] .song-item {
-  transition: transform .25s ease, box-shadow .25s ease, background .25s ease;
+  transition: transform var(--dur-2) ease, box-shadow var(--dur-2) ease, background var(--dur-2) ease;
   border-radius: var(--r-sm);
 }
 html[data-svip="on"] .pl-item:hover,

@@ -563,7 +563,7 @@ html[data-theme="dark"] .lyric__close { background: rgba(255, 246, 235, .07) !im
   opacity: .38;
   padding: 12px 8px !important;
   text-align: center;
-  transition: opacity .45s ease, color .45s ease, transform .45s ease;
+  transition: opacity var(--dur-3) ease, color var(--dur-3) ease, transform var(--dur-3) ease;
   text-shadow: none !important;
 }
 .lyric__line.is-current {
@@ -667,7 +667,7 @@ html[data-theme="dark"] .gt-particle-on .lyric__line.is-current * {
 }
 .immersive__left {
   transform: translate3d(var(--px, 0px), var(--py, 0px), 0);
-  transition: transform .25s ease-out;
+  transition: transform var(--dur-2) ease-out;
 }
 /* 封面区玻璃面板 */
 .immersive__left {
@@ -1428,7 +1428,7 @@ html[data-theme="dark"] .player {
   position: absolute; inset: -5px;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(147, 180, 236, .30), transparent 70%);
-  opacity: 0; transition: opacity .25s;
+  opacity: 0; transition: opacity var(--dur-2);
   pointer-events: none;
 }
 .ctrl--play:hover::after { opacity: 1; }
@@ -1483,7 +1483,7 @@ html[data-theme="dark"] .lyric::before {
   50% { transform: scale(1.035); opacity: 1; }
 }
 .immersive__lyrics { scroll-behavior: smooth; }
-.immersive__lyrics .lyric__line { opacity: .92; transition: color .45s, opacity .45s, transform .45s; }
+.immersive__lyrics .lyric__line { opacity: .92; transition: color var(--dur-3), opacity var(--dur-3), transform var(--dur-3); }
 .immersive__lyrics .lyric__line.is-current { opacity: 1; }
 
 /* 搜索面板与弹窗更清晰 */
@@ -1551,7 +1551,7 @@ html[data-theme="dark"] .lyric::before {
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   z-index: 8;
-  transition: background .25s ease, transform .25s ease, border-color .25s ease;
+  transition: background var(--dur-2) ease, transform var(--dur-2) ease, border-color var(--dur-2) ease;
 }
 .immersive__scene-btn svg { width: 20px; height: 20px; }
 .immersive__scene-btn:hover { background: rgba(255, 246, 235, .20) !important; transform: translateY(-1px); }

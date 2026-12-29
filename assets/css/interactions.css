@@ -8,7 +8,7 @@
 .reveal {
   opacity: 0;
   transform: translateY(22px);
-  transition: opacity .65s var(--ease-out-soft), transform .65s var(--ease-out-soft);
+  transition: opacity var(--dur-4) var(--ease-out-soft), transform var(--dur-4) var(--ease-out-soft);
 }
 .reveal.is-inview { opacity: 1; transform: none; }
 
@@ -55,7 +55,7 @@
   opacity: 0;
   transform: translateY(12px) scale(.92);
   pointer-events: none;
-  transition: opacity .25s ease, transform .25s ease, background .2s ease, border-color .2s ease;
+  transition: opacity var(--dur-2) ease, transform var(--dur-2) ease, background .2s ease, border-color .2s ease;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
@@ -308,7 +308,7 @@ html[data-lyric-trans="off"] .ltr { display: none !important; }
 }
 .gt-list-empty p { margin: 0; }
 
-.trow__dur { transition: opacity .16s ease; }
+.trow__dur { transition: opacity var(--dur-1) ease; }
 .trow__actions {
   position: absolute;
   right: 10px;
@@ -351,7 +351,7 @@ html:not([data-theme="dark"]) .trow__actions {
   color: var(--text-2, #b8c4da);
   background: transparent;
   cursor: pointer;
-  transition: color .16s ease, background .16s ease, transform .16s ease;
+  transition: color var(--dur-1) ease, background var(--dur-1) ease, transform var(--dur-1) ease;
 }
 .trow__act:hover {
   color: var(--green, #31c27c);
@@ -1484,7 +1484,7 @@ html body.player-empty .player__ambient { opacity: 0 !important; }
   color: #fff;
   background: linear-gradient(135deg, #93a9c4, #7089a8 55%, #9fb6cf);
   box-shadow: 0 12px 28px rgba(112, 137, 168, .38);
-  transition: transform .25s ease, box-shadow .25s ease;
+  transition: transform var(--dur-2) ease, box-shadow var(--dur-2) ease;
 }
 .daily-rail__btn:hover { transform: translateY(-2px); box-shadow: 0 16px 36px rgba(112, 137, 168, .5); }
 .daily-rail__btn:active { transform: translateY(0) scale(.98); }
@@ -1578,7 +1578,7 @@ html[data-theme="dark"] .daily-rail__inner {
   color: var(--text, #232a3d);
   background: linear-gradient(118deg, rgba(110, 168, 255, .15), rgba(155, 123, 255, .17) 52%, rgba(239, 126, 196, .13));
   box-shadow: 0 10px 28px rgba(94, 124, 255, .12);
-  transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+  transition: transform var(--dur-2) ease, box-shadow var(--dur-2) ease, border-color var(--dur-2) ease;
 }
 .annual-entry:hover { transform: translateY(-2px); border-color: rgba(110, 168, 255, .6); box-shadow: 0 16px 38px rgba(94, 124, 255, .24); }
 .annual-entry:active { transform: translateY(0) scale(.99); }
@@ -1983,7 +1983,7 @@ html[data-svip="on"] #arOverlay a:focus-visible,
 /* 底部分页导航 */
 .ar-footer { flex: 0 0 auto; padding: 8px 20px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, rgba(7, 10, 26, .9) 32%); }
 .ar-dots { display: flex; justify-content: center; gap: 6px; min-height: 8px; margin-bottom: 9px; }
-.ar-dot { width: 6px; height: 6px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .26); cursor: pointer; transition: width .25s ease, background .25s ease; }
+.ar-dot { width: 6px; height: 6px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .26); cursor: pointer; transition: width var(--dur-2) ease, background var(--dur-2) ease; }
 .ar-dot.on { width: 18px; border-radius: 4px; background: linear-gradient(90deg, var(--ar-c1), var(--ar-c2)); }
 .ar-dot:focus-visible { outline: 2px solid rgba(160, 190, 255, .7); outline-offset: 2px; }
 .ar-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -2081,7 +2081,7 @@ body.is-playing #playerMiniOrb {
   box-shadow:
     0 10px 26px rgba(8, 12, 30, .42),
     0 0 calc(16px + var(--amb-beat, 0) * 42px) rgba(126, 172, 255, calc(.20 + var(--amb-beat, 0) * .55));
-  transition: box-shadow .16s linear;
+  transition: box-shadow var(--dur-1) linear;
 }
 /* 沉浸黑胶：低频蓝紫光晕 + 节拍扩散辉光（叠加在原有静态投影之后） */
 body.is-playing .immersive .disc {
@@ -2353,7 +2353,7 @@ html[data-theme="dark"] .me-achv {
    ============================================================ */
 
 /* L0 右下「粒子」FAB 统一过渡（遮罩打开时淡出，避免压住抽屉操作/沉浸歌词/弹窗） */
-.gt-panel__toggle { transition: opacity .25s ease, transform .25s ease, bottom .25s ease; }
+.gt-panel__toggle { transition: opacity var(--dur-2) ease, transform var(--dur-2) ease, bottom var(--dur-2) ease; }
 body:has(#immersive:not([hidden])) .gt-panel__toggle,
 body:has(#drawer.is-open) .gt-panel__toggle,
 body:has(#arOverlay:not([hidden])) .gt-panel__toggle,
@@ -2485,7 +2485,7 @@ body:has(.modal:not([hidden])) .gt-panel__toggle {
 .pcard__art--ph .pcard__play { z-index: 3; }
 
 /* M3 粒子 FAB 滚动智能隐藏态（仅手机端由 interactions.js 切换 fab-scroll-hidden） */
-.gt-panel__toggle { transition: opacity .28s ease, transform .28s ease, bottom .25s ease, background-color .2s ease; }
+.gt-panel__toggle { transition: opacity .28s ease, transform .28s ease, bottom var(--dur-2) ease, background-color .2s ease; }
 html.fab-scroll-hidden .gt-panel__toggle {
   opacity: 0 !important;
   pointer-events: none !important;
@@ -2715,7 +2715,7 @@ html.fab-scroll-hidden .gt-panel__toggle {
 .gt-sched__item.is-now .gt-sched__play { color: #fff; border-color: transparent; background: linear-gradient(145deg, #4f8cff, #3b6fe0); box-shadow: 0 8px 18px rgba(79, 140, 255, .42); }
 .gt-sched__eq { display: inline-flex; align-items: flex-end; gap: 2.5px; height: 16px; }
 .gt-sched__eq i { width: 3px; border-radius: 2px; background: #fff; height: 60%; animation: gtEq .9s ease-in-out infinite; }
-.gt-sched__eq i:nth-child(1) { height: 45%; animation-delay: -.25s; }
+.gt-sched__eq i:nth-child(1) { height: 45%; animation-delay: -var(--dur-2); }
 .gt-sched__eq i:nth-child(2) { height: 95%; animation-delay: -.5s; }
 .gt-sched__eq i:nth-child(3) { height: 60%; animation-delay: -.75s; }
 @keyframes gtEq { 0%, 100% { transform: scaleY(.4); } 50% { transform: scaleY(1); } }
