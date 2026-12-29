@@ -66,6 +66,7 @@
     if (!s) return s;
     return String(s)
       .replace(/QQ\s*音乐|QQMusic/gi, '绿音高品质')
+      .replace(/\bQQ\b/gi, '绿音')
       .replace(/网易云音乐?|NetEase/gi, '绿音云')
       .replace(/酷狗音乐?|Kugou/gi, '绿音精选')
       .replace(/iTunes/gi, '绿音曲库')
@@ -150,6 +151,14 @@
 
   function registerTrack(t) {
     if (!t || !t.id) return null;
+    // P1 汇聚点净化 (COPY_AUDIT G1): 歌名/歌手/专辑统一过 brandText, 第三方源携带的平台名不再上屏
+    if (typeof t.title === 'string') t.title = brandText(t.title);
+    if (Array.isArray(t.artist)) {
+      t.artist = t.artist.map(function (x) { return brandText(String(x || '')); });
+    } else if (typeof t.artist === 'string') {
+      t.artist = brandText(t.artist);
+    }
+    if (typeof t.album === 'string') t.album = brandText(t.album);
     if (!registry[t.id]) {
       var g = gradientFor(hash(t.id));
       registry[t.id] = {
@@ -976,7 +985,7 @@
     closeAlbum();
     $('#artistModal').hidden = false;
     $('#scrim3').hidden = false;
-    $('#artistName').textContent = t.artist;
+    $('#artistName').textContent = brandText(t.artist);
     $('#artistSub').textContent = t.source === 'audius' ? '独立音乐人' :
       (t.source === 'local' ? '绿音原创音乐人' : '绿音音乐人 · 完整音源');
     var cover = $('#artistCover');
@@ -1073,7 +1082,7 @@
       el.innerHTML =
         '<div class="acard__art">' + (c.art ? '<img loading="lazy" decoding="async" src="' + c.art + '" alt="艺人头像">' : '') + '</div>' +
         '<p class="acard__name"></p><p class="acard__meta">' + (c.count || 0) + ' 首</p>';
-      el.querySelector('.acard__name').textContent = c.name;
+      el.querySelector('.acard__name').textContent = brandText(c.name);
       el.addEventListener('click', function () { closeArtist(); openAlbum(c); });
       box.appendChild(el);
     });
@@ -1770,7 +1779,7 @@
     if (!box) return;
     var el = document.createElement('div');
     el.className = 'toast';
-    el.textContent = msg;
+    el.textContent = brandText(msg);
     box.appendChild(el);
     setTimeout(function () { el.classList.add('is-out'); }, 2400);
     setTimeout(function () { if (el.parentNode) el.remove(); }, 2800);
@@ -2729,7 +2738,7 @@
       el.innerHTML = '<div class="acard__art acard__art--round">' +
         (a.art ? '<img loading="lazy" decoding="async" src="' + a.art + '" alt="艺人头像">' : '') + '</div>' +
         '<p class="acard__name"></p><p class="acard__meta">' + escapeHTML(a.genre || '歌手') + '</p>';
-      el.querySelector('.acard__name').textContent = a.name;
+      el.querySelector('.acard__name').textContent = brandText(a.name);
       el.addEventListener('click', function () {
         openArtist({ id: a.id, artist: a.name, artistId: a.artistId, art: a.art,
           artLarge: a.art, source: 'itunes', c1: g[0], c2: g[1] });
@@ -2751,7 +2760,7 @@
       el.type = 'button';
       el.innerHTML = '<div class="acard__art">' + (c.art ? '<img loading="lazy" decoding="async" src="' + c.art + '" alt="艺人头像">' : '') + '</div>' +
         '<p class="acard__name"></p><p class="acard__meta">' + escapeHTML(c.artist || '') + ' · ' + (c.count || 0) + ' 首</p>';
-      el.querySelector('.acard__name').textContent = c.name;
+      el.querySelector('.acard__name').textContent = brandText(c.name);
       el.addEventListener('click', function () { openAlbum(c); });
       row.appendChild(el);
     });
@@ -3558,7 +3567,7 @@
       el.type = 'button';
       el.innerHTML = '<div class="acard__art acard__art--round">' + (a.art ? '<img loading="lazy" decoding="async" src="' + a.art + '" alt="艺人头像">' : '') + '</div>' +
         '<p class="acard__name"></p><p class="acard__meta">已关注</p>';
-      el.querySelector('.acard__name').textContent = a.name;
+      el.querySelector('.acard__name').textContent = brandText(a.name);
       el.addEventListener('click', function () {
         if (a.artistId && (a.source === 'netease' || a.source === 'local') && /^(ne_|lc_)/.test(String(a.artistId))) {
           goArtist(String(a.artistId).replace(/^(ne_|lc_)/, ''));
@@ -4090,7 +4099,7 @@
 
       var name = document.createElement('h3');
       name.className = 'sng-card__name';
-      name.textContent = a.name || '未知歌手';
+      name.textContent = brandText(a.name) || '未知歌手';
       var alias = document.createElement('p');
       alias.className = 'sng-card__alias';
       alias.textContent = a.alias || areaLabel(a.area);
