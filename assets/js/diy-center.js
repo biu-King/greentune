@@ -55,19 +55,35 @@
     });
   }
 
-  // 主题切换: 直接写 html data-theme + localStorage (与 app.js applyTheme 等价)
+  // 主题切换: 调用 app.js 完整 applyTheme(它写 gt_theme_v2, 与启动读取键对齐)
   function applyTheme(theme) {
     try {
-      document.documentElement.setAttribute('data-theme', theme);
-      storeSet('theme', theme);
+      if (window.GT && GT.App && typeof GT.App.applyTheme === 'function') {
+        GT.App.applyTheme(theme);
+      } else {
+        // 兜底: app.js 未就绪时直接写属性 + 正确键
+        document.documentElement.setAttribute('data-theme', theme);
+        try { localStorage.setItem('gt_theme_v2', JSON.stringify(theme)); } catch (e) {}
+      }
+      if (window.GT && GT.SettingsSync && typeof GT.SettingsSync.notifyChange === 'function') {
+        try { GT.SettingsSync.notifyChange(); } catch (e) {}
+      }
     } catch (e) {}
   }
 
-  // 皮肤切换: 直接写 html data-skin + localStorage (与 app.js setSkin 等价)
+  // 皮肤切换: 调用 app.js 完整 setSkin(含粒子配色联动 + store 持久化 + 选中态同步)
   function applySkin(skin) {
     try {
-      document.documentElement.setAttribute('data-skin', skin);
-      storeSet('skin', skin);
+      if (window.GT && GT.App && typeof GT.App.setSkin === 'function') {
+        GT.App.setSkin(skin, true);
+      } else {
+        // 兜底
+        document.documentElement.setAttribute('data-skin', skin);
+        storeSet('skin', skin);
+      }
+      if (window.GT && GT.SettingsSync && typeof GT.SettingsSync.notifyChange === 'function') {
+        try { GT.SettingsSync.notifyChange(); } catch (e) {}
+      }
     } catch (e) {}
   }
 

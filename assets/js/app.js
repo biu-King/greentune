@@ -1246,7 +1246,7 @@
   var _gtLyricsCache = null;
   function loadLocalLyrics() {
     if (_gtLyricsCache) return Promise.resolve(_gtLyricsCache);
-    return fetch('assets/data/lyrics.json?v=20261229d')
+    return fetch('assets/data/lyrics.json?v=20261229e')
       .then(function (r) { return r.json(); })
       .then(function (db) { _gtLyricsCache = db; return db; })
       .catch(function () { _gtLyricsCache = {}; return _gtLyricsCache; });
@@ -5643,7 +5643,7 @@
     document.documentElement.setAttribute('data-skin', 'custom');
     store.set('skin', 'custom');
     store.set('customAccent', hex);
-    $$('.skin-card').forEach(function (c) { c.classList.remove('is-active'); });
+    $$('.skin-card:not([data-diy-skin])').forEach(function (c) { c.classList.remove('is-active'); });
     var pc = [_mixHex(hex, '#ffffff', 0.2), _mixHex(hex, '#ffffff', 0.38)];
     window.__gtSkinParticleColors = pc;
     var sys = window.__gtParticleSys;
@@ -5659,14 +5659,18 @@
     document.documentElement.setAttribute('data-skin', k);
     store.set('skin', k);
     window.__gtSkinParticleColors = skin.pcolors || null;
-    $$('.skin-card').forEach(function (c) {
+    $$('.skin-card:not([data-diy-skin])').forEach(function (c) {
       c.classList.toggle('is-active', c.getAttribute('data-skin') === k);
     });
-    if (currentTheme !== skin.theme) {
-      currentTheme = skin.theme;
-      applyTheme(currentTheme);
-    } else if (!silent) {
-      applyTheme(currentTheme);
+    // E 2026-12-29: silent 启动模式下尊重用户已存的独立 theme 偏好, 不强制皮肤联动覆盖主题;
+    // 仅用户主动切换皮肤(silent=false)时才联动切换主题(保持旧交互)
+    if (!silent) {
+      if (currentTheme !== skin.theme) {
+        currentTheme = skin.theme;
+        applyTheme(currentTheme);
+      } else {
+        applyTheme(currentTheme);
+      }
     }
     // 皮肤联动粒子柔光配色 (温和低饱和); 用户自定义粒子配置优先, 不覆盖
     var psys = window.__gtParticleSys;
@@ -5674,6 +5678,12 @@
       try { psys.setParams({ color: skin.pcolors[0], color2: skin.pcolors[1] }); } catch (e) {}
     }
   }
+
+  // E 2026-12-29: 暴露给 DIY 中心调用完整切换(含粒子配色联动 + store 持久化)
+  window.GT = window.GT || {};
+  window.GT.App = window.GT.App || {};
+  window.GT.App.setSkin = function (k, silent) { setSkin(k, silent === undefined ? true : silent); };
+  window.GT.App.applyTheme = function (t) { return applyTheme(t); };
 
   function setBgPreset(name, silent) {
     var hasCustom = !!window.__gtCustomParticles;
@@ -6787,8 +6797,8 @@
     $$('.swatch').forEach(function (s) {
       s.addEventListener('click', function () { setAccent(s.getAttribute('data-accent')); });
     });
-    // 主题皮肤选择
-    $$('.skin-card').forEach(function (c) {
+    // 主题皮肤选择(个人中心): 排除 DIY 中心面板的按钮(它们用 data-diy-skin, 由 diy-center 自己绑定)
+    $$('.skin-card:not([data-diy-skin])').forEach(function (c) {
       c.addEventListener('click', function () {
         var k = c.getAttribute('data-skin');
         setSkin(k);
