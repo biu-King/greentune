@@ -981,7 +981,7 @@
       (t.source === 'local' ? '绿音原创音乐人' : '绿音音乐人 · 完整音源');
     var cover = $('#artistCover');
     cover.style.background = 'linear-gradient(135deg,' + t.c1 + ',' + t.c2 + ')';
-    cover.innerHTML = (t.artLarge || t.art) ? '<img src="' + (t.artLarge || t.art) + '" alt="">' : '';
+    cover.innerHTML = (t.artLarge || t.art) ? '<img src="' + (t.artLarge || t.art) + '" alt="专辑封面">' : '';
     $('#artistSongs').innerHTML = '<p class="empty">正在加载艺人作品…</p>';
     $('#artistAlbums').innerHTML = '';
 
@@ -1071,7 +1071,7 @@
       el.className = 'acard';
       el.type = 'button';
       el.innerHTML =
-        '<div class="acard__art">' + (c.art ? '<img loading="lazy" src="' + c.art + '" alt="">' : '') + '</div>' +
+        '<div class="acard__art">' + (c.art ? '<img loading="lazy" src="' + c.art + '" alt="艺人头像">' : '') + '</div>' +
         '<p class="acard__name"></p><p class="acard__meta">' + (c.count || 0) + ' 首</p>';
       el.querySelector('.acard__name').textContent = c.name;
       el.addEventListener('click', function () { closeArtist(); openAlbum(c); });
@@ -1246,7 +1246,7 @@
   var _gtLyricsCache = null;
   function loadLocalLyrics() {
     if (_gtLyricsCache) return Promise.resolve(_gtLyricsCache);
-    return fetch('assets/data/lyrics.json?v=20261229b')
+    return fetch('assets/data/lyrics.json?v=20261229c')
       .then(function (r) { return r.json(); })
       .then(function (db) { _gtLyricsCache = db; return db; })
       .catch(function () { _gtLyricsCache = {}; return _gtLyricsCache; });
@@ -1484,6 +1484,12 @@
       return;
     }
     setPlayerEmpty(false);
+    /* P2 2026-12-29: 切歌 FLIP 转场 —— 封面/曲名平滑过渡, 不打断音频 */
+    try {
+      cover.classList.remove('now-flip'); void cover.offsetWidth; cover.classList.add('now-flip');
+      title.classList.remove('now-flip'); void title.offsetWidth; title.classList.add('now-flip');
+      artist.classList.remove('now-flip'); void artist.offsetWidth; artist.classList.add('now-flip');
+    } catch (e) {}
     cover.classList.add('has-img');
     var img = $('#nowCoverImg');
     if (!img) {
@@ -2721,7 +2727,7 @@
       el.className = 'acard';
       el.type = 'button';
       el.innerHTML = '<div class="acard__art acard__art--round">' +
-        (a.art ? '<img loading="lazy" src="' + a.art + '" alt="">' : '') + '</div>' +
+        (a.art ? '<img loading="lazy" src="' + a.art + '" alt="艺人头像">' : '') + '</div>' +
         '<p class="acard__name"></p><p class="acard__meta">' + escapeHTML(a.genre || '歌手') + '</p>';
       el.querySelector('.acard__name').textContent = a.name;
       el.addEventListener('click', function () {
@@ -2743,7 +2749,7 @@
       var el = document.createElement('button');
       el.className = 'acard';
       el.type = 'button';
-      el.innerHTML = '<div class="acard__art">' + (c.art ? '<img loading="lazy" src="' + c.art + '" alt="">' : '') + '</div>' +
+      el.innerHTML = '<div class="acard__art">' + (c.art ? '<img loading="lazy" src="' + c.art + '" alt="艺人头像">' : '') + '</div>' +
         '<p class="acard__name"></p><p class="acard__meta">' + escapeHTML(c.artist || '') + ' · ' + (c.count || 0) + ' 首</p>';
       el.querySelector('.acard__name').textContent = c.name;
       el.addEventListener('click', function () { openAlbum(c); });
@@ -3550,7 +3556,7 @@
       var el = document.createElement('button');
       el.className = 'acard';
       el.type = 'button';
-      el.innerHTML = '<div class="acard__art acard__art--round">' + (a.art ? '<img loading="lazy" src="' + a.art + '" alt="">' : '') + '</div>' +
+      el.innerHTML = '<div class="acard__art acard__art--round">' + (a.art ? '<img loading="lazy" src="' + a.art + '" alt="艺人头像">' : '') + '</div>' +
         '<p class="acard__name"></p><p class="acard__meta">已关注</p>';
       el.querySelector('.acard__name').textContent = a.name;
       el.addEventListener('click', function () {
@@ -5076,7 +5082,7 @@
     $('#cmArtist').textContent = track.artist;
     var cover = $('#cmCover');
     cover.style.background = 'linear-gradient(135deg,' + track.c1 + ',' + track.c2 + ')';
-    cover.innerHTML = track.art ? '<img src="' + track.art + '" alt="">' : '';
+    cover.innerHTML = track.art ? '<img src="' + track.art + '" alt="专辑封面">' : '';
     renderComments();
     loadServerComments(track);
   }
@@ -5914,6 +5920,15 @@
     if (view === 'singers' || view === 'artist' || view === 'playlists' || view === 'newsongs' || view === 'search') {
       try { window.scrollTo(0, 0); } catch (e) {}
     }
+    /* P1 2026-12-29: hash 路由切换 180ms 淡入 (尊重 reduced-motion, 由 CSS 判定) */
+    try {
+      var main = document.querySelector('.main') || document.getElementById('views');
+      if (main) {
+        main.classList.remove('view-fade');
+        void main.offsetWidth;          // 强制重排, 重启动画
+        main.classList.add('view-fade');
+      }
+    } catch (e) {}
   }
 
   function handleHash() {
@@ -7040,7 +7055,7 @@
       };
       cardsRow.innerHTML = SCENES.map(function (sc) {
         return '<button class="scene-card scene-card--' + sc.tone + '" type="button" data-scene-card="' + sc.key + '" aria-label="播放场景电台：' + sc.label + '">'
-          + '<img class="scene-card__img" src="' + (SCENE_IMG[sc.key] || '') + '" alt="" loading="lazy" decoding="async">'
+          + '<img class="scene-card__img" src="' + (SCENE_IMG[sc.key] || '') + '" alt="氛围场景" loading="lazy" decoding="async">'
           + '<span class="scene-card__veil" aria-hidden="true"></span>'
           + '<span class="scene-card__label">' + sc.label + '</span>'
           + '<span class="scene-card__play" aria-hidden="true">' + icon('play') + '</span>'

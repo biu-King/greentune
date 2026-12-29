@@ -30,6 +30,7 @@
     '          <option value="heart-rain">心雨 Heart-Rain</option>',
     '          <option value="fireworks">烟花 Fireworks</option>',
     '          <option value="tech-grid">科技网格 Tech-Grid</option>',
+    '          <option value="ins-fog">ins 雾蓝 Ins-Fog</option>',
     '          <option value="custom">自定义（我的配置）</option>',
     '        </select>',
     '        <button class="gt-panel__btn gt-panel__btn--random" id="gtRandomBtn" type="button" title="随机生成">🎲</button>',

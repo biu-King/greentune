@@ -158,6 +158,23 @@
       lastT = t;
       sampleAudio(t);
 
+      // P1 2026-12-29: 播放条随节奏 —— 复用 audio.bass 映射光晕强度 + 封面轻微缩放
+      // 幅度克制(光晕±6px, 缩放≤1.04x), 暂停/不支持 WebAudio 时平滑回落静态
+      try {
+        var _p1 = audio.playing && !audio.failed ? audio.bass : 0;
+        var _player = document.getElementById('player');
+        if (_player) {
+          var _glow = 6 + _p1 * 26;                       // 静态6px -> 强节拍32px
+          _player.style.setProperty('--player-bass-glow', _glow.toFixed(1) + 'px');
+          _player.style.setProperty('--player-bass-alpha', (0.15 + _p1 * 0.4).toFixed(3));
+        }
+        var _cover = document.getElementById('nowCover');
+        if (_cover && !_cover.classList.contains('swiping')) {   // 滑动切歌时让位
+          var _scale = 1 + _p1 * 0.04;                     // ≤1.04x
+          _cover.style.transform = 'scale(' + _scale.toFixed(3) + ')';
+        }
+      } catch (e) {}
+
       // 平滑鼠标
       mouse.x += (mouse.tx - mouse.x) * 0.08;
       mouse.y += (mouse.ty - mouse.y) * 0.08;

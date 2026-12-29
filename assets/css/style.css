@@ -2239,3 +2239,45 @@ body[data-player-style="clean"] .player__icon-btn,
 body[data-player-style="clean"] .icon-btn { color: #0f172a !important; }
 body[data-player-style="clean"] .player__artist { color: #64748b !important; }
 body[data-player-style="clean"] .ctrl--play { background: #0f172a !important; color: #ffffff !important; }
+
+/* ============================================================
+ * P1 2026-12-29 hash 路由切换淡入 (180ms, 尊重 reduced-motion)
+ * ============================================================ */
+.main.view-fade { animation: viewFadeIn .18s ease-out; }
+@keyframes viewFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .main.view-fade { animation: none; }
+}
+
+/* ============================================================
+ * P1 2026-12-29 播放条随节奏光晕 (由 fx.js 每帧写 --player-bass-glow/-alpha)
+ * 变量带默认值: 未播放/暂停时回落静态 6px 弱光晕
+ * ============================================================ */
+#player {
+  --player-bass-glow: 6px;
+  --player-bass-alpha: 0.15;
+}
+#player.aplayer-concept {
+  box-shadow: 0 -8px 32px rgba(56, 189, 248, var(--player-bass-alpha)) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #player { --player-bass-glow: 6px; --player-bass-alpha: 0.15; }
+  #player, #nowCover { transition: none !important; }
+}
+
+/* ============================================================
+ * P2 2026-12-29 切歌 FLIP 转场 (封面/曲名平滑淡入上移, 不打断音频)
+ * ============================================================ */
+#nowCover.now-flip, #nowTitle.now-flip, #nowArtist.now-flip {
+  animation: nowFlipIn .32s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes nowFlipIn {
+  from { opacity: 0; transform: translateY(8px) scale(.96); filter: blur(2px); }
+  to   { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #nowCover.now-flip, #nowTitle.now-flip, #nowArtist.now-flip { animation: none; }
+}

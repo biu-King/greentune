@@ -103,6 +103,14 @@
       gravity: { x: 0, y: 0, z: 0 }, wind: { x: 0.08, z: 0.04 },
       scale: 16, opacity: 0.75, blendMode: 'normal',
       grid: true
+    },
+    /* P1 2026-12-29: ins 雾蓝 —— 低饱和淡蓝白 / 慢速 / 低密度, 适合长时间观看 */
+    'ins-fog': {
+      particleCount: 1800, particleSize: 0.20, emissionForce: 0.35,
+      shape: 'soft-circle', edgeSoftness: 0.7,
+      color: '#c7dbf5', color2: '#e8f1fb', colorBlend: 0.5,
+      gravity: { x: 0, y: -0.01, z: 0 }, wind: { x: 0.015, z: 0 },
+      scale: 12, opacity: 0.6, blendMode: 'normal'
     }
   };
 
@@ -115,7 +123,9 @@
     wave: { blendMode: 'additive', color: '#86a9ff', color2: '#93e3e6', opacity: 0.74, particleSize: 0.055, emissionForce: 0.6 },
     'heart-rain': { blendMode: 'additive', color: '#ffa6c2', color2: '#dcc0ff', opacity: 0.78, particleSize: 0.125 },
     fireworks: { blendMode: 'additive', color: '#ffd59a', color2: '#ffa8b6', opacity: 0.78, particleSize: 0.09 },
-    'tech-grid': { blendMode: 'additive', color: '#8fdcd2', color2: '#b3bfff', opacity: 0.7, particleSize: 0.095 }
+    'tech-grid': { blendMode: 'additive', color: '#8fdcd2', color2: '#b3bfff', opacity: 0.7, particleSize: 0.095 },
+    /* ins-fog 深色下略提亮但保持低饱和雾蓝白质感 */
+    'ins-fog': { blendMode: 'additive', color: '#9db8dd', color2: '#cdd9ec', opacity: 0.5, particleSize: 0.16 }
   };
 
   /* ============================================================

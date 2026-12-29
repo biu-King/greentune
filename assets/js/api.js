@@ -278,7 +278,19 @@
           if (timer) clearTimeout(timer); Api.online = false; throw err;
         }).then(function (res) {
           if (timer) clearTimeout(timer);
+          // P2 2026-12-29: 兼容真实 HTTP 状态码
+          // 401 = 未登录/伪造/过期 token: 触发登出但【不当网络错误吞掉】, 后端仍在线
+          // 404 = 路径不存在: 真实 HTTP 404, 后端在线, 不降级为 offline
           if (res.status === 401) { try { Api.logout(); } catch (e) {} }
+          if (res.status === 401 || res.status === 403) {
+            // 鉴权失败: 后端在线, 仅抛业务错误让调用方决定(通常弹登录框), 不误弹全站网络错误
+            // body 是 Result.fail(401/403), 前端无需解析, 直接抛带 httpStatus 的错误
+            throw Object.assign(new Error('未登录或登录已过期'), { httpStatus: res.status, authFail: true });
+          }
+          if (res.status === 404) {
+            // 路径不存在: 后端在线, 抛 404 错误, 不降级 online
+            throw Object.assign(new Error('资源不存在'), { httpStatus: 404, notFound: true });
+          }
           if (!res.ok) { Api.online = false; throw new Error('HTTP ' + res.status); }
           Api.online = true; Api.probed = true;
           return res.json().catch(function () { throw new Error('bad json'); });
