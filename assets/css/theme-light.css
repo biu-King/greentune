@@ -665,8 +665,8 @@ html:not([data-theme="dark"]) :focus-visible { outline-color: rgba(59, 130, 246,
 
 /* ---------- 25. 沉浸式播放器：保持深色电影感，仅修正浅色变量导致的文字/控件可读性 ---------- */
 html:not([data-theme="dark"]) #immersive { color: #eef2f4; }
-html:not([data-theme="dark"]) #immersive .immersive__title { color: #fff; }
-html:not([data-theme="dark"]) #immersive .immersive__artist { color: rgba(255, 255, 255, .76); }
+html:not([data-theme="dark"]) #immersive .immersive__title { color: #1f2b3a !important; }
+html:not([data-theme="dark"]) #immersive .immersive__artist { color: #52657f !important; }
 html:not([data-theme="dark"]) #immersive .imm-tag {
   color: rgba(255, 255, 255, .82);
   border-color: rgba(255, 255, 255, .2);
@@ -1012,14 +1012,7 @@ html:not([data-theme="dark"]) .lyric__lines { scrollbar-width: thin; scrollbar-c
 #fxCanvas { mix-blend-mode: screen; opacity: .72; }
 
 /* --- 沉浸模式歌词文字 INS 渐变发光 (2026-12-19: 深蓝渐变在深色沉浸底上不可见 → 提亮) --- */
-html:not([data-theme="dark"]) .immersive__lyrics .lyric__line.is-current {
-  background: linear-gradient(135deg, #ffffff 0%, #ffedc9 38%, #e8d6ff 72%, #cfe4ff 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  text-shadow: 0 0 34px rgba(255, 246, 235, .55), 0 0 70px rgba(217, 196, 232, .35);
-  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, .55));
-}
+html:not([data-theme="dark"]) .immersive__lyrics .lyric__line.is-current { color: #1d4ed8 !important; background: none; -webkit-background-clip: initial; background-clip: initial; -webkit-text-fill-color: #1d4ed8; }
 
 /* ============================================================
  * P0 2026-12-29 浅色主题对比度 AA 修复 (WCAG ≥4.5:1 on #fff)
@@ -1076,19 +1069,7 @@ body.imm-open .main, body.imm-open header, body.imm-open footer { transition: op
 body.imm-open .main { opacity: .05; filter: blur(2px); pointer-events: none; }
 
 /* --- 沉浸模式标题 INS 风渐变 (2026-12-19: 深色沉浸底上原深蓝渐变不可见 → 提亮) --- */
-html:not([data-theme="dark"]) .immersive__title {
-  background: linear-gradient(120deg, #a5c8ff 0%, #d8b4fe 50%, #f9a8d4 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  font-weight: 700;
-  letter-spacing: .02em;
-}
+html:not([data-theme="dark"]) .immersive__title { color: #1f2b3a !important; background: none; -webkit-background-clip: initial; background-clip: initial; -webkit-text-fill-color: #1f2b3a; }
 
 /* --- 深色下的沉浸标题 --- */
-html[data-theme="dark"] .immersive__title {
-  background: linear-gradient(120deg, #38bdf8 0%, #c084fc 50%, #f472b6 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
+html[data-theme="dark"] .immersive__title { color: #1f2b3a !important; background: none; -webkit-background-clip: initial; background-clip: initial; -webkit-text-fill-color: #1f2b3a; }

@@ -589,33 +589,32 @@ html[data-theme="dark"] .lyric__line.is-current { color: #fbf6ee !important; }
 }
 html[data-theme="dark"] .gt-particle-on .lyric__line.is-current,
 html[data-theme="dark"] .gt-particle-on .lyric__line.is-current * {
-  background: linear-gradient(100deg, #e8d9ff 0%, #ffd7c2 52%, #bfd9ff 100%) !important;
-  -webkit-background-clip: text !important;
-  background-clip: text !important;
-  color: transparent !important;
-  -webkit-text-fill-color: transparent !important;
-  filter: drop-shadow(0 8px 30px rgba(190, 170, 240, .3));
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  color: #1d4ed8 !important;
+  -webkit-text-fill-color: #1d4ed8 !important;
+  filter: drop-shadow(0 2px 16px rgba(29, 78, 216, .18));
 }
 .immersive.gt-particle-on .lyric__line.is-current,
 .immersive.gt-particle-on .lyric__line.is-current * {
-  background: linear-gradient(100deg, #fff8ee 0%, #ffd9c4 46%, #c9ddff 100%) !important;
-  -webkit-background-clip: text !important;
-  background-clip: text !important;
-  color: transparent !important;
-  -webkit-text-fill-color: transparent !important;
-  filter: drop-shadow(0 10px 34px rgba(255, 220, 200, .34));
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  color: #1d4ed8 !important;
+  -webkit-text-fill-color: #1d4ed8 !important;
+  filter: drop-shadow(0 2px 16px rgba(29, 78, 216, .18));
 }
 .lyric__pending { color: var(--text-3) !important; }
 .lyric__spectrum, .immersive__spectrum { display: none !important; }
 
-/* ---------- 沉浸模式 (2026-12-19 概念版: 深空蓝紫 + 轻奢金光, 让粒子发光凸显) ---------- */
+/* ---------- 沉浸模式 (2026-12-29: 淡蓝白玻璃感, 统一外观不受深浅主题影响) ---------- */
 .immersive {
   background:
-    radial-gradient(1100px 760px at 18% 26%, rgba(72, 110, 255, .20), transparent 62%),
-    radial-gradient(1000px 760px at 82% 70%, rgba(150, 88, 255, .16), transparent 64%),
-    radial-gradient(760px 520px at 50% 104%, rgba(255, 190, 130, .08), transparent 70%),
-    linear-gradient(135deg, #04060c 0%, #080b14 54%, #05060a 100%) !important;
-  background-color: #04060c !important;
+    radial-gradient(1100px 760px at 18% 26%, rgba(186, 212, 250, .40), transparent 62%),
+    radial-gradient(1000px 760px at 82% 70%, rgba(214, 228, 250, .38), transparent 64%),
+    linear-gradient(160deg, #f6f9fd 0%, #ecf3fc 54%, #e4eefb 100%) !important;
+  background-color: #f6f9fd !important;
 }
 .immersive::before {
   content: "";
@@ -624,10 +623,9 @@ html[data-theme="dark"] .gt-particle-on .lyric__line.is-current * {
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(1100px 760px at 18% 26%, rgba(72, 110, 255, .18), transparent 62%),
-    radial-gradient(1000px 760px at 82% 70%, rgba(150, 88, 255, .14), transparent 64%),
-    radial-gradient(760px 520px at 50% 104%, rgba(255, 190, 130, .07), transparent 70%),
-    linear-gradient(135deg, #04060c 0%, #080b14 54%, #05060a 100%);
+    radial-gradient(1100px 760px at 18% 26%, rgba(186, 212, 250, .32), transparent 62%),
+    radial-gradient(1000px 760px at 82% 70%, rgba(214, 228, 250, .30), transparent 64%),
+    linear-gradient(160deg, #f6f9fd 0%, #ecf3fc 54%, #e4eefb 100%);
 }
 .immersive__bg {
   position: absolute;
@@ -636,10 +634,11 @@ html[data-theme="dark"] .gt-particle-on .lyric__line.is-current * {
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  filter: blur(48px) saturate(1.2) brightness(.65);
+  filter: blur(48px) saturate(.9) brightness(1.06);
   transform: scale(1.25);
   transition: background-image .8s ease;
   will-change: transform;
+  opacity: .35;
   /* 边缘防模糊黑边 */
   -webkit-mask-image: radial-gradient(ellipse 75% 70% at center, #000 60%, transparent 100%);
   mask-image: radial-gradient(ellipse 75% 70% at center, #000 60%, transparent 100%);
@@ -648,9 +647,9 @@ html[data-theme="dark"] .gt-particle-on .lyric__line.is-current * {
 .immersive__bg.is-transitioning { opacity: 0; transition: opacity .6s ease, background-image .8s ease; }
 .immersive__veil {
   background:
-    radial-gradient(900px 700px at 22% 42%, rgba(178, 198, 228, .14), transparent 62%),
-    radial-gradient(900px 700px at 78% 72%, rgba(230, 188, 168, .10), transparent 64%),
-    linear-gradient(135deg, rgba(10, 8, 7, .45), rgba(10, 8, 7, .72)) !important;
+    radial-gradient(900px 700px at 22% 42%, rgba(255, 255, 255, .40), transparent 62%),
+    radial-gradient(900px 700px at 78% 72%, rgba(220, 232, 250, .36), transparent 64%),
+    linear-gradient(160deg, rgba(246, 249, 253, .55), rgba(228, 238, 251, .62)) !important;
   z-index: 1;
 }
 #immParticleField {
@@ -670,6 +669,19 @@ html[data-theme="dark"] .gt-particle-on .lyric__line.is-current * {
   transform: translate3d(var(--px, 0px), var(--py, 0px), 0);
   transition: transform .25s ease-out;
 }
+/* 封面区玻璃面板 */
+.immersive__left {
+  background: rgba(255, 255, 255, .62);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, .85);
+  border-radius: 26px;
+  box-shadow: 0 24px 60px rgba(120, 150, 200, .22);
+  padding: 30px 26px;
+}
+@supports not ((-webkit-backdrop-filter: blur(20px)) or (backdrop-filter: blur(20px))) {
+  .immersive__left { background: rgba(255, 255, 255, .96); }
+}
 .disc {
   --ry: -10deg;
   --rx: 5deg;
@@ -678,16 +690,16 @@ html[data-theme="dark"] .gt-particle-on .lyric__line.is-current * {
   transform: perspective(1200px) rotateY(var(--ry)) rotateX(var(--rx));
   transition: transform .3s ease-out, box-shadow .3s;
   box-shadow:
-    0 36px 90px rgba(0, 0, 0, .46),
-    0 0 0 1px rgba(255, 255, 255, .16),
-    0 0 70px rgba(190, 206, 236, .22) !important;
+    0 24px 60px rgba(120, 150, 200, .30),
+    0 0 0 1px rgba(255, 255, 255, .6),
+    0 0 60px rgba(186, 212, 250, .30) !important;
   animation: gtFloat 7s ease-in-out infinite;
   overflow: hidden;
 }
 .disc img { border-radius: 50%; object-fit: cover; }
 .disc__hole {
-  background: radial-gradient(circle at 35% 30%, #f7f1e8, #cbbfb0) !important;
-  box-shadow: inset 0 2px 6px rgba(0,0,0,.35), 0 0 0 8px rgba(20, 16, 14, .55) !important;
+  background: radial-gradient(circle at 35% 30%, #eef4fd, #c3d4ee) !important;
+  box-shadow: inset 0 2px 6px rgba(90, 120, 180, .30), 0 0 0 8px rgba(240, 246, 253, .85) !important;
 }
 @keyframes gtFloat {
   0%, 100% { margin-top: 0; }
@@ -697,97 +709,115 @@ html[data-theme="dark"] .gt-particle-on .lyric__line.is-current * {
   font-family: var(--gt-serif);
   font-size: clamp(28px, 3.2vw, 44px) !important;
   font-weight: 600;
-  color: #fbf6ee !important;
+  color: #1f2b3a !important;
   letter-spacing: .04em;
-  text-shadow: 0 6px 30px rgba(0, 0, 0, .35);
+  text-shadow: none;
 }
-.immersive__artist { color: rgba(244, 236, 226, .76) !important; letter-spacing: .1em; }
-.immersive__meta { color: rgba(244, 236, 226, .56) !important; }
+.immersive__artist { color: #52657f !important; letter-spacing: .1em; }
+.immersive__meta { color: #7b8aa0 !important; }
+/* 歌词区玻璃面板 */
 .immersive__lyrics {
   position: relative;
   z-index: 6;
   max-height: 74vh;
   overflow-y: auto;
   scrollbar-width: none;
-  padding: 90px 8px 140px;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0%, #000 10%, #000 90%, transparent 100%);
+  padding: 40px 14px 40px;
+  margin-top: 8px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, .55);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, .8);
+  box-shadow: 0 20px 50px rgba(120, 150, 200, .18);
   scroll-behavior: smooth;
   scroll-snap-type: y mandatory;
+}
+@supports not ((-webkit-backdrop-filter: blur(20px)) or (backdrop-filter: blur(20px))) {
+  .immersive__lyrics { background: rgba(255, 255, 255, .94); }
 }
 .immersive__lyrics::-webkit-scrollbar { display: none; }
 .immersive__lyrics .lyric__line {
   font-family: var(--gt-serif) !important;
   font-size: clamp(22px, 2.3vw, 34px) !important;
-  /* 2026-12-19 对比度修复: 原 rgba(244,236,226,.4)+opacity .5 → 有效仅 0.2 在深底上几乎看不见 */
-  color: rgba(255, 250, 244, .82) !important;
-  opacity: .92;
+  color: #7b8aa0 !important;
+  opacity: .95;
   text-align: center;
   padding: 14px 0 !important;
   scroll-snap-align: center;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, .72), 0 1px 3px rgba(0, 0, 0, .6);
+  text-shadow: none;
+  /* 防单字孤行: 限制行宽 + 平衡换行 */
+  max-width: min(720px, 88%);
+  margin-left: auto;
+  margin-right: auto;
+  text-wrap: balance;
   transition: color .5s var(--ease-out),
               opacity .5s var(--ease-out),
-              transform .5s var(--ease-out),
-              text-shadow .5s ease;
+              transform .5s var(--ease-out);
   will-change: color, opacity, transform;
 }
-/* 酷狗式: 活动行放大 + 渐变光晕 + 打字机 */
+/* 酷狗式: 活动行放大 + 蓝色加粗 */
 .immersive__lyrics .lyric__line.is-current {
-  color: #fffaf2 !important;
+  color: #1d4ed8 !important;
   opacity: 1;
   transform: scale(1.08);
   font-weight: 700;
-  background: linear-gradient(135deg, #ffffff 0%, #ffedc9 38%, #e8d6ff 72%, #cfe4ff 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  text-shadow:
-    0 0 40px rgba(255, 246, 235, .6),
-    0 0 80px rgba(217, 196, 232, .4),
-    0 4px 24px rgba(0, 0, 0, .3);
-  filter: drop-shadow(0 4px 22px rgba(235, 210, 255, .45)) drop-shadow(0 2px 6px rgba(0, 0, 0, .6));
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+  -webkit-text-fill-color: #1d4ed8;
+  text-shadow: 0 2px 16px rgba(29, 78, 216, .18);
+  filter: none;
 }
 /* 上方临近行 */
 .immersive__lyrics .lyric__line.is-above {
-  opacity: .62;
+  opacity: .72;
   transform: translateY(14px) scale(.96);
   filter: blur(.25px);
 }
 /* 下方临近行 */
 .immersive__lyrics .lyric__line.is-below {
-  opacity: .62;
+  opacity: .72;
   transform: translateY(-14px) scale(.96);
   filter: blur(.25px);
 }
-/* 打字机逐字高亮: 用 span.chars 逐字包裹时 */
+/* 打字机逐字高亮 */
 .immersive__lyrics .lyric__line .char {
   display: inline-block;
   transition: color .15s, opacity .15s;
 }
 .immersive__lyrics .lyric__line .char.is-sung {
-  color: #fffaf2;
+  color: #1d4ed8;
   opacity: 1;
 }
 .immersive__lyrics .lyric__line .char.is-next {
-  color: rgba(255, 250, 242, .4);
-  opacity: .7;
+  color: #7b8aa0;
+  opacity: .8;
 }
-.immersive__progress .progress__track { background: rgba(255, 246, 235, .18) !important; }
-.immersive__progress .progress__track > * { background: linear-gradient(90deg, #b7c9e2, #d9c4e8, #f0c9b5) !important; }
-.immersive__progress span { color: rgba(244, 236, 226, .72) !important; }
-.immersive__controls .ctrl { color: rgba(244, 236, 226, .82) !important; }
-.immersive__controls .ctrl:hover { background: rgba(255, 246, 235, .1) !important; }
+.immersive__progress .progress__track { background: rgba(180, 200, 230, .30) !important; }
+.immersive__progress .progress__track > * { background: linear-gradient(90deg, #93b4ec, #6b97e8) !important; }
+.immersive__progress span { color: #52657f !important; }
+/* 控制按钮白玻璃胶囊 */
+.immersive__controls .ctrl {
+  color: #3a4a63 !important;
+  background: rgba(255, 255, 255, .55) !important;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, .8) !important;
+  border-radius: 50% !important;
+}
+.immersive__controls .ctrl:hover { background: rgba(210, 226, 250, .7) !important; color: #1d4ed8 !important; }
 .immersive__controls .ctrl--play {
-  background: linear-gradient(135deg, #b7c9e2, #d9c4e8 55%, #f0c9b5) !important;
-  color: #1b1619 !important;
-  box-shadow: 0 12px 34px rgba(190, 190, 220, .3) !important;
+  background: linear-gradient(135deg, #93b4ec, #6b97e8) !important;
+  color: #ffffff !important;
+  box-shadow: 0 12px 30px rgba(107, 151, 232, .4) !important;
 }
 .immersive__close {
-  background: rgba(255, 246, 235, .1) !important;
-  border: 1px solid rgba(255, 246, 235, .16) !important;
+  background: rgba(255, 255, 255, .6) !important;
+  border: 1px solid rgba(255, 255, 255, .85) !important;
   border-radius: 50% !important;
   z-index: 8;
+  color: #3a4a63 !important;
 }
 
 /* 歌手 / 歌单广场 / 新歌 / 我的 */
@@ -1397,13 +1427,13 @@ html[data-theme="dark"] .player {
   content: "";
   position: absolute; inset: -5px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(190, 170, 230, .28), transparent 70%);
+  background: radial-gradient(circle, rgba(147, 180, 236, .30), transparent 70%);
   opacity: 0; transition: opacity .25s;
   pointer-events: none;
 }
 .ctrl--play:hover::after { opacity: 1; }
 .progress__track { position: relative; }
-.progress__track > * { box-shadow: 0 0 12px rgba(185, 170, 225, .45); }
+.progress__track > * { box-shadow: 0 0 12px rgba(147, 180, 236, .40); }
 
 .lyric {
   border: 1px solid rgba(255, 255, 255, .78) !important;
@@ -1645,10 +1675,10 @@ body.imm-open .scene-menu__item.is-active {
   color: #fff;
 }
 
-/* 歌词质感：逐字过渡 + 沉浸当前行柔和辉光（不改布局） */
+/* 歌词质感：逐字过渡 + 沉浸当前行柔和蓝辉光(深浅主题统一) */
 .lyric__line .lww { transition: opacity .35s ease, text-shadow .35s ease, color .35s ease; }
-.immersive__lyrics .lyric__line.is-current { text-shadow: 0 0 28px rgba(196, 214, 255, .35); }
-html[data-theme="dark"] .immersive__lyrics .lyric__line.is-current { text-shadow: 0 0 30px rgba(165, 180, 252, .5); }
+.immersive__lyrics .lyric__line.is-current { text-shadow: 0 2px 16px rgba(29, 78, 216, .18) !important; }
+html[data-theme="dark"] .immersive__lyrics .lyric__line.is-current { text-shadow: 0 2px 16px rgba(29, 78, 216, .18) !important; }
 
 @media (prefers-reduced-motion: reduce) {
   .scene-menu, .scene-menu__item, .scene-menu__check, .immersive__scene-btn, .lyric__line .lww {

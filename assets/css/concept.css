@@ -279,13 +279,7 @@ html[data-svip="on"] .lyric__line.is-current {
    上面的 SVIP 金底用 background 简写把 background-clip 重置为 border-box,
    却未覆盖 ins-2026 的 -webkit-text-fill-color:transparent,
    导致当前行文字透明、只剩一条橄榄金色块。此处高优先级还原渐变文字。 */
-html[data-svip="on"] .immersive__lyrics .lyric__line.is-current {
-  background: linear-gradient(135deg, #ffffff 0%, #ffedc9 38%, #e8d6ff 72%, #cfe4ff 100%) !important;
-  -webkit-background-clip: text !important;
-  background-clip: text !important;
-  -webkit-text-fill-color: transparent !important;
-  color: transparent !important;
-}
+html[data-svip="on"] .immersive__lyrics .lyric__line.is-current { background: none !important; -webkit-background-clip: initial !important; background-clip: initial !important; -webkit-text-fill-color: #1d4ed8 !important; color: #1d4ed8 !important; }
 /* SVIP 歌单/歌曲卡片：金色 hover 上浮 */
 html[data-svip="on"] .pl-item,
 html[data-svip="on"] .song-item {

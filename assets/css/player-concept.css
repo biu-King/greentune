@@ -450,23 +450,22 @@ body.player-mini #player.aplayer-concept {
   margin: 4px auto 0;
   flex-shrink: 0;
 }
-/* 磨砂唱机底座 */
+/* 磨砂唱机底座: 淡蓝白玻璃 */
 .immersive .turntable__plinth {
   position: absolute;
   inset: 18px 4px 4px 4px;
   border-radius: 36px;
-  background: linear-gradient(160deg, rgba(44, 60, 104, .58), rgba(10, 14, 26, .78));
-  border: 1px solid rgba(150, 180, 255, .20);
+  background: linear-gradient(160deg, rgba(255, 255, 255, .65), rgba(228, 238, 251, .72));
+  border: 1px solid rgba(255, 255, 255, .8);
   box-shadow:
-    0 30px 70px rgba(0, 0, 0, .58),
-    inset 0 1px 0 rgba(255, 255, 255, .10),
-    inset 0 -1px 0 rgba(79, 140, 255, .20),
-    0 0 70px -26px var(--pc-glow);
+    0 24px 60px rgba(120, 150, 200, .28),
+    inset 0 1px 0 rgba(255, 255, 255, .7),
+    inset 0 -1px 0 rgba(147, 180, 236, .20);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   z-index: 1;
 }
-/* 黑胶唱片: 覆盖旧 .disc 的浮动/倾斜, 由唱机底座稳定承托 */
+/* 黑胶唱片: 暖白盘面 */
 .immersive .turntable .disc {
   width: var(--tt) !important;
   height: var(--tt) !important;
@@ -475,13 +474,13 @@ body.player-mini #player.aplayer-concept {
   transform: none !important;
   border-radius: 50% !important;
   background:
-    repeating-radial-gradient(circle at 50% 50%, rgba(255, 255, 255, .065) 0 1px, rgba(0, 0, 0, 0) 1px 6px),
-    radial-gradient(circle at 50% 50%, #1b2236 0 29%, #0a0d16 30% 100%) !important;
-  border: 1px solid rgba(160, 190, 255, .20);
+    repeating-radial-gradient(circle at 50% 50%, rgba(147, 180, 236, .10) 0 1px, rgba(255, 255, 255, 0) 1px 6px),
+    radial-gradient(circle at 50% 50%, #ffffff 0 29%, #e8eefb 30% 100%) !important;
+  border: 1px solid rgba(255, 255, 255, .8);
   box-shadow:
-    0 24px 60px rgba(0, 0, 0, .62),
-    0 0 0 6px rgba(120, 150, 255, .06),
-    0 0 74px -12px var(--pc-glow) !important;
+    0 20px 50px rgba(120, 150, 200, .30),
+    0 0 0 6px rgba(255, 255, 255, .5),
+    0 0 50px -12px rgba(147, 180, 236, .4) !important;
   overflow: hidden !important;
   z-index: 2;
 }
@@ -490,12 +489,12 @@ body.player-mini #player.aplayer-concept {
   height: 62% !important;
   border-radius: 50%;
   object-fit: cover;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, .10), 0 0 24px rgba(0, 0, 0, .55);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .6), 0 4px 16px rgba(120, 150, 200, .30);
 }
 .immersive .turntable .disc__hole {
   inset: 47.2% !important;
-  background: radial-gradient(circle at 35% 30%, #f7f1e8, #cbbfb0) !important;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, .35), 0 0 0 6px rgba(16, 20, 30, .6) !important;
+  background: radial-gradient(circle at 35% 30%, #eef4fd, #b8cdf0) !important;
+  box-shadow: inset 0 2px 6px rgba(90, 120, 180, .30), 0 0 0 6px rgba(255, 255, 255, .85) !important;
   z-index: 3;
 }
 /* 播放时黑胶唱片整体缓慢自转 (图 + 纹路一起转) */

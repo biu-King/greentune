@@ -421,7 +421,7 @@
 
     initAurora();
     DustField(document.getElementById('lyricParticleField'), { count: 52 });
-    DustField(document.getElementById('immParticleField'), { count: 70, ring: true });
+    DustField(document.getElementById('immParticleField'), { count: 49, ring: true });
     ParticleLyric(document.getElementById('lyricParticles'), lyricPanel || document.body,
       '.lyric__line', '.lyric__inner');
     ParticleLyric(document.getElementById('immLyricParticles'), immersive || document.body,
