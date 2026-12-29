@@ -1,0 +1,46 @@
+# GreenTune 变更历史（docs/history/CHANGELOG.md）
+
+> 约定：每次更新必须在此追加条目——**改了什么 / 为什么改 / 涉及文件 / 验证方式 / 验证结果**。
+> 20261229a–e 为补记（依据 git log 与项目记忆归档）；20261229f 起由当轮任务实时记录。
+
+## v20261229f — A5 沉浸页玻璃化收尾 + 后端性能稳定性（2026-12-29，commit 77f2144 / fe650ba）
+
+### 前端（77f2144）
+- **改了什么**
+  1. 沉浸播放页整体改为「淡蓝白玻璃」统一外观（不随深浅主题切换）：唱机底座/暖白盘面/唱孔/歌词面板玻璃层（`ins-2026.css` 新增沉浸区规则、`player-concept.css` 底座与盘面配色）。
+  2. 可读性修复：沉浸页标题/歌手/当前歌词行由渐变剪彩文字改为纯色实色（浅色 `#1d4ed8`、标题 `#1f2b3a`），根治 SVIP 金底简写重置 `background-clip` 导致的透明文字/色块残留（`theme-light.css`、`concept.css`、`ins-2026.css`）。
+  3. 黑胶 360° 拖拽接线：`assets/js/vinyl-drag.js`（新增，此前因未真实浏览器验证被暂摘）正式挂入 `index.html` 脚本链末尾；拖拽时 `is-dragging` 暂停 CSS 自转（`style.css` 规则），松手惯性+归位。
+  4. 沉浸页旧粒子层降载：`aurora-stage.js` immParticleField 70→49。
+  5. 清理编辑事故：`concept.css`/`theme-light.css` 去除 UTF-8 BOM。
+- **为什么改**：承接上一窗口未完成的 A5 批次（工作区遗留改动），完成收尾而非丢弃；渐变剪彩文字在浅色玻璃底上对比度不足是实测发现的可读性问题。
+- **涉及文件**：index.html、assets/css/{concept,ins-2026,player-concept,theme-light}.css、assets/js/aurora-stage.js、assets/js/vinyl-drag.js（新增）。
+- **验证方式**：Playwright(Edge headless) E2E 脚本（本地 8765+9090）：桌面 1280×900 加载→点歌→播放进度→歌词→沉浸页开合→唱片拖拽（mousedown/弧向 move/up，断言 `is-dragging` 与 rotate transform 变化）→主题切换→搜索→登录 UI；移动 390×844 溢出/迷你条/沉浸页；截图主模型亲验。
+- **验证结果**：18 项断言 16 直接通过；`desk.vinyl_drag` PASS（dragging=true，transform 0→rotate(-79.6°)→惯性 -167.5°）；播放 00:02→00:04 真实前进、歌词 132 行、搜索 99 行、登录 UI 成功、移动端 scrollWidth=390 无溢出；`desk.theme_toggle` 为测试假设错误（启动默认深色，点击切浅色，toast 与截图证实功能正常）；console 404 仅同源 `/api/banners` 探测回退（Pages 预期行为）。
+
+### 后端（fe650ba）
+- **改了什么 / 为什么改**
+  - **Java server**：① 新增 `HealthController`（GET /api/health：status/db/dbPingMs/profile/uptimeMs，DB 异常降级不抛栈）——线上排障需要零依赖健康口；② `application.yml` 增加优雅停机（`server.shutdown: graceful` + 10s 阶段超时）与 Hikari 显式池（max16/min-idle4/conn-timeout 5s）——防上游抖动时请求无限排队；③ `WebConfig` 新增 `/` 与 `/index.html` 的 `Cache-Control: no-cache` 过滤器——静态资源整体 7d 强缓存会把发版后的旧入口缓存一周（assets 带 ?v= 可安全长缓存，入口不行）；④ `schema-h2.sql` 补 5 条索引（歌单创建者/歌单反查/歌单评论/收藏/关注）——高频查询走全表。
+  - **Go 代理**：① `pkg.go` 新增专用 `streamClient`（无总超时，仅连接/TLS/响应头阶段超时）替换 `HttpStream` 所用客户端——原 `httpClient.Timeout=12s` 覆盖整个响应体读取，>12s 音频流会被拦腰截断，属稳定性 bug；② `main.go` 挂 compress(gzip) 中间件、`/assets` 静态 7d 缓存+Range、未知 `/api/*` 返回 JSON 404（不再落 SPA 兜底吐 index.html）、health 增加 uptimeSec。
+- **涉及文件**：server/src/main/java/com/greentune/{controller/HealthController.java(新增),config/WebConfig.java}、server/src/main/resources/{application.yml,db/schema-h2.sql}、greentune-go/{main.go,pkg.go}。
+- **验证方式**：`go vet`+`go build`；`mvn -DskipTests package`；实测启动 Java 9090（H2）与 Go 9091，curl 断言头与耗时。
+- **验证结果**：Java /api/health `UP`（dbPing 0-3ms）；/api/home 冷 258ms→热 4-8ms；/api/home 响应 `Content-Encoding: gzip`；Go /api/health UP+uptime；Go /api/home 冷 67ms/热 62ms、gzip 1594→699B；Go /assets 真实文件 `Cache-Control: public, max-age=604800`；未知 /api/nope → HTTP 404 JSON。
+
+### 发布与公网验证
+- 发布通道：GitHub Pages（零成本白名单通道，未动 Sealos 计费项）。push master 触发 Deploy to GitHub Pages（run 52477157217 success 31s）与 build-server-image（run 52477157207 success 1m26s）。
+- 公网地址：https://biu-king.github.io/greentune/ ；线上 index 版本戳含 20261229f（改动文件），vinyl-drag.js 线上 200。
+- 线上 Playwright 实测：见 docs/history 同批截图取证（%TEMP%\gt_live）。
+
+## v20261229e（1c80bc7）— 补记
+- 改了什么：修复 DIY 主题刷新后回退、皮肤按钮事件冲突。验证：本地回归。
+
+## v20261229d（eaf6b8d/829f854/45addcd）— 补记
+- 改了什么：A2 用户设置云端同步（前端 + `t_user.settings` 字段）；玻璃拟态去 `!important` 收敛；图片批量压缩。验证：本地回归 + CI。
+
+## v20261229c（26c6388）— 补记
+- 改了什么：P1/P2 视觉交互批次；后端 HTTP 状态语义（401/403 映射真实 status，其余保持 body code 契约）。
+
+## v20261229b（62b96f4）— 补记
+- 改了什么：P0 视觉与体验升级——粒子降密、手机迷你播放条、三套样式、浅色 AA 对比度。
+
+## v20261229a（faf7b79）— 补记
+- 改了什么：去除「无损」虚标文案；新增 .dockerignore 纵深防御。
