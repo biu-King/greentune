@@ -40,7 +40,19 @@
 - 本项目 12 个弹层入口对照表：authModal/#authClose、drawer/#drawerClose(+#scrim)、gtParticlePanel/#gtPanelClose(+Esc)、diyPanel/#diyClose(+点遮罩)、vipModal/#vipClose、keysModal/Esc、lyricPanel/#lyricClose、playlistModal/#plqClose、commentModal/#cmClose、immersive/#immClose、场景菜单/点外即关(.gt-ctx 同)、搜索视图/导航回退。
 - 沉浸页有 `P.currentTrack()` 前置：无当前曲时点封面不开沉浸（测移动端必须先点歌；这也是走查脚本常见假阴性根因）。
 
-## 7. 编辑卫生
+## 7. Sealos 运维（2026-12-29 实操验证）
+- 换镜像标准流程：CI 日志取 digest → 记录旧 Pod imageID（回滚凭证）→ `kubectl delete pod`（imagePullPolicy=Always）→ 等新 Pod imageID 与 digest 一致 → 用「新镜像独有接口」（如 /api/health）实证版本。
+- **`kubectl set env --from=secret/x` 与后续任何 `set env` 调用互踩**：后一次 set env 会静默丢掉 envFrom。给 Deployment 挂 Secret 一律用 `kubectl patch --type=json` 显式写 `/spec/template/spec/containers/0/envFrom`；验证看 Pod 内 initializer 日志而非仅 spec。
+- 移除单个 env 用 `NAME-` 语法（`--unset=NAME` 与 `--unset NAME` 在 PowerShell 下都会报 unknown flag）。
+- Spring 静态资源缓存头：过滤器 setHeader 会被 ResourceHttpRequestHandler 写响应阶段的 cachecontrol 覆盖，**必须**在 addResourceHandlers 层 `setCacheControl`。
+- Pod 无 PVC：删 Pod 即重置 H2 数据（账号/歌单回种子），属设计内行为，操作前须知。
+
+## 8. 时长令牌收敛方法论（P1 第四批实操）
+- 只做「与令牌定义字节等值」的替换（.16/.25/.45/.65s→var(--dur-1..4)），非标定值（.15/.18/.2/.22s）不动——零手感变化；脚本必须带数字边界守卫 `(?<![\d.])`、跳过 `--dur-N:` 定义行、花括号平衡校验、dry-run 先行。
+- 验证三件套：残留统计（非定义行=0）+ 浏览器 getComputedStyle 实证令牌解析值 + 深浅主题截图回归。
+- 颜色/阴影语义层与主题覆盖耦合（light 暖灰/dark 黑），机械替换会错色，维持专项评估，不与时长批混做。
+
+## 9. 编辑卫生
 - PowerShell/编辑器写 CSS 可能引入 UTF-8 BOM（`\xEF\xBB\xBF`），提交前检查 `assets/css/*.css` 首字节；BOM 会让首行规则前多出不可见字符。
 - 压缩单行 CSS 的 diff 不可读，审查改动用「新增行内容预览 + 定向 grep」而非整段 diff。
 - 根 Dockerfile、部署脚本、`assets/js` 脚本加载顺序为高危区，改动需专项评估（本项目用户明令）。

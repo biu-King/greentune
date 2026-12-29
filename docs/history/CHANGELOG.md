@@ -52,6 +52,32 @@
 
 ---
 
+## Sealos 后端镜像刷新 + 入口缓存头修复 + 时长令牌收敛 + 管理员口令 Secret 化（2026-12-29 16:20-16:45，用户当轮授权删 Pod）
+
+### 镜像刷新（v20261229f 后端上线）
+- **操作**：确认今日 CI 产出新镜像（build-server-image run 52477157207 success，manifest list `sha256:adf5592e…`）→ 记录旧 Pod `greentune-68c888bbf6-6tq8z`（imageID `sha256:6aca74e6…`，replicas=1、resources 200m/256Mi~500m/512Mi、无 PVC）→ `kubectl delete pod` 触发 imagePullPolicy=Always 重拉 → 新 Pod `…-jc4t6` imageID 与今日 digest 一致。
+- **验证**：`/api/health` 返回 `{status:UP,db:UP,dbPingMs:0,profile:h2}`（旧镜像无此接口，直接证明版本更新）；`/api/home` code=0；首页含 20261229f 戳；`/api/search` 响应 gzip；`/assets/*` `max-age=604800`。未改其他资源、无新增计费项。
+
+### 入口缓存头修复（commit 983da8d）
+- **改了什么**：v20261229f 的 index no-cache **过滤器**在线上实测被资源处理器写响应阶段的全局 7d cachecontrol 覆盖（`/` 与 `/index.html` 仍返回 max-age=604800）→ 改为在 `WebConfig.addResourceHandlers` 对 `/index.html` 注册专用 handler 并 `setCacheControl(CacheControl.noCache())`（过滤器保留兜底）。
+- **验证**：本地带 `GT_STATIC_DIR` 实测 `/` 与 `/index.html` → `Cache-Control: no-cache`，assets 仍 7d；二次删 Pod 刷新后线上复测 no-cache 生效、首页戳含 g。
+
+### P1 时长令牌等值收敛（commit 3401b94，v20261229g）
+- **改了什么**：四套 CSS 中 `.16s/.25s/.45s/.65s` 共 79 处等值替换为 `var(--dur-1..4)`（style 41 / ins 11 / concept 6 / interactions 21），仅动与令牌定义字节等值的值，`.15/.18/.2/.22s` 等非标定值一律不动——零动画手感变化；颜色/阴影语义层因与主题覆盖耦合，维持专项评估不做。
+- **验证**：dry-run→apply→残留统计（非定义行 0）；浏览器实证 `--dur-1..4` 解析为 .16/.25/.45/.65s、953 个有时长元素中 460 个命中令牌等值；深浅主题截图回归正常。
+
+### 管理员口令 Secret 化（kubectl 操作，无仓库变更）
+- **操作**：生成 28 位随机强密码（大小写+数字+安全符号 `-_.@~`，排除易转义字符）→ 本地存 `.secrets/admin-password.txt`（已确认 `.gitignore` 含 `.secrets/` 且 `git check-ignore` 命中，未进任何提交）→ 创建 `Secret/gt-admin-credentials`（ns-6f79t2ir）→ deployment 移除明文 env、以 **envFrom secretRef** 注入。
+- **踩坑**：`kubectl set env --from=secret/x` 之后再执行 `set env NAME-` 会丢 envFrom（initializer 日志「GT_ADMIN_PASSWORD 未配置」+ 登录 400 定位）→ 改用 `kubectl patch --type=json` 显式写 envFrom 后正常。
+- **验证**：新 Pod initializer 打印「GT_ADMIN_PASSWORD 已配置…已按环境变量更新密码哈希」；`POST /api/auth/admin-login` 返回 `code=0` 且签发 token；`/api/health` UP。
+- **回滚方式**：镜像回滚 `kubectl -n ns-6f79t2ir rollout undo deployment/greentune` 或 `set image ghcr.io/biu-king/greentune-server@sha256:6aca74e6…`（旧 digest）；口令回滚 `kubectl patch` 移除 envFrom 并 `set env GT_ADMIN_PASSWORD=<旧值>`。
+
+### 本批 CI 与公网状态
+- Deploy to GitHub Pages：run 52482111182 / 52482898373 等全 success；build-server-image：52482110959 / 52482898373 success。
+- Pages 主入口 https://biu-king.github.io/greentune/ 版本 v20261229g；Sealos 后端 https://greentune.sealoshzh.site 运行最新镜像（imageID `sha256:006ebc35…` 及后续 envFrom patch 后 Pod）。
+
+---
+
 ## 历史批次索引（2026-12-16 → 12-28，要点归档，细节见项目记忆）
 - **v20261225m「粒子频谱热修」**：线上粒子全灭事故修复（`_hi` 未初始化 NaN 污染 uniform）；Pages 独立化起点。
 - **v20261228a「NEBULA 星律纪元 L2-L6」**：节拍涟漪/副歌加密/触摸涟漪/歌词脉冲/行内流动/沉浸纵深六批粒子能力上线；同批删除 Pages→Sealos 强制跳转（修复 Pages 整站 500）。
@@ -59,5 +85,5 @@
 - **Sealos 止血与恢复（12-28）**：Pod 缩 0 停算 → 后续恢复 scale=1；JWT 密钥已轮换（`GT_JWT_SECRET` 注入 Deployment）；admin 口令改由 `AdminPasswordInitializer`+环境变量供给，data.sql 不再内置默认哈希。
 - **P1 设计令牌三批（12-28）**：四套 CSS 圆角/曲线全量令牌化；concept `[class*=modal/toast/tag/divider]` 通配误伤审计与 :not 排除修复。
 - **已核实的历史候选项落地状态**：播放行均衡器动画（rowEqHTML）✓、动态封面 img onerror 兜底 ✓、FAB 滚动自动隐藏（fab-scroll-hidden）✓、推荐歌单冷启动骨架 ✓、空态「0 首」改氛围标签 ✓、`/api/health` 与 404 语义 ✓（本批 f 补齐到 release 分支）。
-- **仍未完成（截至 20261229f）**：① Sealos 线上 Pod 仍跑旧镜像（今日 build-server-image 已产出新镜像，刷新需删 Pod——涉及云操作与费用，待用户决定）；② L2-L6 粒子真实播放态动态联动仅 headless 契约验证，动态观感待用户真机目验；③ 线上 `GT_ADMIN_PASSWORD` 未注入（注入后 admin 登录才可用，属安全运维决定项）；④ P1 时长/颜色/阴影收敛（刻意留为动效与主题专项）。
-- **需用户决定的产品候选**：成就/签到任务体系、首页双形态 IA、彩胶多皮肤、Pixabay Key 扩图、`_http_server.js` 绑 0.0.0.0（局域网手机调试）。
+- **仍未完成（截至 20261229g）**：① ~~Sealos Pod 旧镜像~~ ✅ 已于 12-29 16:20-16:45 分三次删 Pod 刷新至最新（含健康口/缓存头修复）；② L2-L6 粒子真实播放态动态联动仅 headless 契约验证，动态观感待用户真机目验；③ ~~GT_ADMIN_PASSWORD 未注入~~ ✅ 已 Secret 化注入并实测登录通过；④ ~~P1 时长收敛~~ ✅ 等值部分已完成（3401b94），非标定值与颜色/阴影语义层仍为设计专项。
+- **需用户决定的产品候选**：成就/签到任务体系、首页双形态 IA、彩胶多皮肤、Pixabay Key 扩图。~~`_http_server.js` 绑 0.0.0.0~~ 用户已决定：保持 localhost 绑定，不暴露局域网（现状即如此，无需改动）。歌手页 390 字母索引渐隐提示经核实已于 v20261225e 落地（mask-image 右缘 30px 渐隐 + 横向滚动），运行时实证通过。
