@@ -4,6 +4,7 @@ import (
 	"crypto/sha1"
 	"encoding/hex"
 	"io"
+	"net"
 	"net/http"
 	"strings"
 	"sync"
@@ -124,6 +125,24 @@ var httpClient = &http.Client{
 	},
 }
 
+// streamClient 专用于音频流转发: http.Client.Timeout 覆盖整个响应体读取,
+// 用它代理整曲下载会在 12s 处截断音频。此客户端不设总超时, 仅保留
+// 连接/TLS/响应头阶段超时防挂死, 流本身交给客户端 Range 请求自然结束。
+var streamClient = &http.Client{
+	Transport: &http.Transport{
+		DialContext: (&net.Dialer{
+			Timeout:   10 * time.Second,
+			KeepAlive: 30 * time.Second,
+		}).DialContext,
+		TLSHandshakeTimeout:   10 * time.Second,
+		ResponseHeaderTimeout: 15 * time.Second,
+		ExpectContinueTimeout: 1 * time.Second,
+		MaxIdleConns:          200,
+		MaxIdleConnsPerHost:   50,
+		IdleConnTimeout:       90 * time.Second,
+	},
+}
+
 func httpGetJSON(url, referer, ua string) ([]byte, error) {
 	req, err := http.NewRequest("GET", url, nil)
 	if err != nil {
@@ -186,7 +205,7 @@ func HttpStream(url, rangeHeader, referer, ua string) (*http.Response, error) {
 		req.Header.Set("Range", rangeHeader)
 	}
 	req.Header.Set("Accept", "*/*")
-	resp, err := httpClient.Do(req)
+	resp, err := streamClient.Do(req)
 	if err != nil {
 		return nil, err
 	}

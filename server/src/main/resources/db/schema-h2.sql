@@ -366,6 +366,12 @@ CREATE INDEX IF NOT EXISTS idx_cm_song ON t_song_comment(song_id);
 CREATE INDEX IF NOT EXISTS idx_hist_user ON t_play_history(user_id);
 CREATE INDEX IF NOT EXISTS idx_like_user ON t_user_like(user_id, target_type);
 CREATE INDEX IF NOT EXISTS idx_snap_chart ON t_chart_snapshot(chart_id, snapshot_date);
+-- 20261229f 性能批: 歌单/收藏/关注高频查询补索引
+CREATE INDEX IF NOT EXISTS idx_pl_creator ON t_playlist(creator_id);
+CREATE INDEX IF NOT EXISTS idx_ps_song ON t_playlist_song(song_id);
+CREATE INDEX IF NOT EXISTS idx_pcm_playlist ON t_playlist_comment(playlist_id);
+CREATE INDEX IF NOT EXISTS idx_fav_user ON t_user_favorite(user_id, target_type);
+CREATE INDEX IF NOT EXISTS idx_follow_user ON t_user_follow(user_id, target_type);
 
 -- A2 2026-12-29 settings 列迁移(对已有文件库幂等补列; 新库 CREATE TABLE 已含此列, 重复执行无副作用)
 ALTER TABLE t_user ADD COLUMN IF NOT EXISTS settings TEXT;

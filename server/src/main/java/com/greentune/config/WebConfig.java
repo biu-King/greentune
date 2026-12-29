@@ -53,6 +53,29 @@ public class WebConfig implements WebMvcConfigurer {
         return registration;
     }
 
+    /**
+     * 入口文档不缓存：静态资源整体 7d 强缓存（assets 均带 ?v= 版本戳可安全长缓存），
+     * 但 / 与 /index.html 若被缓存 7d，发版后用户会长期吃旧入口。此处单独改为协商缓存。
+     */
+    @Bean
+    public FilterRegistrationBean<OncePerRequestFilter> indexNoCacheFilter() {
+        FilterRegistrationBean<OncePerRequestFilter> registration = new FilterRegistrationBean<>();
+        registration.setFilter(new OncePerRequestFilter() {
+            @Override
+            protected void doFilterInternal(HttpServletRequest request,
+                                            HttpServletResponse response,
+                                            FilterChain filterChain) throws ServletException, IOException {
+                String path = request.getRequestURI();
+                if ("/".equals(path) || "/index.html".equals(path)) {
+                    response.setHeader("Cache-Control", "no-cache");
+                }
+                filterChain.doFilter(request, response);
+            }
+        });
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
+        return registration;
+    }
+
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         // 限流先于鉴权：仅保护登录/注册/管理登录与搜索入口（内存滑动窗口，单实例）

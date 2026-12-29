@@ -6,11 +6,14 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/compress"
 	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/helmet"
 	"github.com/gofiber/fiber/v2/middleware/logger"
 	"github.com/gofiber/fiber/v2/middleware/recover"
 )
+
+var startedAt = time.Now()
 
 func main() {
 	app := fiber.New(fiber.Config{
@@ -22,6 +25,8 @@ func main() {
 	// Middleware
 	app.Use(recover.New())
 	app.Use(helmet.New())
+	// JSON/文本响应 gzip（流式音频透传 Content-Type 为音频/视频, compress 默认跳过非可压缩类型）
+	app.Use(compress.New(compress.Config{Level: compress.LevelBestSpeed}))
 	app.Use(cors.New(cors.Config{
 		AllowOrigins:  "*",
 		AllowMethods:  "GET,HEAD,OPTIONS",
@@ -35,7 +40,10 @@ func main() {
 
 	// Health
 	app.Get("/api/health", func(c *fiber.Ctx) error {
-		return c.JSON(fiber.Map{"code": 0, "msg": "ok", "service": "greentune-go"})
+		return c.JSON(fiber.Map{
+			"code": 0, "msg": "ok", "service": "greentune-go",
+			"status": "UP", "uptimeSec": int64(time.Since(startedAt).Seconds()),
+		})
 	})
 
 	// Banners / Charts / Playlists / Home
@@ -61,8 +69,22 @@ func main() {
 	app.Get("/api/kugou/lyric", kg.HandlerLyric)
 
 	// ===== 前端静态资源（打包进单容器）=====
-	app.Static("/assets", "./public/assets")
+	// assets 均带 ?v= 版本戳, 可安全长缓存; 入口 index.html 协商缓存防发版后吃旧页
+	app.Static("/assets", "./public/assets", fiber.Static{
+		MaxAge:    604800, // 7d, assets 均带 ?v= 版本戳
+		Compress:  true,
+		ByteRange: true,
+	})
+	app.Get("/index.html", func(c *fiber.Ctx) error {
+		c.Set("Cache-Control", "no-cache")
+		return c.SendFile("./public/index.html")
+	})
+	// 未知 /api/* 返回 JSON 404, 不再落到 SPA 兜底返回 index.html
+	app.Use("/api", func(c *fiber.Ctx) error {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"code": 404, "msg": "not found"})
+	})
 	app.Get("/*", func(c *fiber.Ctx) error {
+		c.Set("Cache-Control", "no-cache")
 		return c.SendFile("./public/index.html")
 	})
 

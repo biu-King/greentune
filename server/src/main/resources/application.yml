@@ -1,5 +1,7 @@
 server:
   port: 9090
+  # 稳定性: 优雅停机, 在途请求处理完再退出(上限 10s)
+  shutdown: graceful
   # === 性能: Gzip 压缩 + 静态资源长缓存 ===
   compression:
     enabled: true
@@ -16,6 +18,15 @@ server:
 spring:
   application:
     name: greentune-server
+  lifecycle:
+    timeout-per-shutdown-phase: 10s
+  datasource:
+    # 连接池: 显式容量与超时, 避免上游抖动时请求无限排队
+    hikari:
+      maximum-pool-size: 16
+      minimum-idle: 4
+      connection-timeout: 5000
+      max-lifetime: 1740000
   profiles:
     active: h2
   jackson:
