@@ -44,3 +44,6 @@ docker-compose*.yml
 !README.md
 nginx.conf
 start.ps1
+
+.screenshots/
+cpolar_extracted2/

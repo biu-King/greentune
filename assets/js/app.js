@@ -65,7 +65,7 @@
   function brandText(s) {
     if (!s) return s;
     return String(s)
-      .replace(/QQ\s*音乐|QQMusic/gi, '绿音无损')
+      .replace(/QQ\s*音乐|QQMusic/gi, '绿音高品质')
       .replace(/网易云音乐?|NetEase/gi, '绿音云')
       .replace(/酷狗音乐?|Kugou/gi, '绿音精选')
       .replace(/iTunes/gi, '绿音曲库')
@@ -371,7 +371,7 @@
 
   function loadKugou() {
     if (!A || !A.online || !Online) {
-      toast('无损曲库需后端在线');
+      toast('高品质曲库需后端在线');
       return;
     }
     state.tab = 'kugou';
@@ -388,7 +388,7 @@
         ((r && r.list) || []).forEach(function (s) {
           var t = Online.kugouToTrack(s);
           if (t) {
-            t.genre = '无损曲库';
+            t.genre = '高品质曲库';
             registerTrack(t);
             all.push(t);
           }
@@ -403,7 +403,7 @@
       renderRank();
       renderOfflineNote();
     }).catch(function () {
-      renderError($('#trackList'), '无损曲库暂时不可用，请稍后重试。');
+      renderError($('#trackList'), '高品质曲库暂时不可用，请稍后重试。');
     });
   }
 
@@ -441,7 +441,7 @@
       html = '当前为 <strong>开源曲库</strong>：完整长度音频，开放授权，逐字歌词自动匹配。';
     } else if (state.tab === 'kugou') {
       ic = 'headphones';
-      html = '当前为 <strong>无损曲库</strong>：完整音源，自动过滤无完整版权歌曲，逐句歌词自动匹配。';
+      html = '当前为 <strong>高品质曲库</strong>：完整音源，自动过滤无完整版权歌曲，逐句歌词自动匹配。';
     } else if (state.tab === 'local') {
       ic = 'disc-3';
       html = '当前为 <strong>绿音原创展示</strong>：站点原创曲目展示。';
@@ -545,7 +545,7 @@
 
   var GROUP_LABELS = {
     netease: '绿音云 · 完整音源',
-    qq: '绿音无损 · 完整音源',
+    qq: '绿音高品质 · 完整音源',
     kugou: '绿音精选 · 完整音源',
     itunes: '绿音曲库',
     audius: '开源曲库 · 完整版音频',
@@ -1150,7 +1150,7 @@
         var tl = new GT.Lyrics.Timeline(lines.map(function (l) {
           return { time: l.time, endTime: null, text: l.text, words: [] };
         }), lines.map(function (l) { return l.text; }).join('\n'));
-        var res = { timeline: tl, translation: null, wordSync: false, provider: '无损曲库' };
+        var res = { timeline: tl, translation: null, wordSync: false, provider: '高品质曲库' };
         state.lyricsCache[key] = res;
         if (cur && cur.id === key) applyLyrics(res);
       }).catch(function () {
@@ -1185,7 +1185,7 @@
           timeline: tl,
           translation: tr.length ? tr : null,
           wordSync: false,
-          provider: '绿音无损'
+          provider: '绿音高品质'
         };
         state.lyricsCache[key] = res;
         if (cur && cur.id === key) applyLyrics(res);
@@ -1246,7 +1246,7 @@
   var _gtLyricsCache = null;
   function loadLocalLyrics() {
     if (_gtLyricsCache) return Promise.resolve(_gtLyricsCache);
-    return fetch('assets/data/lyrics.json?v=20261228d')
+    return fetch('assets/data/lyrics.json?v=20261229a')
       .then(function (r) { return r.json(); })
       .then(function (db) { _gtLyricsCache = db; return db; })
       .catch(function () { _gtLyricsCache = {}; return _gtLyricsCache; });
@@ -2703,7 +2703,7 @@
         var A = GT.Api;
         var backendHint = (A && !A.online && !neTracks.length && !kgTracks.length) ? '（后端离线，仅本地曲库）' : '';
         toast('搜索结果：' + (neTracks.length ? '热歌 ' + neTracks.length + ' · ' : '') +
-          (kgTracks.length ? '无损 ' + kgTracks.length + ' · ' : '') +
+          (kgTracks.length ? '高品质 ' + kgTracks.length + ' · ' : '') +
           '开放 ' + rs[2].length + ' · 本地 ' + rs[3].length + backendHint);
       }
     });
@@ -5518,7 +5518,7 @@
   var QUALITIES = [
     { k: '128k', name: '标准 128k' },
     { k: '320k', name: '高品质 320k' },
-    { k: 'FLAC', name: '无损 FLAC', vip: true }
+    { k: 'FLAC', name: '高品质 FLAC', vip: true }
   ];
 
   function openVip() {
@@ -5549,7 +5549,7 @@
   function cycleQuality() {
     var next = (state.qualityIdx + 1) % QUALITIES.length;
     if (QUALITIES[next].vip && !state.vip) {
-      toast('无损音质是 VIP 权益 — 点顶栏 VIP 体验开通');
+      toast('高品质音质是 VIP 权益 — 点顶栏 VIP 体验开通');
       next = 0;
     }
     state.qualityIdx = next;
