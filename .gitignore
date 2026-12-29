@@ -29,3 +29,4 @@ cpolar_extracted2/
 *.exe~
 # cpolar 按日轮转日志实际命名为 cpo-*.log.YYYYMMDD，顶部 *.log 无法覆盖，按根目录前缀兜底
 /cpo-*.log*
+.secrets/
