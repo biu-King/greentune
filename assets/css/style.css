@@ -1325,7 +1325,7 @@ body.imm-open { overflow: hidden; }
 .set-row:last-child { border-bottom: 0; }
 .set-row input[type="checkbox"] { accent-color: var(--green); width: 18px; height: 18px; cursor: pointer; }
 .swatches { display: flex; gap: 10px; }
-.swatch { width: 26px; height: 26px; border-radius: 50%; background: var(--sw); border: 2px solid transparent; transition: transform var(--dur-1), border-color var(--dur-1); box-shadow: 0 0 12px color-mix(in srgb, var(--sw) 45%, transparent); }
+.swatch { width: 26px; height: 26px; border-radius: 50%; background: var(--s1, var(--green)); border: 2px solid transparent; transition: transform var(--dur-1), border-color var(--dur-1); box-shadow: 0 0 12px color-mix(in srgb, var(--s1, var(--green)) 45%, transparent); } /* P1: 未定义 --sw 改接 --s1 并回退 --green (TOKEN_AUDIT §1.1) */
 .swatch:hover { transform: scale(1.12); }
 .swatch.is-active { border-color: #fff; }
 
