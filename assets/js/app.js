@@ -6870,6 +6870,7 @@
     initAnnualReport();
     initFestive();
     initAchievements();
+    initHelp();
     renderQueue();
     renderHistory();
     renderFavorites();
@@ -8183,6 +8184,132 @@
     var wallBtn = $('#achvWallBtn');
     if (wallBtn) wallBtn.addEventListener('click', openAchvWall);
     renderAchievements();
+  }
+
+  /* ================= Code-B 2026-12-30 帮助中心面板 (HELP_PANEL_COPY.md) =================
+     文案单点: HELP_COPY 即上版文案, 勿散写 HTML; online:false = 功能未接通【占位】条目, 渲染层过滤不展示 */
+  var HELP_COPY = {
+    sections: [
+      { title: '快速开始', items: [
+        { txt: '顶部搜索框输入歌名、歌手或专辑，回车即搜；联想词用 ↑↓ 选、Enter 确认、Esc 关闭。', online: true },
+        { txt: '不知道听什么？点搜索页的热门搜索词直接开听。', online: true },
+        { txt: '任意列表点一下歌曲就开始播，不用先「加入」。', online: true },
+        { txt: '鼠标悬停（手机长按）歌曲行：下一首播放 / 加入队列 / 收藏 / 更多。', online: true },
+        { txt: '播放条点 ☰ 打开队列抽屉：可拖拽排序、删除、清空；播放模式两处同步切换。', online: true }
+      ] },
+      { title: '播放与歌词', items: [
+        { txt: '点封面进入沉浸模式：黑胶唱机 + 3D 粒子 + 大歌词；唱片可以用手拨着转。', online: true },
+        { txt: '歌词逐句精准同步，当前句高亮居中；对不齐就用 -0.5s / +0.5s 按钮微调。', online: true },
+        { txt: '播放条上有：词（歌词）、倍速、音质、音效、睡眠定时、评论。', online: true },
+        { txt: '外文歌在「个人中心 → 偏好设置」打开歌词翻译；歌词字号分标准 / 大 / 特大。', online: true }
+      ] },
+      { title: '个性化', items: [
+        { txt: '个人中心 →「个性化中心」：主题深浅、皮肤、粒子预设、播放条样式一处管。', online: true },
+        { txt: '16 套皮肤随点随换（含 5 款彩胶盘面），粒子颜色跟着皮肤走；也可以自选一个主题色。', online: true },
+        { txt: '「氛围场景」打开粒子 DIY Studio：形状、数量、大小、重力、风力都能调，不确定就点随机找灵感。', online: true },
+        { txt: '长辈用「关怀模式」：字大、按钮大、动效柔；老设备开「性能模式」更流畅。', online: true },
+        { txt: '未来概念版（黑洞唱片 + 星云画布）在偏好设置里尝鲜，随时可关回经典版。', online: true }
+      ] },
+      { title: '快捷键（桌面端）', keysJump: true, items: [
+        { txt: '空格：播放 / 暂停；← →：快退 / 快进 5 秒。', online: true },
+        { txt: 'Ctrl + ← →：上一首 / 下一首；M：静音；L：收藏当前歌。', online: true },
+        { txt: '?：查看全部快捷键；Esc：关闭歌词、弹窗和抽屉。', online: true }
+      ] },
+      { title: '手机端', items: [
+        { txt: '顶部迷你播放条：封面 + 歌名 + 播放 / 下一首 / 列表，顶端细线是进度。', online: true },
+        { txt: '底部 5 个入口：推荐 / 排行榜 / 歌单广场 / 新歌速递 / 个人中心。', online: true },
+        { txt: '在迷你条封面上向左滑 = 下一首，向右滑 = 上一首；斜着滑不会误触。', online: true },
+        { txt: '长按歌曲弹出完整菜单；点迷你条封面进全屏沉浸，左上角箭头退出。', online: true }
+      ] },
+      { title: '账号与会员', items: [
+        { txt: '用户名/邮箱 + 密码即可登录；不登录可用演示模式，收藏、队列照常，数据存在你自己的设备上。', online: true },
+        { txt: '登录后收藏、播放记录、偏好设置自动同步云端。', online: true },
+        { txt: '会员解锁高品质音质（320k / FLAC*）与专属主题氛围；完整整曲、逐句歌词、3D 粒子舞台免费可用。', online: true },
+        { txt: '会员「开通」为模拟支付演示，不扣费、不绑卡。', online: true },
+        { txt: '忘记密码：请联系管理员协助重置。', online: false },
+        { txt: '第三方账号快捷登录：建设中。', online: false },
+        { txt: '用户自建歌单管理。', online: false }
+      ] },
+      { title: '常见问题', faq: [
+        { q: '点了歌没声音，或提示「暂未找到完整音源」？', a: '绿音会在多个音源间自动切换，通常你察觉不到。所有源都拿不到完整版时会提示换一首——只放能完整播放的歌，不放半截试听。', online: true },
+        { q: '播放卡顿、画面掉帧怎么办？', a: '① 偏好设置开「性能模式」；② 粒子 DIY 调低数量；③ 换一首试试（个别源波动会自动切）；④ 检查网络。手机发热时「性能模式 + 简约皮肤」最有效。', online: true },
+        { q: '刚才的播放队列没了？', a: '刷新或重开后一般会提示「已恢复上次的播放队列」。若没有：检查浏览器是否禁用本站存储（隐私模式会清空）；登录后收藏与历史会从云端同步回来。', online: true },
+        { q: '歌词和声音对不上？', a: '用歌词面板的 -0.5s / +0.5s 按钮点几下就能对齐，设置会自动记住。', online: true },
+        { q: '为什么有些歌只有 30 秒？', a: '不会发生。绿音只收录可完整播放的曲目，遇到试听片段会自动跳过并换源；确实没有完整来源时会直接提示你换一首。', online: true },
+        { q: '手机上找不到某些按钮？', a: '功能收进了迷你条、底部导航和长按菜单：队列点迷你条的 ☰，沉浸页点封面。', online: true },
+        { q: '会员要花钱吗？', a: '现在的「开通」是模拟支付演示，不扣钱、不绑卡，放心体验。', online: true },
+        { q: '能听到绿音工作室的原创演示曲吗？', a: '原创曲库目前是在线源不可用时的自动兜底，独立浏览页建设中。', online: false }
+      ] },
+      /* §八 更多与反馈: 整组【占位】默认隐藏, 接通一条放出一条 (HELP_PANEL_COPY §八) */
+      { title: '更多与反馈', items: [
+        { txt: '意见反馈入口：建设中。', online: false },
+        { txt: '快捷键速查卡下载：规划中。', online: false }
+      ] }
+    ]
+  };
+
+  var HELP_SHELL_HTML =
+    '<div class="help-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>' +
+      '<section class="help-shell">' +
+        '<header class="help-shell__head">' +
+          '<div><h3 id="helpTitle">绿音使用指南</h3><p>三分钟上手，音乐随手就来</p></div>' +
+          '<button class="help-shell__close" type="button" id="helpClose" aria-label="关闭使用指南">' +
+            '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>' +
+          '</button>' +
+        '</header>' +
+        '<div class="help-shell__body" id="helpBody"></div>' +
+        '<p class="help-shell__hint">按 Esc 或点空白处可关闭</p>' +
+      '</section>' +
+    '</div>';
+  var helpOverlay = null;
+
+  function helpRender() {
+    var body = $('#helpBody');
+    if (!body) return;
+    var html = '';
+    var first = true;
+    HELP_COPY.sections.forEach(function (sec) {
+      var items = (sec.items || []).filter(function (it) { return it.online !== false; });
+      var faqs = (sec.faq || []).filter(function (f) { return f.online !== false; });
+      if (!items.length && !faqs.length) return;   // 整组占位 → 不渲染
+      html += '<details class="help-sec"' + (first ? ' open' : '') + '><summary>' + sec.title + '</summary><div class="help-sec__body">';
+      first = false;
+      items.forEach(function (it) { html += '<p>' + it.txt + '</p>'; });
+      if (sec.keysJump) html += '<button class="help-sec__jump" type="button" id="helpKeysJump">查看全部快捷键 →</button>';
+      faqs.forEach(function (f) {
+        html += '<details class="help-faq"><summary>' + f.q + '</summary><p>' + f.a + '</p></details>';
+      });
+      html += '</div></details>';
+    });
+    body.innerHTML = html;
+    var jump = $('#helpKeysJump');
+    if (jump) jump.addEventListener('click', function () {
+      closeHelp();
+      var kb = $('#keysHelpBtn');
+      if (kb) kb.click();   // 复用既有「⌨ 快捷键说明」弹窗, 面板内只留摘要行 (HELP_PANEL_COPY 落库交接-3)
+    });
+  }
+
+  function openHelp() {
+    if (!helpOverlay) return;
+    helpOverlay.hidden = false;
+    helpRender();
+  }
+  function closeHelp() { if (helpOverlay) helpOverlay.hidden = true; }
+
+  function initHelp() {
+    if (!$('#helpOverlay')) {
+      document.body.insertAdjacentHTML('beforeend', HELP_SHELL_HTML);
+      helpOverlay = $('#helpOverlay');
+      var closeBtn = $('#helpClose');
+      if (closeBtn) closeBtn.addEventListener('click', closeHelp);
+      helpOverlay.addEventListener('click', function (e) { if (e.target === helpOverlay) closeHelp(); });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && helpOverlay && !helpOverlay.hidden) { e.preventDefault(); closeHelp(); }
+      });
+    }
+    var entry = $('#helpCenterBtn');
+    if (entry) entry.addEventListener('click', openHelp);
   }
 
   /* ================= v20261225a 双旦限时彩蛋（12/24-1/3，节后零开销） ================= */
