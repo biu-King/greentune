@@ -412,16 +412,15 @@ html[data-theme="dark"] .progress__track, html[data-theme="dark"] .volume__track
   -webkit-backdrop-filter: blur(10px);
 }
 html[data-theme="dark"] .scrim { background: rgba(0, 0, 0, .56) !important; }
-/* A4 v3 2026-12-29 液态玻璃: 去 !important, 浅色 .82 玻璃 */
+/* A4 v3 2026-12-29 液态玻璃: 去 !important; 视觉走查 2026-12-29 透明度上调, 减少封面透底干扰 */
 .modal {
   border-radius: 28px;
-  background: rgba(255, 252, 247, .82);
+  background: rgba(255, 252, 247, .93);
   border: 1px solid rgba(255, 255, 255, .85);
   box-shadow: 0 40px 120px rgba(60, 45, 32, .28);
 }
-/* A4 v3 2026-12-29 液态玻璃: 去 !important, 引用玻璃变量(深色 .80 / 浅色 .82), 保留色相 */
 html[data-theme="dark"] .modal {
-  background: rgba(24, 21, 19, .80);
+  background: rgba(24, 21, 19, .9);
   border-color: rgba(255, 246, 235, .1);
 }
 .modal__meta h3 { font-family: var(--gt-serif); font-weight: 600; }
@@ -737,6 +736,8 @@ html[data-theme="dark"] .gt-particle-on .lyric__line.is-current * {
   .immersive__lyrics { background: rgba(255, 255, 255, .94); }
 }
 .immersive__lyrics::-webkit-scrollbar { display: none; }
+/* 视觉走查 2026-12-29: 文字型控件(词/评论)固定方形宽导致两字竖排换行, 改为自适应胶囊 */
+.immersive__controls .ctrl--text { width: auto; min-width: 44px; padding: 0 12px; white-space: nowrap; }
 .immersive__lyrics .lyric__line {
   font-family: var(--gt-serif) !important;
   font-size: clamp(22px, 2.3vw, 34px) !important;
@@ -1225,8 +1226,9 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .player__right #expandBtn,
   .player__right #drawerBtn { width: 26px !important; height: 26px !important; }
 
-  /* --- Banner 竖屏友好 (P0 2026-12-29: 修 390 视口文案叠影, 加高 banner + 文案区半透明底) --- */
-  .banner { height: 200px !important; margin-bottom: 14px !important; border-radius: var(--r-control) !important; }
+  /* --- Banner 竖屏友好 (P0 2026-12-29: 修 390 视口文案叠影, 加高 banner + 文案区半透明底;
+       视觉走查 2026-12-29 再修: 200px 高度下两行标题+两行简介会把操作按钮裁出底边, 加高到 240) --- */
+  .banner { height: 240px !important; margin-bottom: 14px !important; border-radius: var(--r-control) !important; }
   .slide__body {
     padding: 12px 14px !important; max-width: 80% !important; justify-content: center !important;
     background: linear-gradient(90deg, rgba(0,0,0,.55), transparent) !important;

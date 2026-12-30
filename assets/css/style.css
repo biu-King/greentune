@@ -1323,7 +1323,29 @@ body.imm-open { overflow: hidden; }
 .me-settings { margin-top: 22px; padding: 18px 20px; border-radius: var(--r-control); background: var(--panel); border: 1px solid var(--line); }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 0; font-size: 14px; color: var(--text-2); border-bottom: 1px dashed var(--line); }
 .set-row:last-child { border-bottom: 0; }
-.set-row input[type="checkbox"] { accent-color: var(--green); width: 18px; height: 18px; cursor: pointer; }
+/* 视觉走查美化 2026-12-29: 原生复选框与玻璃拟态设计系统不符 → 主题色开关样式 */
+.set-row input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none;
+  width: 40px; height: 23px; flex: 0 0 auto; position: relative; cursor: pointer;
+  border-radius: 999px; border: 1px solid var(--line, rgba(150, 170, 210, .25));
+  background: rgba(120, 100, 80, .16);
+  transition: background .22s ease, border-color .22s ease;
+}
+html[data-theme="dark"] .set-row input[type="checkbox"] { background: rgba(255, 246, 235, .14); }
+.set-row input[type="checkbox"]::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 17px; height: 17px;
+  border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .28);
+  transition: transform .22s cubic-bezier(.3, .8, .3, 1);
+}
+.set-row input[type="checkbox"]:checked {
+  background: linear-gradient(135deg, var(--green, #6f9dff), var(--green-2, #4f8cff));
+  border-color: transparent;
+}
+.set-row input[type="checkbox"]:checked::after { transform: translateX(17px); }
+.set-row input[type="checkbox"]:focus-visible { outline: none; box-shadow: var(--ring, 0 0 0 3px rgba(111, 157, 255, .32)); }
+html[data-care="1"] .set-row input[type="checkbox"] { width: 48px; height: 28px; }
+html[data-care="1"] .set-row input[type="checkbox"]::after { width: 22px; height: 22px; }
+html[data-care="1"] .set-row input[type="checkbox"]:checked::after { transform: translateX(20px); }
 .swatches { display: flex; gap: 10px; }
 .swatch { width: 26px; height: 26px; border-radius: 50%; background: var(--sw); border: 2px solid transparent; transition: transform var(--dur-1), border-color var(--dur-1); box-shadow: 0 0 12px color-mix(in srgb, var(--sw) 45%, transparent); }
 .swatch:hover { transform: scale(1.12); }
@@ -2285,8 +2307,10 @@ body[data-player-style="clean"] .ctrl--play { background: #0f172a !important; co
 /* ============================================================
  * A1 2026-12-29 DIY 个性化中心: 右侧抽屉式面板, 不遮挡底部播放条
  * ============================================================ */
+/* 视觉走查修复 2026-12-29: 面板在 .main(z-index:1) 堆叠上下文内, top:0 时头部
+   (标题+关闭钮)被 root 层顶栏(z:60)盖住导致无法关闭; 对齐 .drawer 改为顶栏下方起 */
 .diy-panel {
-  position: fixed; top: 0; right: 0; height: 100dvh;
+  position: fixed; top: var(--topbar-h, 60px); right: 0; height: calc(100dvh - var(--topbar-h, 60px));
   width: min(420px, 92vw);
   background: var(--panel-bg, rgba(20,24,34,.96));
   backdrop-filter: blur(18px);
