@@ -270,8 +270,8 @@
       return Api.probe().then(function (online) {
         if (online) return Api.request('/banners');
         return Promise.resolve([
-          { id: 1, title: '全球热歌榜', subtitle: 'iTunes Top 100', cover: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=aurora%20gradient%20music%20wave%20neon%20purple%20cyan&image_size=landscape_16_9', href: '#home' },
-          { id: 2, title: '独立音乐', subtitle: 'Audius Trending', cover: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=indie%20music%20studio%20warm%20sunset%20gradient&image_size=landscape_16_9', href: '#charts' },
+          { id: 1, title: '全球热歌榜', subtitle: '绿音曲库 Top 100', cover: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=aurora%20gradient%20music%20wave%20neon%20purple%20cyan&image_size=landscape_16_9', href: '#home' },
+          { id: 2, title: '独立音乐', subtitle: '开源曲库 Trending', cover: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=indie%20music%20studio%20warm%20sunset%20gradient&image_size=landscape_16_9', href: '#charts' },
           { id: 3, title: '新专速递', subtitle: '本周新发专辑', cover: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=album%20cover%20collage%20colorful%20gradient%202025&image_size=landscape_16_9', href: '#new' }
         ]);
       });

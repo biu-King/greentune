@@ -351,8 +351,8 @@
       return Api.probe().then(function (online) {
         if (online) return Api.request('/banners');
         return Promise.resolve([
-          { id: 1, title: '全球热歌榜', subtitle: 'iTunes Top 100', cover: 'assets/img/banners/b2.jpg', href: '#home' },
-          { id: 2, title: '独立音乐', subtitle: 'Audius Trending', cover: 'assets/img/banners/b3.jpg', href: '#charts' },
+          { id: 1, title: '全球热歌榜', subtitle: '绿音曲库 Top 100', cover: 'assets/img/banners/b2.jpg', href: '#home' },
+          { id: 2, title: '独立音乐', subtitle: '开源曲库 Trending', cover: 'assets/img/banners/b3.jpg', href: '#charts' },
           { id: 3, title: '新专速递', subtitle: '本周新发专辑', cover: 'assets/img/banners/b1.jpg', href: '#new' }
         ]);
       });

@@ -1347,7 +1347,7 @@ html[data-care="1"] .set-row input[type="checkbox"] { width: 48px; height: 28px;
 html[data-care="1"] .set-row input[type="checkbox"]::after { width: 22px; height: 22px; }
 html[data-care="1"] .set-row input[type="checkbox"]:checked::after { transform: translateX(20px); }
 .swatches { display: flex; gap: 10px; }
-.swatch { width: 26px; height: 26px; border-radius: 50%; background: var(--sw); border: 2px solid transparent; transition: transform var(--dur-1), border-color var(--dur-1); box-shadow: 0 0 12px color-mix(in srgb, var(--sw) 45%, transparent); }
+.swatch { width: 26px; height: 26px; border-radius: 50%; background: var(--s1, var(--green)); border: 2px solid transparent; transition: transform var(--dur-1), border-color var(--dur-1); box-shadow: 0 0 12px color-mix(in srgb, var(--s1, var(--green)) 45%, transparent); } /* P1: 未定义 --sw 改接 --s1 并回退 --green (TOKEN_AUDIT §1.1) */
 .swatch:hover { transform: scale(1.12); }
 .swatch.is-active { border-color: #fff; }
 
@@ -2322,6 +2322,15 @@ body[data-player-style="clean"] .ctrl--play { background: #0f172a !important; co
   animation: diySlideIn var(--dur-2) cubic-bezier(.2,.8,.2,1);
 }
 @keyframes diySlideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+/* Code-B 2026-12-30 P2-D6: 轻量遮罩 —— 与 .main 同堆叠上下文, z 低于面板(130), 播放条(150)与顶栏不受影响 */
+.diy-backdrop {
+  position: fixed; inset: 0; z-index: 129;
+  background: rgba(8, 11, 22, .34);
+  animation: diyBackdropIn var(--dur-2, .25s) ease;
+}
+.diy-backdrop[hidden] { display: none; }
+@keyframes diyBackdropIn { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .diy-backdrop { animation: none; } }
 .diy-panel__head {
   display: flex; align-items: center; justify-content: space-between;
   padding: 16px 18px; border-bottom: 1px solid var(--line, rgba(255,255,255,.08));

@@ -66,6 +66,7 @@
     if (!s) return s;
     return String(s)
       .replace(/QQ\s*音乐|QQMusic/gi, '绿音高品质')
+      .replace(/\bQQ\b/gi, '绿音')
       .replace(/网易云音乐?|NetEase/gi, '绿音云')
       .replace(/酷狗音乐?|Kugou/gi, '绿音精选')
       .replace(/iTunes/gi, '绿音曲库')
@@ -150,6 +151,14 @@
 
   function registerTrack(t) {
     if (!t || !t.id) return null;
+    // P1 汇聚点净化 (COPY_AUDIT G1): 歌名/歌手/专辑统一过 brandText, 第三方源携带的平台名不再上屏
+    if (typeof t.title === 'string') t.title = brandText(t.title);
+    if (Array.isArray(t.artist)) {
+      t.artist = t.artist.map(function (x) { return brandText(String(x || '')); });
+    } else if (typeof t.artist === 'string') {
+      t.artist = brandText(t.artist);
+    }
+    if (typeof t.album === 'string') t.album = brandText(t.album);
     if (!registry[t.id]) {
       var g = gradientFor(hash(t.id));
       registry[t.id] = {
@@ -976,7 +985,7 @@
     closeAlbum();
     $('#artistModal').hidden = false;
     $('#scrim3').hidden = false;
-    $('#artistName').textContent = t.artist;
+    $('#artistName').textContent = brandText(t.artist);
     $('#artistSub').textContent = t.source === 'audius' ? '独立音乐人' :
       (t.source === 'local' ? '绿音原创音乐人' : '绿音音乐人 · 完整音源');
     var cover = $('#artistCover');
@@ -1073,7 +1082,7 @@
       el.innerHTML =
         '<div class="acard__art">' + (c.art ? '<img loading="lazy" decoding="async" src="' + c.art + '" alt="艺人头像">' : '') + '</div>' +
         '<p class="acard__name"></p><p class="acard__meta">' + (c.count || 0) + ' 首</p>';
-      el.querySelector('.acard__name').textContent = c.name;
+      el.querySelector('.acard__name').textContent = brandText(c.name);
       el.addEventListener('click', function () { closeArtist(); openAlbum(c); });
       box.appendChild(el);
     });
@@ -1293,7 +1302,7 @@
         toast('📝 已加载本地歌词: ' + entry.song);
       } else {
         lyricState.timeline = null;
-        setLyricHTML('<p class="lyric__pending">暂无歌词（试试 python tools/fetch_lyrics.py "' + cur.title + '" "' + cur.artist + '"）</p>');
+        setLyricHTML('<p class="lyric__pending">暂无歌词 · 绿音正在为这首歌寻找歌词，也可以换一首试试</p>');
         $('#lyricBadge').textContent = '无歌词';
       }
     });
@@ -1770,7 +1779,7 @@
     if (!box) return;
     var el = document.createElement('div');
     el.className = 'toast';
-    el.textContent = msg;
+    el.textContent = brandText(msg);
     box.appendChild(el);
     setTimeout(function () { el.classList.add('is-out'); }, 2400);
     setTimeout(function () { if (el.parentNode) el.remove(); }, 2800);
@@ -2729,7 +2738,7 @@
       el.innerHTML = '<div class="acard__art acard__art--round">' +
         (a.art ? '<img loading="lazy" decoding="async" src="' + a.art + '" alt="艺人头像">' : '') + '</div>' +
         '<p class="acard__name"></p><p class="acard__meta">' + escapeHTML(a.genre || '歌手') + '</p>';
-      el.querySelector('.acard__name').textContent = a.name;
+      el.querySelector('.acard__name').textContent = brandText(a.name);
       el.addEventListener('click', function () {
         openArtist({ id: a.id, artist: a.name, artistId: a.artistId, art: a.art,
           artLarge: a.art, source: 'itunes', c1: g[0], c2: g[1] });
@@ -2751,7 +2760,7 @@
       el.type = 'button';
       el.innerHTML = '<div class="acard__art">' + (c.art ? '<img loading="lazy" decoding="async" src="' + c.art + '" alt="艺人头像">' : '') + '</div>' +
         '<p class="acard__name"></p><p class="acard__meta">' + escapeHTML(c.artist || '') + ' · ' + (c.count || 0) + ' 首</p>';
-      el.querySelector('.acard__name').textContent = c.name;
+      el.querySelector('.acard__name').textContent = brandText(c.name);
       el.addEventListener('click', function () { openAlbum(c); });
       row.appendChild(el);
     });
@@ -3558,7 +3567,7 @@
       el.type = 'button';
       el.innerHTML = '<div class="acard__art acard__art--round">' + (a.art ? '<img loading="lazy" decoding="async" src="' + a.art + '" alt="艺人头像">' : '') + '</div>' +
         '<p class="acard__name"></p><p class="acard__meta">已关注</p>';
-      el.querySelector('.acard__name').textContent = a.name;
+      el.querySelector('.acard__name').textContent = brandText(a.name);
       el.addEventListener('click', function () {
         if (a.artistId && (a.source === 'netease' || a.source === 'local') && /^(ne_|lc_)/.test(String(a.artistId))) {
           goArtist(String(a.artistId).replace(/^(ne_|lc_)/, ''));
@@ -4090,7 +4099,7 @@
 
       var name = document.createElement('h3');
       name.className = 'sng-card__name';
-      name.textContent = a.name || '未知歌手';
+      name.textContent = brandText(a.name) || '未知歌手';
       var alias = document.createElement('p');
       alias.className = 'sng-card__alias';
       alias.textContent = a.alias || areaLabel(a.area);
@@ -5594,19 +5603,43 @@
   }
 
   /* ============ 用户自定义主题皮肤 + 背景粒子 ============ */
+  /* Code-B 2026-12-30: s1/s2 = 皮肤卡色点; 皮肤格(meView)与 DIY 中心皮肤列表由 SKINS 同源生成 (修 COPY_AUDIT D6 11 vs 6 漂移)
+     彩胶 5 套: 色板 COLORVINYL_SPEC §2 × 命名 SKIN_NAMING §一, CEO 裁决映射 可乐旋胶↔cola / 樱酪大理石↔glacier / 极光泼胶↔orchid / 薄荷汽水↔moss / 落日渐变↔sunset */
   var SKINS = {
-    aurora: { name: '深空极光', theme: 'dark', pcolors: ['#86a9ff', '#93e3e6'] },
-    violet: { name: '星云紫', theme: 'dark', pcolors: ['#b7a2ff', '#f2a9d6'] },
-    sakura: { name: '樱粉', theme: 'dark', pcolors: ['#ffa9c6', '#ffd3d9'] },
-    forest: { name: '森绿', theme: 'dark', pcolors: ['#94e3c1', '#93e3e6'] },
-    amber: { name: '暗金', theme: 'dark', pcolors: ['#ffd29a', '#ffb7a1'] },
-    mono: { name: '极简黑', theme: 'dark', pcolors: ['#c9d3e8', '#eef2ff'] },
-    light: { name: '极简白', theme: 'light', pcolors: ['#5b8def', '#7cc7f5'] },
-    peach: { name: '蜜桃', theme: 'dark', pcolors: ['#ffb8a0', '#ffd8b8'] },
-    mist: { name: '雾霾蓝', theme: 'dark', pcolors: ['#a8c8e0', '#c8dff0'] },
-    mint: { name: '薄荷', theme: 'dark', pcolors: ['#9fe8d0', '#b8f0e6'] },
-    rose: { name: '玫瑰金', theme: 'dark', pcolors: ['#f0b0c4', '#f8d0dc'] }
+    aurora: { name: '深空极光', theme: 'dark', pcolors: ['#86a9ff', '#93e3e6'], s1: '#4f8cff', s2: '#4df2ff' },
+    violet: { name: '星云紫', theme: 'dark', pcolors: ['#b7a2ff', '#f2a9d6'], s1: '#a06bff', s2: '#ff7ad9' },
+    sakura: { name: '樱粉', theme: 'dark', pcolors: ['#ffa9c6', '#ffd3d9'], s1: '#ff6fa5', s2: '#ffc2dd' },
+    forest: { name: '森绿', theme: 'dark', pcolors: ['#94e3c1', '#93e3e6'], s1: '#39d98a', s2: '#4df2ff' },
+    amber: { name: '暗金', theme: 'dark', pcolors: ['#ffd29a', '#ffb7a1'], s1: '#ffb347', s2: '#ffd76a' },
+    mono: { name: '极简黑', theme: 'dark', pcolors: ['#c9d3e8', '#eef2ff'], s1: '#cfd8ee', s2: '#ffffff' },
+    light: { name: '极简白', theme: 'light', pcolors: ['#5b8def', '#7cc7f5'], s1: '#3b82f6', s2: '#e2e8f0' },
+    peach: { name: '蜜桃', theme: 'dark', pcolors: ['#ffb8a0', '#ffd8b8'], s1: '#ff9f8a', s2: '#ffd0a6' },
+    mist: { name: '雾霾蓝', theme: 'dark', pcolors: ['#a8c8e0', '#c8dff0'], s1: '#8fb8d8', s2: '#b8d8e8' },
+    mint: { name: '薄荷', theme: 'dark', pcolors: ['#9fe8d0', '#b8f0e6'], s1: '#7fe0c0', s2: '#9fe8e0' },
+    rose: { name: '玫瑰金', theme: 'dark', pcolors: ['#f0b0c4', '#f8d0dc'], s1: '#e8a0b8', s2: '#f2c0d0' },
+    'vinyl-cola': { name: '可乐旋胶', theme: 'dark', pcolors: ['#e8a8ac', '#f0c8b0'], s1: '#c05a64', s2: '#e8a898' },
+    'vinyl-glacier': { name: '樱酪大理石', theme: 'dark', pcolors: ['#a8cfe8', '#c8e4f2'], s1: '#7fa8d0', s2: '#c8e4f2' },
+    'vinyl-sunset': { name: '落日渐变', theme: 'dark', pcolors: ['#f0b890', '#e8a8b8'], s1: '#e08a5a', s2: '#f0b8a0' },
+    'vinyl-orchid': { name: '极光泼胶', theme: 'dark', pcolors: ['#c0a8e0', '#dcc8f0'], s1: '#9a86d8', s2: '#c8b8f0' },
+    'vinyl-moss': { name: '薄荷汽水', theme: 'dark', pcolors: ['#b8d8a8', '#d0e8c0'], s1: '#84a870', s2: '#c0d8a8' }
   };
+
+  /* meView 皮肤格与 DIY 中心皮肤列表同源生成 (attr: data-skin / data-diy-skin) */
+  function skinCardsHTML(attr) {
+    var html = '';
+    Object.keys(SKINS).forEach(function (k) {
+      var s = SKINS[k];
+      html += '<button class="skin-card" type="button" ' + attr + '="' + k + '" style="--s1:' + s.s1 + ';--s2:' + s.s2 + '">' +
+        '<i class="skin-card__dot"></i>' + s.name + '</button>';
+    });
+    return html;
+  }
+  function buildSkinGrids() {
+    var g = $('#skinGrid');
+    if (g) g.innerHTML = skinCardsHTML('data-skin');
+    var dg = $('#diySkinGrid');
+    if (dg) dg.innerHTML = skinCardsHTML('data-diy-skin');
+  }
 
   /* 颜色工具: 自定义主题色 */
   function _hex2rgb(h) {
@@ -6798,6 +6831,7 @@
       s.addEventListener('click', function () { setAccent(s.getAttribute('data-accent')); });
     });
     // 主题皮肤选择(个人中心): 排除 DIY 中心面板的按钮(它们用 data-diy-skin, 由 diy-center 自己绑定)
+    buildSkinGrids();   // Code-B: 两处皮肤格由 SKINS 同源生成, 先建格再绑事件
     $$('.skin-card:not([data-diy-skin])').forEach(function (c) {
       c.addEventListener('click', function () {
         var k = c.getAttribute('data-skin');
@@ -6861,6 +6895,7 @@
     initAnnualReport();
     initFestive();
     initAchievements();
+    initHelp();
     renderQueue();
     renderHistory();
     renderFavorites();
@@ -7905,14 +7940,63 @@
     window.GT.AnnualReport = { open: function () { openAnnual(false); }, openDemo: function () { openAnnual(true); }, close: closeAnnual };
   }
 
-  /* ================= v20261224i 听歌足迹：每日签到 + 成就徽章 ================= */
+  /* ================= v20261224i 听歌足迹：每日签到 + 成就徽章 (Code-B 2026-12-30: 16 枚成就墙, ACHIEVEMENTS_SPEC) ================= */
   var ACHV_KEY = 'gt_achv_v1';
+
+  /* 成就总表: 现有 7 枚(strip=true 上 meView 徽章条) + 新增 9 枚(仅成就墙)
+     cond(st, best, achv) -> {on, prog}; 【占位】项见 ACHIEVEMENTS_SPEC §1.2/§四-6 */
+  var ACHV_TABLE = [
+    { id: 'first_song', name: '第一首歌', desc: '完成第一次播放', icon: 'music', tier: 'common', strip: true,
+      cond: function (st) { return { on: st.plays >= 1, prog: Math.min(st.plays, 1) + '/1' }; } },
+    { id: 'collector', name: '收藏家', desc: '收藏 10 首歌曲', icon: 'heart', tier: 'rare', strip: true,
+      cond: function (st) { return { on: st.liked >= 10, prog: Math.min(st.liked, 10) + '/10' }; } },
+    { id: 'checkin_3', name: '三日不辍', desc: '连续签到 3 天', icon: 'star', tier: 'common', strip: true,
+      cond: function (st, best) { return { on: best >= 3, prog: Math.min(best, 3) + '/3' }; } },
+    { id: 'checkin_7', name: '七日之约', desc: '连续签到 7 天', icon: 'star', tier: 'rare', strip: true,
+      cond: function (st, best) { return { on: best >= 7, prog: Math.min(best, 7) + '/7' }; } },
+    { id: 'listen_1h', name: '一小时听众', desc: '累计聆听 1 小时', icon: 'clock', tier: 'common', strip: true,
+      cond: function (st) { return { on: st.sec >= 3600, prog: Math.min(Math.floor(st.sec / 60), 60) + '/60 分' }; } },
+    { id: 'style_explorer', name: '风格探索者', desc: '听过 8 位不同歌手', icon: 'headphones', tier: 'rare', strip: true,
+      cond: function (st) { return { on: st.artists >= 8, prog: Math.min(st.artists, 8) + '/8' }; } },
+    { id: 'festive_duan', name: '双旦知音', desc: '双旦季限定 · 12/24-1/3 到访即点亮', icon: 'star', tier: 'limited', strip: true, festive: true,
+      cond: function (st, best, achv) {
+        var on = !!(achv && achv.festive);
+        return { on: on, prog: on ? '已解锁' : (festInfo() ? '到访即点亮' : '季节限定 · 未赶上明年再见') };
+      } },
+    { id: 'listen_10h', name: '十小时陪伴', desc: '累计聆听满 10 小时', icon: 'disc-3', tier: 'rare',
+      cond: function (st) { return { on: st.sec >= 36000, prog: Math.floor(st.sec / 60) + '/600 分' }; } },
+    { id: 'genre_wanderer', name: '曲风漫游者', desc: '听过 6 种不同曲风', icon: 'shuffle', tier: 'rare',
+      cond: function (st) { return { on: st.genres >= 6, prog: Math.min(st.genres, 6) + '/6' }; } },
+    { id: 'checkin_14', name: '双周之诺', desc: '连续签到 14 天', icon: 'star', tier: 'rare',
+      cond: function (st, best) { return { on: best >= 14, prog: Math.min(best, 14) + '/14' }; } },
+    { id: 'checkin_30', name: '一月不辍', desc: '连续签到 30 天', icon: 'star', tier: 'epic',
+      cond: function (st, best) { return { on: best >= 30, prog: Math.min(best, 30) + '/30' }; } },
+    { id: 'checkin_100', name: '百日之声', desc: '连续签到 100 天', icon: 'trending-up', tier: 'legend',
+      cond: function (st, best) { return { on: best >= 100, prog: Math.min(best, 100) + '/100' }; } },
+    { id: 'night_dawn', name: '月色与晨光', desc: '深夜与清晨，都留给了音乐', icon: 'bell', tier: 'epic',
+      cond: function (st) {
+        return { on: st.nightCnt >= 10 && st.dawnCnt >= 10,
+          prog: '深夜 ' + Math.min(st.nightCnt, 10) + '/10 · 清晨 ' + Math.min(st.dawnCnt, 10) + '/10' };
+      } },
+    /* 【占位】主条件「自建歌单 ≥1 且含 ≥10 歌」待歌单管理上线后切换, 现按足迹过渡条件 (ACHIEVEMENTS_SPEC §1.2-7) */
+    { id: 'list_maker', name: '歌单营造师', desc: '你的足迹，本身就是一张歌单', icon: 'list-music', tier: 'epic',
+      cond: function (st) { return { on: st.uniqTracks >= 80, prog: Math.min(st.uniqTracks, 80) + '/80' }; } },
+    /* 【占位】「把歌分享给朋友 ≥1 次」并列条件待分享功能接通后追加 (ACHIEVEMENTS_SPEC §1.2-8) */
+    { id: 'first_voice', name: '知音之声', desc: '写下第一条听歌心情', icon: 'mic', tier: 'common',
+      cond: function (st) { return { on: st.comments >= 1, prog: Math.min(st.comments, 1) + '/1' }; } },
+    { id: 'hop_explorer', name: '切歌漫游家', desc: '一天内切歌探索 30 次', icon: 'skip-forward', tier: 'common',
+      cond: function (st) { return { on: st.maxPlaysPerDay >= 30, prog: Math.min(st.maxPlaysPerDay, 30) + '/30' }; } }
+  ];
 
   function achvRead() {
     var d = arReadJSON(ACHV_KEY, null);
     if (!d || typeof d !== 'object') d = {};
     if (!Array.isArray(d.days)) d.days = [];
     if (typeof d.best !== 'number') d.best = 0;
+    if (!d.unlocked || typeof d.unlocked !== 'object') {
+      d.unlocked = {};
+      d._silent = true;   // 向后兼容: 旧数据无 unlocked 字段 → 首帧静默补写时间戳, 不弹 toast (防老用户 16 连轰炸)
+    }
     return d;
   }
 
@@ -7932,30 +8016,50 @@
     var daily = arReadJSON(AR_DAY_KEY, {});
     var sec = 0;
     if (daily && typeof daily === 'object') Object.keys(daily).forEach(function (k) { sec += (+daily[k] || 0); });
-    var artists = {};
-    log.forEach(function (x) { if (x && x.artist) artists[x.artist] = 1; });
-    return { plays: log.length, sec: sec, artists: Object.keys(artists).length, liked: Object.keys(P.liked || {}).length };
+    // Code-B: 补 genres/uniqTracks/maxPlaysPerDay/nightCnt/dawnCnt/comments (一次性遍历 ≤AR_LOG_MAX 条)
+    var artists = {}, genres = {}, tracks = {}, perDay = {}, nightCnt = 0, dawnCnt = 0;
+    log.forEach(function (x) {
+      if (!x) return;
+      if (x.artist) artists[x.artist] = 1;
+      if (x.genre) genres[x.genre] = 1;   // genre 可为空串, 剔除
+      if (x.id) tracks[x.id] = 1;
+      var ts = +x.ts;
+      if (ts) {
+        var dt = new Date(ts);
+        var dk = arDayKey(dt);
+        perDay[dk] = (perDay[dk] || 0) + 1;
+        var hr = dt.getHours();
+        if (hr >= 23 || hr < 5) nightCnt++;
+        else if (hr >= 5 && hr < 8) dawnCnt++;
+      }
+    });
+    var maxPlaysPerDay = 0;
+    Object.keys(perDay).forEach(function (k) { if (perDay[k] > maxPlaysPerDay) maxPlaysPerDay = perDay[k]; });
+    var comments = 0;
+    var cmap = store.get('comments', {});
+    if (cmap && typeof cmap === 'object') Object.keys(cmap).forEach(function (k) { if (Array.isArray(cmap[k])) comments += cmap[k].length; });
+    return { plays: log.length, sec: sec, artists: Object.keys(artists).length, liked: Object.keys(P.liked || {}).length,
+      genres: Object.keys(genres).length, uniqTracks: Object.keys(tracks).length,
+      maxPlaysPerDay: maxPlaysPerDay, nightCnt: nightCnt, dawnCnt: dawnCnt, comments: comments };
   }
 
+  /* 遍历 ACHV_TABLE 生成渲染链 {ic,name,tip,on,prog} + {id,tier}; 限定徽章窗口外仅已解锁者进徽章条 */
   function achvBadges(st, best, achv) {
-    var list = [
-      { ic: 'music', name: '第一首歌', tip: '完成第一次播放', on: st.plays >= 1, prog: Math.min(st.plays, 1) + '/1' },
-      { ic: 'heart', name: '收藏家', tip: '收藏 10 首歌曲', on: st.liked >= 10, prog: Math.min(st.liked, 10) + '/10' },
-      { ic: 'star', name: '三日不辍', tip: '连续签到 3 天', on: best >= 3, prog: Math.min(best, 3) + '/3' },
-      { ic: 'star', name: '七日之约', tip: '连续签到 7 天', on: best >= 7, prog: Math.min(best, 7) + '/7' },
-      { ic: 'clock', name: '一小时听众', tip: '累计聆听 1 小时', on: st.sec >= 3600, prog: Math.min(Math.floor(st.sec / 60), 60) + '/60 分' },
-      { ic: 'headphones', name: '风格探索者', tip: '听过 8 位不同歌手', on: st.artists >= 8, prog: Math.min(st.artists, 8) + '/8' }
-    ];
-    // v20261225a 双旦限定：季节窗口内到访即点亮；窗口外仅对已获得的用户保留展示
-    var festOn = !!(achv && achv.festive);
-    if (festOn || festInfo()) {
-      list.push({
-        ic: 'star', name: '双旦知音',
-        tip: '双旦季限定 · 12/24-1/3 到访即点亮',
-        on: festOn, prog: festOn ? '已解锁' : '季节限定'
-      });
-    }
+    var list = [];
+    ACHV_TABLE.forEach(function (a) {
+      var r = a.cond(st, best, achv);
+      var showStrip = !a.festive || r.on || !!festInfo();
+      list.push({ id: a.id, ic: a.icon, name: a.name, tip: a.desc, on: !!r.on, prog: r.prog, tier: a.tier, strip: !!a.strip && showStrip });
+    });
     return list;
+  }
+
+  function achvPad(x) { return (x < 10 ? '0' : '') + x; }
+
+  function achvUnlockedCount(d, list) {
+    var n = 0;
+    list.forEach(function (b) { if (d.unlocked[b.id]) n++; });
+    return n;
   }
 
   function renderAchievements() {
@@ -7992,14 +8096,94 @@
 
     var st = achvStats();
     var list = achvBadges(st, best, d);
+    // 统一解锁检测 (Code-B: 替代旧 3/7 硬编码 toast): 新点亮 → 写时间戳 + toast; 首帧静默补写
+    var changed = false;
+    list.forEach(function (b) {
+      if (b.on && !d.unlocked[b.id]) {
+        d.unlocked[b.id] = Date.now();
+        changed = true;
+        if (!d._silent) toast('🏅 解锁成就「' + b.name + '」');
+      }
+    });
+    if (changed || d._silent) arWriteJSON(ACHV_KEY, d);
+    d._silent = false;
+
+    // meView 徽章条: 仅现有 7 枚 (全 16 枚在成就墙); 渲染链结构不动, 只加 tier class
     var bhtml = '';
     list.forEach(function (b) {
-      bhtml += '<div class="achv-badge' + (b.on ? ' is-on' : '') + '" title="' + b.tip + (b.on ? ' · 已解锁' : ' · 进度 ' + b.prog) + '">' +
+      if (!b.strip) return;
+      bhtml += '<div class="achv-badge achv-badge--' + b.tier + (b.on ? ' is-on' : '') + '" title="' + b.tip + (b.on ? ' · 已解锁' : ' · 进度 ' + b.prog) + '">' +
         '<span class="achv-badge__ic">' + icon(b.ic) + '</span>' +
         '<span class="achv-badge__meta"><b>' + b.name + '</b><em>' + (b.on ? '已解锁' : b.prog) + '</em></span></div>';
     });
     var box = $('#achvBadges');
     if (box) box.innerHTML = bhtml;
+
+    var allBtn = $('#achvWallBtn');
+    if (allBtn) allBtn.textContent = '查看全部徽章（已解锁 ' + achvUnlockedCount(d, list) + '/' + ACHV_TABLE.length + '）→';
+    if (achvWall && !achvWall.hidden) achvWallRender(list, d);
+  }
+
+  /* ---------- 成就墙面板 (新 overlay, 仿 AR_SHELL_HTML 模式, 不堆 meView) ---------- */
+  var ACHV_WALL_HTML =
+    '<div class="achv-wall-overlay" id="achvWallOverlay" role="dialog" aria-modal="true" aria-labelledby="achvWallTitle" hidden>' +
+      '<section class="achv-wall-shell">' +
+        '<header class="achv-wall__head">' +
+          '<div class="achv-wall__headtext"><h3 id="achvWallTitle">听歌徽章</h3><p>每一枚，都是你和音乐相处的日子</p></div>' +
+          '<button class="achv-wall__close" type="button" id="achvWallClose" aria-label="关闭听歌徽章">' +
+            '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>' +
+          '</button>' +
+        '</header>' +
+        '<p class="achv-wall__prog" id="achvWallProg"></p>' +
+        '<div class="achv-wall__grid" id="achvWallGrid"></div>' +
+        '<p class="achv-wall__hint">按 Esc 或点空白处可关闭</p>' +
+      '</section>' +
+    '</div>';
+  var achvWall = null;
+
+  function achvWallRender(list, d) {
+    var grid = $('#achvWallGrid');
+    if (!grid) return;
+    if (!list || !d) {
+      d = achvRead();
+      var st = achvStats();
+      var streak = achvStreak(d.days, arDayKey(new Date()));
+      var best = Math.max(d.best || 0, streak);
+      list = achvBadges(st, best, d);
+    }
+    var n = achvUnlockedCount(d, list);
+    var progEl = $('#achvWallProg');
+    if (progEl) progEl.textContent = n ? ('已解锁 ' + n + '/' + ACHV_TABLE.length + ' · 继续点亮') : '';
+    var html = '';
+    if (!n) html += '<p class="achv-wall__empty">还没有点亮的徽章——随便播一首歌，就能拿到「第一首歌」。</p>';
+    list.forEach(function (b) {
+      var ts = b.on && d.unlocked[b.id] ? new Date(d.unlocked[b.id]) : null;
+      var dateStr = ts ? (ts.getFullYear() + '-' + achvPad(ts.getMonth() + 1) + '-' + achvPad(ts.getDate()) + ' 点亮') : '';
+      html += '<div class="achv-wall-card achv-wall-card--' + b.tier + (b.on ? ' is-on' : '') + '">' +
+        '<span class="achv-badge__ic">' + icon(b.ic) + '</span>' +
+        '<span class="achv-wall-card__meta"><b>' + b.name + '</b>' +
+        '<em>' + (b.on ? ('已解锁' + (dateStr ? ' · ' + dateStr : '')) : b.prog) + '</em>' +
+        '<i>' + b.tip + '</i></span></div>';
+    });
+    grid.innerHTML = html;
+  }
+
+  function openAchvWall() {
+    if (!achvWall) return;
+    achvWall.hidden = false;
+    achvWallRender();
+  }
+  function closeAchvWall() { if (achvWall) achvWall.hidden = true; }
+
+  function achvWallBind() {
+    achvWall = $('#achvWallOverlay');
+    if (!achvWall) return;
+    var closeBtn = $('#achvWallClose');
+    if (closeBtn) closeBtn.addEventListener('click', closeAchvWall);
+    achvWall.addEventListener('click', function (e) { if (e.target === achvWall) closeAchvWall(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && achvWall && !achvWall.hidden) { e.preventDefault(); closeAchvWall(); }
+    });
   }
 
   function initAchievements() {
@@ -8014,12 +8198,143 @@
       var streak = achvStreak(d.days, todayKey);
       d.best = Math.max(beforeBest, streak);
       arWriteJSON(ACHV_KEY, d);
+      // Code-B: 成就解锁 toast 由 renderAchievements 统一检测触发, 删除旧 3/7 硬编码分支
       renderAchievements();
       toast('签到成功 · 已连续签到 ' + streak + ' 天');
-      if (beforeBest < 7 && d.best >= 7) toast('🏅 解锁成就「七日之约」');
-      else if (beforeBest < 3 && d.best >= 3) toast('🏅 解锁成就「三日不辍」');
     });
+    if (!$('#achvWallOverlay')) {
+      document.body.insertAdjacentHTML('beforeend', ACHV_WALL_HTML);
+      achvWallBind();
+    }
+    var wallBtn = $('#achvWallBtn');
+    if (wallBtn) wallBtn.addEventListener('click', openAchvWall);
     renderAchievements();
+  }
+
+  /* ================= Code-B 2026-12-30 帮助中心面板 (HELP_PANEL_COPY.md) =================
+     文案单点: HELP_COPY 即上版文案, 勿散写 HTML; online:false = 功能未接通【占位】条目, 渲染层过滤不展示 */
+  var HELP_COPY = {
+    sections: [
+      { title: '快速开始', items: [
+        { txt: '顶部搜索框输入歌名、歌手或专辑，回车即搜；联想词用 ↑↓ 选、Enter 确认、Esc 关闭。', online: true },
+        { txt: '不知道听什么？点搜索页的热门搜索词直接开听。', online: true },
+        { txt: '任意列表点一下歌曲就开始播，不用先「加入」。', online: true },
+        { txt: '鼠标悬停（手机长按）歌曲行：下一首播放 / 加入队列 / 收藏 / 更多。', online: true },
+        { txt: '播放条点 ☰ 打开队列抽屉：可拖拽排序、删除、清空；播放模式两处同步切换。', online: true }
+      ] },
+      { title: '播放与歌词', items: [
+        { txt: '点封面进入沉浸模式：黑胶唱机 + 3D 粒子 + 大歌词；唱片可以用手拨着转。', online: true },
+        { txt: '歌词逐句精准同步，当前句高亮居中；对不齐就用 -0.5s / +0.5s 按钮微调。', online: true },
+        { txt: '播放条上有：词（歌词）、倍速、音质、音效、睡眠定时、评论。', online: true },
+        { txt: '外文歌在「个人中心 → 偏好设置」打开歌词翻译；歌词字号分标准 / 大 / 特大。', online: true }
+      ] },
+      { title: '个性化', items: [
+        { txt: '个人中心 →「个性化中心」：主题深浅、皮肤、粒子预设、播放条样式一处管。', online: true },
+        { txt: '16 套皮肤随点随换（含 5 款彩胶盘面），粒子颜色跟着皮肤走；也可以自选一个主题色。', online: true },
+        { txt: '「氛围场景」打开粒子 DIY Studio：形状、数量、大小、重力、风力都能调，不确定就点随机找灵感。', online: true },
+        { txt: '长辈用「关怀模式」：字大、按钮大、动效柔；老设备开「性能模式」更流畅。', online: true },
+        { txt: '未来概念版（黑洞唱片 + 星云画布）在偏好设置里尝鲜，随时可关回经典版。', online: true }
+      ] },
+      { title: '快捷键（桌面端）', keysJump: true, items: [
+        { txt: '空格：播放 / 暂停；← →：快退 / 快进 5 秒。', online: true },
+        { txt: 'Ctrl + ← →：上一首 / 下一首；M：静音；L：收藏当前歌。', online: true },
+        { txt: '?：查看全部快捷键；Esc：关闭歌词、弹窗和抽屉。', online: true }
+      ] },
+      { title: '手机端', items: [
+        { txt: '顶部迷你播放条：封面 + 歌名 + 播放 / 下一首 / 列表，顶端细线是进度。', online: true },
+        { txt: '底部 5 个入口：推荐 / 排行榜 / 歌单广场 / 新歌速递 / 个人中心。', online: true },
+        { txt: '在迷你条封面上向左滑 = 下一首，向右滑 = 上一首；斜着滑不会误触。', online: true },
+        { txt: '长按歌曲弹出完整菜单；点迷你条封面进全屏沉浸，左上角箭头退出。', online: true }
+      ] },
+      { title: '账号与会员', items: [
+        { txt: '用户名/邮箱 + 密码即可登录；不登录可用演示模式，收藏、队列照常，数据存在你自己的设备上。', online: true },
+        { txt: '登录后收藏、播放记录、偏好设置自动同步云端。', online: true },
+        { txt: '会员解锁高品质音质（320k / FLAC*）与专属主题氛围；完整整曲、逐句歌词、3D 粒子舞台免费可用。', online: true },
+        { txt: '会员「开通」为模拟支付演示，不扣费、不绑卡。', online: true },
+        { txt: '忘记密码：请联系管理员协助重置。', online: false },
+        { txt: '第三方账号快捷登录：建设中。', online: false },
+        { txt: '用户自建歌单管理。', online: false }
+      ] },
+      { title: '常见问题', faq: [
+        { q: '点了歌没声音，或提示「暂未找到完整音源」？', a: '绿音会在多个音源间自动切换，通常你察觉不到。所有源都拿不到完整版时会提示换一首——只放能完整播放的歌，不放半截试听。', online: true },
+        { q: '播放卡顿、画面掉帧怎么办？', a: '① 偏好设置开「性能模式」；② 粒子 DIY 调低数量；③ 换一首试试（个别源波动会自动切）；④ 检查网络。手机发热时「性能模式 + 简约皮肤」最有效。', online: true },
+        { q: '刚才的播放队列没了？', a: '刷新或重开后一般会提示「已恢复上次的播放队列」。若没有：检查浏览器是否禁用本站存储（隐私模式会清空）；登录后收藏与历史会从云端同步回来。', online: true },
+        { q: '歌词和声音对不上？', a: '用歌词面板的 -0.5s / +0.5s 按钮点几下就能对齐，设置会自动记住。', online: true },
+        { q: '为什么有些歌只有 30 秒？', a: '不会发生。绿音只收录可完整播放的曲目，遇到试听片段会自动跳过并换源；确实没有完整来源时会直接提示你换一首。', online: true },
+        { q: '手机上找不到某些按钮？', a: '功能收进了迷你条、底部导航和长按菜单：队列点迷你条的 ☰，沉浸页点封面。', online: true },
+        { q: '会员要花钱吗？', a: '现在的「开通」是模拟支付演示，不扣钱、不绑卡，放心体验。', online: true },
+        { q: '能听到绿音工作室的原创演示曲吗？', a: '原创曲库目前是在线源不可用时的自动兜底，独立浏览页建设中。', online: false }
+      ] },
+      /* §八 更多与反馈: 整组【占位】默认隐藏, 接通一条放出一条 (HELP_PANEL_COPY §八) */
+      { title: '更多与反馈', items: [
+        { txt: '意见反馈入口：建设中。', online: false },
+        { txt: '快捷键速查卡下载：规划中。', online: false }
+      ] }
+    ]
+  };
+
+  var HELP_SHELL_HTML =
+    '<div class="help-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>' +
+      '<section class="help-shell">' +
+        '<header class="help-shell__head">' +
+          '<div><h3 id="helpTitle">绿音使用指南</h3><p>三分钟上手，音乐随手就来</p></div>' +
+          '<button class="help-shell__close" type="button" id="helpClose" aria-label="关闭使用指南">' +
+            '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>' +
+          '</button>' +
+        '</header>' +
+        '<div class="help-shell__body" id="helpBody"></div>' +
+        '<p class="help-shell__hint">按 Esc 或点空白处可关闭</p>' +
+      '</section>' +
+    '</div>';
+  var helpOverlay = null;
+
+  function helpRender() {
+    var body = $('#helpBody');
+    if (!body) return;
+    var html = '';
+    var first = true;
+    HELP_COPY.sections.forEach(function (sec) {
+      var items = (sec.items || []).filter(function (it) { return it.online !== false; });
+      var faqs = (sec.faq || []).filter(function (f) { return f.online !== false; });
+      if (!items.length && !faqs.length) return;   // 整组占位 → 不渲染
+      html += '<details class="help-sec"' + (first ? ' open' : '') + '><summary>' + sec.title + '</summary><div class="help-sec__body">';
+      first = false;
+      items.forEach(function (it) { html += '<p>' + it.txt + '</p>'; });
+      if (sec.keysJump) html += '<button class="help-sec__jump" type="button" id="helpKeysJump">查看全部快捷键 →</button>';
+      faqs.forEach(function (f) {
+        html += '<details class="help-faq"><summary>' + f.q + '</summary><p>' + f.a + '</p></details>';
+      });
+      html += '</div></details>';
+    });
+    body.innerHTML = html;
+    var jump = $('#helpKeysJump');
+    if (jump) jump.addEventListener('click', function () {
+      closeHelp();
+      var kb = $('#keysHelpBtn');
+      if (kb) kb.click();   // 复用既有「⌨ 快捷键说明」弹窗, 面板内只留摘要行 (HELP_PANEL_COPY 落库交接-3)
+    });
+  }
+
+  function openHelp() {
+    if (!helpOverlay) return;
+    helpOverlay.hidden = false;
+    helpRender();
+  }
+  function closeHelp() { if (helpOverlay) helpOverlay.hidden = true; }
+
+  function initHelp() {
+    if (!$('#helpOverlay')) {
+      document.body.insertAdjacentHTML('beforeend', HELP_SHELL_HTML);
+      helpOverlay = $('#helpOverlay');
+      var closeBtn = $('#helpClose');
+      if (closeBtn) closeBtn.addEventListener('click', closeHelp);
+      helpOverlay.addEventListener('click', function (e) { if (e.target === helpOverlay) closeHelp(); });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && helpOverlay && !helpOverlay.hidden) { e.preventDefault(); closeHelp(); }
+      });
+    }
+    var entry = $('#helpCenterBtn');
+    if (entry) entry.addEventListener('click', openHelp);
   }
 
   /* ================= v20261225a 双旦限时彩蛋（12/24-1/3，节后零开销） ================= */

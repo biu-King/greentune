@@ -113,16 +113,22 @@
     if (!panel) return;
     var openBtn = $('diyCenterBtn');
     var closeBtn = $('diyClose');
+    // Code-B 2026-12-30 P2-D6: 轻量遮罩 + Esc 退出路径 (只加交互层, 不改美术 DIY 视觉规则; z 低于面板 130, 播放条 150 不受影响)
+    var backdrop = $('diyBackdrop');
 
-    function open() { syncActive(); panel.hidden = false; }
-    function close() { panel.hidden = true; }
+    function open() { syncActive(); if (backdrop) backdrop.hidden = false; panel.hidden = false; }
+    function close() { panel.hidden = true; if (backdrop) backdrop.hidden = true; }
 
     if (openBtn) openBtn.addEventListener('click', open);
     // A1 桌面顶栏入口(同一面板, 移动端隐藏)
     var topBtn = $('diyTopbarBtn');
     if (topBtn) topBtn.addEventListener('click', open);
     if (closeBtn) closeBtn.addEventListener('click', close);
+    if (backdrop) backdrop.addEventListener('click', close);
     panel.addEventListener('click', function (e) { if (e.target === panel) close(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && panel && !panel.hidden) { e.preventDefault(); close(); }
+    });
 
     // 四组单选: 实时预览即时生效
     bindGroup('diyThemeGroup', 'data-diy-theme', function (v) { applyTheme(v); });
@@ -149,13 +155,14 @@
   function bindGroup(groupId, attr, onChange) {
     var g = $(groupId);
     if (!g) return;
-    g.querySelectorAll('button').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var v = b.getAttribute(attr);
-        g.querySelectorAll('button').forEach(function (x) { x.classList.remove('is-active'); });
-        b.classList.add('is-active');
-        onChange(v);
-      });
+    // Code-B 2026-12-30: 事件委托 —— 皮肤格由 app.js SKINS 同源动态生成, 逐按钮绑定会漏新卡 (修 D6 清单漂移的配套)
+    g.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('button[' + attr + ']') : null;
+      if (!b || !g.contains(b)) return;
+      var v = b.getAttribute(attr);
+      g.querySelectorAll('button').forEach(function (x) { x.classList.remove('is-active'); });
+      b.classList.add('is-active');
+      onChange(v);
     });
   }
 

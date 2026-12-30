@@ -264,7 +264,7 @@
 
   function loadKugou() {
     if (!A || !A.online || !Online) {
-      toast('酷狗音乐需后端在线');
+      toast('高品质曲库需后端在线');
       return;
     }
     state.tab = 'kugou';
@@ -281,7 +281,7 @@
         ((r && r.list) || []).forEach(function (s) {
           var t = Online.kugouToTrack(s);
           if (t) {
-            t.genre = '酷狗音乐';
+            t.genre = '高品质曲库';
             registerTrack(t);
             all.push(t);
           }
@@ -296,7 +296,7 @@
       renderRank();
       renderOfflineNote();
     }).catch(function () {
-      renderError($('#trackList'), '酷狗音乐暂时不可用，请稍后重试。');
+      renderError($('#trackList'), '高品质曲库暂时不可用，请稍后重试。');
     });
   }
 
@@ -329,15 +329,15 @@
     var note = $('#sourceNote');
     if (!note) return;
     if (state.tab === 'opensource') {
-      note.innerHTML = icon('radio') + '当前为 <strong>Audius 开源曲库</strong>：完整长度音频，CC 授权，歌词由 LRCLIB 匹配。';
+      note.innerHTML = icon('radio') + '当前为 <strong>开源曲库</strong>：完整长度音频，开放授权，逐字歌词自动匹配。';
     } else if (state.tab === 'kugou') {
-      note.innerHTML = icon('headphones') + '当前为 <strong>酷狗音乐</strong>：完整音源，自动过滤无完整版权的歌曲，歌词由酷狗音乐提供。';
+      note.innerHTML = icon('headphones') + '当前为 <strong>高品质曲库</strong>：完整音源，自动过滤无完整版权的歌曲，逐句歌词自动匹配。';
     } else if (state.tab === 'local') {
       note.innerHTML = icon('disc-3') + '当前为 <strong>绿音原创展示</strong>：站点原创曲目展示。';
     } else if (state.tab === 'netease') {
-      note.innerHTML = icon('headphones') + '当前为 <strong>网易云热歌榜</strong>：实时榜单曲目，歌词与翻译由网易云提供。';
+      note.innerHTML = icon('headphones') + '当前为 <strong>热歌精选</strong>：实时榜单曲目，歌词与翻译自动同步。';
     } else {
-      note.innerHTML = icon('music') + '当前为 <strong>在线完整曲库</strong>：聚合网易云音乐 / QQ 音乐 / 酷狗音乐完整音源，仅展示可完整播放的歌曲。';
+      note.innerHTML = icon('music') + '当前为 <strong>在线完整曲库</strong>：多源聚合完整音源，仅展示可完整播放的歌曲。';
     }
   }
 
@@ -426,11 +426,11 @@
   }
 
   var GROUP_LABELS = {
-    netease: '网易云音乐 · 完整音源',
-    qq: 'QQ 音乐 · 完整音源',
-    kugou: '酷狗音乐 · 完整音源',
-    itunes: 'iTunes 曲库',
-    audius: 'Audius 开源曲库 · 完整版音频',
+    netease: '绿音云 · 完整音源',
+    qq: '绿音高品质 · 完整音源',
+    kugou: '绿音精选 · 完整音源',
+    itunes: '绿音曲库',
+    audius: '开源曲库 · 完整版音频',
     local: '绿音原创'
   };
 
@@ -557,7 +557,7 @@
     var row = document.querySelector('.promo-row');
     if (!row || !cards || !cards.length) return;
     var skins = ['promo-card--blue', 'promo-card--pink', 'promo-card--violet', 'promo-card--amber'];
-    var tags = ['QQ MUSIC', 'PLAYLIST', 'DAILY MIX', 'HOT LIST'];
+    var tags = ['GREEN TUNE', 'PLAYLIST', 'DAILY MIX', 'HOT LIST'];
     row.innerHTML = '';
     cards.slice(0, 4).forEach(function (p, i) {
       var card = document.createElement('div');
@@ -568,7 +568,7 @@
       tag.className = 'promo-card__tag';
       tag.textContent = tags[i % tags.length];
       var h3 = document.createElement('h3');
-      h3.textContent = p.name || 'QQ 音乐歌单';
+      h3.textContent = p.name || '精选歌单';
       var desc = document.createElement('p');
       desc.textContent = (p.creator ? p.creator + ' · ' : '') + (p.count || 0) + ' 首 · ' + fmtCount(p.playCount) + ' 播放';
       inner.appendChild(tag);
@@ -679,7 +679,7 @@
     if (!ol) return;
     var hint = $('#rankHint');
     if (hint) {
-      hint.textContent = (detail.name || 'QQ 音乐巅峰榜') + (detail.updateTime ? ' · ' + detail.updateTime : '');
+      hint.textContent = (detail.name || '巅峰热歌榜') + (detail.updateTime ? ' · ' + detail.updateTime : '');
     }
     var items = [];
     (detail.tracks || []).slice(0, 10).forEach(function (raw) {
@@ -699,7 +699,7 @@
         '<div class="cover rank-item__cover" style="--g1:' + t.c1 + ';--g2:' + t.c2 + '">' +
           (t.art ? '<img class="cover__img" loading="lazy" src="' + t.art + '" alt="">' : '') + '</div>' +
         '<div class="rank-item__meta"><p class="rank-item__name"></p><p class="rank-item__artist"></p></div>' +
-        '<span class="rank-item__trend">QQ 音乐</span>';
+        '<span class="rank-item__trend">热歌</span>';
       li.querySelector('.rank-item__name').textContent = t.title;
       li.querySelector('.rank-item__artist').textContent = t.artist;
       li.addEventListener('click', function () { P.setQueue(ids, i); });
@@ -821,7 +821,7 @@
     $('#artistModal').hidden = false;
     $('#scrim3').hidden = false;
     $('#artistName').textContent = t.artist;
-    $('#artistSub').textContent = t.source === 'audius' ? 'Audius 开源音乐人' :
+    $('#artistSub').textContent = t.source === 'audius' ? '独立音乐人' :
       (t.source === 'local' ? '绿音原创音乐人' : '绿音音乐人 · 完整音源');
     var cover = $('#artistCover');
     cover.style.background = 'linear-gradient(135deg,' + t.c1 + ',' + t.c2 + ')';
@@ -994,7 +994,7 @@
         var tl = new GT.Lyrics.Timeline(lines.map(function (l) {
           return { time: l.time, endTime: null, text: l.text, words: [] };
         }), lines.map(function (l) { return l.text; }).join('\n'));
-        var res = { timeline: tl, translation: null, wordSync: false, provider: '酷狗音乐' };
+        var res = { timeline: tl, translation: null, wordSync: false, provider: '高品质曲库' };
         state.lyricsCache[key] = res;
         if (cur && cur.id === key) applyLyrics(res);
       }).catch(function () {
@@ -1029,7 +1029,7 @@
           timeline: tl,
           translation: tr.length ? tr : null,
           wordSync: false,
-          provider: 'QQ 音乐'
+          provider: '绿音高品质'
         };
         state.lyricsCache[key] = res;
         if (cur && cur.id === key) applyLyrics(res);
@@ -1065,7 +1065,7 @@
           timeline: tl,
           translation: tr.length ? tr : null,
           wordSync: false,
-          provider: '网易云'
+          provider: '绿音云'
         };
         state.lyricsCache[key] = res;
         if (cur && cur.id === key) applyLyrics(res);
@@ -1631,7 +1631,7 @@
     $('#immTitle').textContent = track.title;
     $('#immArtist').textContent = track.artist + (track.album ? ' · ' + track.album : '');
     var tags = [track.genre, track.year,
-      track.source === 'audius' ? 'Audius 完整版' : (track.source === 'local' ? '绿音原创' : '完整音源'),
+      track.source === 'audius' ? '完整版' : (track.source === 'local' ? '绿音原创' : '完整音源'),
       state.vip ? 'VIP' : ''].filter(Boolean);
     $('#immMeta').innerHTML = tags.map(function (x) {
       return '<span class="imm-tag">' + escapeHTML(String(x)) + '</span>';
@@ -1723,10 +1723,10 @@
       if (!merged.length) toast('没有找到与“' + kw + '”匹配的歌曲');
       else {
         var A = GT.Api;
-        var backendHint = (A && !A.online && !neTracks.length && !kgTracks.length) ? '（后端离线，仅 iTunes + Audius）' : '';
-        toast('搜索结果：' + (neTracks.length ? '网易云 ' + neTracks.length + ' · ' : '') +
-          (kgTracks.length ? '酷狗 ' + kgTracks.length + ' · ' : '') +
-          'Audius ' + rs[2].length + ' · iTunes ' + rs[3].length + backendHint);
+        var backendHint = (A && !A.online && !neTracks.length && !kgTracks.length) ? '（后端离线，仅绿音曲库 + 开源曲库）' : '';
+        toast('搜索结果：' + (neTracks.length ? '热歌 ' + neTracks.length + ' · ' : '') +
+          (kgTracks.length ? '高品质 ' + kgTracks.length + ' · ' : '') +
+          '开放 ' + rs[2].length + ' · 绿音曲库 ' + rs[3].length + backendHint);
       }
     });
   }
@@ -2962,7 +2962,7 @@
 
     backendReady().then(function (on) {
       if (seq !== state.plqModalSeq) return;
-      if (!on || !Online) { paintQqPlaylistError(seq, '后端未连接，无法加载 QQ 音乐歌单'); return; }
+      if (!on || !Online) { paintQqPlaylistError(seq, '后端未连接，无法加载歌单'); return; }
       return Online.qqPlaylist(id).then(function (data) {
         if (seq !== state.plqModalSeq) return;
         if (!data) throw new Error('empty');
@@ -2976,7 +2976,7 @@
 
   function paintQqPlaylistError(seq, msg) {
     if (seq !== state.plqModalSeq) return;
-    $('#plqTitle').textContent = 'QQ 音乐歌单';
+    $('#plqTitle').textContent = '精选歌单';
     $('#plqMeta').textContent = '';
     $('#plqDesc').textContent = '';
     var box = $('#plqTracks');
@@ -2994,7 +2994,7 @@
     var coverEl = $('#plqCover');
     coverEl.innerHTML = '';
     coverEl.appendChild(coverImg(coverSrc, 'qqplaylist:' + data.id, (data.name || '?').charAt(0)));
-    $('#plqTitle').textContent = data.name || 'QQ 音乐歌单';
+    $('#plqTitle').textContent = data.name || '精选歌单';
     var metaParts = [
       data.creator || '',
       fmtCount(data.playCount) + ' 播放',
@@ -3115,7 +3115,7 @@
       el.textContent = '';
     }
     var hint = $('#nwsHint');
-    if (hint) hint.textContent = state.nws.offline ? '' : '网易云新歌榜 · 实时更新';
+    if (hint) hint.textContent = state.nws.offline ? '' : '新歌精选 · 实时更新';
   }
 
   function showNwsSkeleton(n) {
@@ -3159,7 +3159,7 @@
 
   function loadNeteaseHot() {
     if (!A || !A.online || !Online) {
-      toast('网易云曲库需后端在线');
+      toast('绿音云曲库需后端在线');
       return;
     }
     var prevTab = state.tab;
@@ -3183,7 +3183,7 @@
       state.tab = prevTab;
       setTabs();
       renderTracks();
-      toast('网易云曲库需后端在线');
+      toast('绿音云曲库需后端在线');
     });
   }
 
@@ -3202,12 +3202,12 @@
     }
     var seq = ++spNeteaseSeq;
     box.hidden = false;
-    box.innerHTML = '<p class="sp-label">网易云音乐</p><p class="onl-sp__hint">搜索中…</p>';
+    box.innerHTML = '<p class="sp-label">热歌精选</p><p class="onl-sp__hint">搜索中…</p>';
     Online.search(kw, 12).then(function (res) {
       if (seq !== spNeteaseSeq) return;
       var songs = (res && res.songs) || [];
       if (!songs.length) {
-        box.innerHTML = '<p class="sp-label">网易云音乐</p><p class="onl-sp__hint">暂无匹配结果</p>';
+        box.innerHTML = '<p class="sp-label">热歌精选</p><p class="onl-sp__hint">暂无匹配结果</p>';
         return;
       }
       renderNeteasePanel(box, songs);
@@ -3222,7 +3222,7 @@
     box.innerHTML = '';
     var label = document.createElement('p');
     label.className = 'sp-label';
-    label.textContent = '网易云音乐';
+    label.textContent = '热歌精选';
     box.appendChild(label);
     var listEl = document.createElement('div');
     listEl.className = 'onl-sp__list';
@@ -3509,7 +3509,7 @@
   var QUALITIES = [
     { k: '128k', name: '标准 128k' },
     { k: '320k', name: '高品质 320k' },
-    { k: 'FLAC', name: '无损 FLAC', vip: true }
+    { k: 'FLAC', name: '高品质 FLAC', vip: true }
   ];
 
   function openVip() {
@@ -3540,7 +3540,7 @@
   function cycleQuality() {
     var next = (state.qualityIdx + 1) % QUALITIES.length;
     if (QUALITIES[next].vip && !state.vip) {
-      toast('无损音质是 VIP 权益 — 点顶栏 VIP 体验开通');
+      toast('高品质音质是 VIP 权益 — 点顶栏 VIP 体验开通');
       next = 0;
     }
     state.qualityIdx = next;

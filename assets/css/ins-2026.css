@@ -1195,7 +1195,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
   }
   .side-item svg { width: 20px !important; height: 20px !important; }
   .side-item span { font-size: 10px !important; letter-spacing: 0 !important; }
-  .side-item.is-active { background: rgba(49, 194, 124, .12); color: var(--brand); }
+  .side-item.is-active { background: rgba(49, 194, 124, .12); color: var(--green); } /* P1: 臆造 token --brand 改接 var(--green) 体系 (TOKEN_AUDIT §1.2) */
 
   /* --- 播放器紧凑化 (P0 2026-12-29: 压到 60px 单行迷你条, 留安全区) --- */
   :root { --player-h: calc(60px + env(safe-area-inset-bottom, 0px)); }

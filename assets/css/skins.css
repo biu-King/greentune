@@ -295,3 +295,153 @@ html[data-theme="dark"][data-skin="rose"] body::before {
 /* 视觉走查美化 2026-12-29: 色板内衬圆角化, 与控件语言统一 */
 .accent-color::-webkit-color-swatch-wrapper { padding: 3px; }
 .accent-color::-webkit-color-swatch { border: none; border-radius: 7px; }
+
+/* ============================================================
+ * Code-B 2026-12-30 成就墙 tier token (ACHIEVEMENTS_SPEC §2)
+ * 5 档: common/rare/epic/legend/limited; 色只上徽章底圈/描边/进度条,
+ * 浅底小字号文本禁用彩色 (TOKEN_AUDIT §4 G3); 解锁态文字走 --text/--text-2
+ * ============================================================ */
+html {
+  --achv-common-a: #8ea4be; --achv-common-b: #b8c6d8;
+  --achv-rare-a: #4f8cff; --achv-rare-b: #4df2ff;
+  --achv-epic-a: #a06bff; --achv-epic-b: #ff7ad9;
+  --achv-legend-a: #ffb347; --achv-legend-b: #ffd76a;
+  --achv-limited-a: #ff6fa5; --achv-limited-b: #ffc2dd;
+}
+/* 浅色主题降级值: 同档加深, 保证描边/底圈在浅底可辨 */
+html:not([data-theme="dark"]) {
+  --achv-common-a: #5c7288; --achv-common-b: #8ba0b8;
+  --achv-rare-a: #2f6fd8; --achv-rare-b: #1898b0;
+  --achv-epic-a: #6a35c8; --achv-epic-b: #c8489a;
+  --achv-legend-a: #b06f14; --achv-legend-b: #c8961e;
+  --achv-limited-a: #d14b78; --achv-limited-b: #e87ba8;
+}
+
+/* ============================================================
+ * Code-B 2026-12-30 彩胶盘面皮肤 ×5 (COLORVINYL_SPEC §2, 命名 SKIN_NAMING × CEO 裁决映射)
+ * 追加于 skins.css 末尾, 保持「skins 晚于 ins-2026」遮蔽预期 (TOKEN_AUDIT §3.1)
+ * ============================================================ */
+html[data-skin="vinyl-cola"] {
+  --vy-face-a: #7e2f38; --vy-face-b: #4a1a22; --vy-groove: rgba(255, 235, 225, .06);
+  --vy-label: #f0dfc8; --vy-edge: rgba(255, 176, 150, .42);
+  --green: #e07a84 !important; --green-2: #b85a64 !important; --green-soft: rgba(224, 122, 132, .18) !important;
+  --accent: #f0a8ac !important; --accent-2: #f8d0b8 !important;
+  --pc-a: #c05a64; --pc-b: #e8a898; --pc-c: #f0c8b0;
+  --pc-glow: rgba(224, 122, 132, .45); --pc-cyan: rgba(240, 200, 176, .45);
+}
+html[data-skin="vinyl-glacier"] {
+  --vy-face-a: #6f9cc4; --vy-face-b: #3c5f88; --vy-groove: rgba(240, 250, 255, .07);
+  --vy-label: #eef5fc; --vy-edge: rgba(190, 230, 255, .5);
+  --green: #8fb8e0 !important; --green-2: #6f97b8 !important; --green-soft: rgba(143, 184, 224, .18) !important;
+  --accent: #b8d8f0 !important; --accent-2: #d6eaf8 !important;
+  --pc-a: #7fa8d0; --pc-b: #c8e4f2; --pc-c: #a8cfe8;
+  --pc-glow: rgba(143, 184, 224, .45); --pc-cyan: rgba(200, 228, 242, .45);
+}
+html[data-skin="vinyl-sunset"] {
+  --vy-face-a: #c96f42; --vy-face-b: #8e4a5e; --vy-groove: rgba(255, 240, 220, .06);
+  --vy-label: #f8e8d0; --vy-edge: rgba(255, 200, 150, .48);
+  --green: #e89a6a !important; --green-2: #c87a4c !important; --green-soft: rgba(232, 154, 106, .18) !important;
+  --accent: #f0b890 !important; --accent-2: #f8d0b8 !important;
+  --pc-a: #e08a5a; --pc-b: #f0b8a0; --pc-c: #e8a8b8;
+  --pc-glow: rgba(232, 154, 106, .45); --pc-cyan: rgba(232, 168, 184, .45);
+}
+html[data-skin="vinyl-orchid"] {
+  --vy-face-a: #5f4a88; --vy-face-b: #382a56; --vy-groove: rgba(235, 225, 255, .06);
+  --vy-label: #ece4f8; --vy-edge: rgba(200, 170, 255, .45);
+  --green: #b0a0e0 !important; --green-2: #8a76c0 !important; --green-soft: rgba(176, 160, 224, .18) !important;
+  --accent: #c8b8f0 !important; --accent-2: #e0d4f8 !important;
+  --pc-a: #9a86d8; --pc-b: #c8b8f0; --pc-c: #c0a8e0;
+  --pc-glow: rgba(176, 160, 224, .45); --pc-cyan: rgba(220, 200, 240, .45);
+}
+html[data-skin="vinyl-moss"] {
+  --vy-face-a: #5f7e52; --vy-face-b: #38502f; --vy-groove: rgba(235, 245, 225, .06);
+  --vy-label: #e8f0d8; --vy-edge: rgba(190, 230, 170, .42);
+  --green: #a8c890 !important; --green-2: #86a86c !important; --green-soft: rgba(168, 200, 144, .18) !important;
+  --accent: #c0d8a8 !important; --accent-2: #d8e8c8 !important;
+  --pc-a: #84a870; --pc-b: #c0d8a8; --pc-c: #b8d8a8;
+  --pc-glow: rgba(168, 200, 144, .45); --pc-cyan: rgba(208, 232, 192, .45);
+}
+/* 浅色主题强调色加深 (COLORVINYL_SPEC §2 各套浅色变体, 保证浅底小字对比) */
+html:not([data-theme="dark"])[data-skin="vinyl-cola"] { --green: #a8434f !important; --green-2: #8e3540 !important; --green-soft: rgba(168, 67, 79, .14) !important; }
+html:not([data-theme="dark"])[data-skin="vinyl-glacier"] { --green: #3a6ea8 !important; --green-2: #2f5a8c !important; --green-soft: rgba(58, 110, 168, .14) !important; }
+html:not([data-theme="dark"])[data-skin="vinyl-sunset"] { --green: #b0603a !important; --green-2: #96502e !important; --green-soft: rgba(176, 96, 58, .14) !important; }
+html:not([data-theme="dark"])[data-skin="vinyl-orchid"] { --green: #6a54a8 !important; --green-2: #574490 !important; --green-soft: rgba(106, 84, 168, .14) !important; }
+html:not([data-theme="dark"])[data-skin="vinyl-moss"] { --green: #4f7040 !important; --green-2: #3f5c33 !important; --green-soft: rgba(79, 112, 64, .14) !important; }
+
+/* 深色背景光晕随彩胶换色 */
+html[data-theme="dark"][data-skin="vinyl-cola"] body::before {
+  background:
+    radial-gradient(920px 620px at 10% -8%, rgba(190, 90, 100, .22), transparent 64%),
+    radial-gradient(860px 580px at 92% 4%, rgba(240, 160, 130, .16), transparent 64%),
+    radial-gradient(820px 600px at 50% 110%, rgba(126, 47, 56, .20), transparent 66%) !important;
+}
+html[data-theme="dark"][data-skin="vinyl-glacier"] body::before {
+  background:
+    radial-gradient(920px 620px at 10% -8%, rgba(111, 156, 196, .22), transparent 64%),
+    radial-gradient(860px 580px at 92% 4%, rgba(168, 207, 232, .16), transparent 64%),
+    radial-gradient(820px 600px at 50% 110%, rgba(60, 95, 136, .20), transparent 66%) !important;
+}
+html[data-theme="dark"][data-skin="vinyl-sunset"] body::before {
+  background:
+    radial-gradient(920px 620px at 10% -8%, rgba(201, 111, 66, .22), transparent 64%),
+    radial-gradient(860px 580px at 92% 4%, rgba(142, 74, 94, .18), transparent 64%),
+    radial-gradient(820px 600px at 50% 110%, rgba(240, 184, 144, .14), transparent 66%) !important;
+}
+html[data-theme="dark"][data-skin="vinyl-orchid"] body::before {
+  background:
+    radial-gradient(920px 620px at 10% -8%, rgba(95, 74, 136, .24), transparent 64%),
+    radial-gradient(860px 580px at 92% 4%, rgba(200, 170, 255, .14), transparent 64%),
+    radial-gradient(820px 600px at 50% 110%, rgba(56, 42, 86, .22), transparent 66%) !important;
+}
+html[data-theme="dark"][data-skin="vinyl-moss"] body::before {
+  background:
+    radial-gradient(920px 620px at 10% -8%, rgba(95, 126, 82, .22), transparent 64%),
+    radial-gradient(860px 580px at 92% 4%, rgba(184, 216, 168, .14), transparent 64%),
+    radial-gradient(820px 600px at 50% 110%, rgba(56, 80, 47, .20), transparent 66%) !important;
+}
+
+/* 盘面渲染 (COLORVINYL_SPEC §3): 特异度 0,1,1 胜 style.css .disc (0,1,0), 桌面盘面不加 !important;
+   但沉浸页 #immDisc 位于 .turntable, player-concept.css:469 .immersive .turntable .disc (0,3,0)!important
+   会遮蔽之 → 追加同级 !important 对抗层 (0,4,1); .disc__hole 同理对抗 player-concept.css:494/ins-2026.css:700;
+   ::after 已被光晕占用, 高光走 conic 背景层 */
+html[data-skin^="vinyl-"] .disc {
+  background:
+    conic-gradient(from 210deg, transparent 0 12%, var(--vy-edge) 18%, transparent 26% 100%),
+    repeating-radial-gradient(circle at 50% 50%, transparent 0 3px, var(--vy-groove) 3px 4px),
+    radial-gradient(circle at 50% 50%, var(--vy-face-b) 0 30%, var(--vy-face-a) 31% 62%, var(--vy-face-b) 63%);
+}
+html[data-skin^="vinyl-"] .immersive .turntable .disc {
+  background:
+    conic-gradient(from 210deg, transparent 0 12%, var(--vy-edge) 18%, transparent 26% 100%),
+    repeating-radial-gradient(circle at 50% 50%, transparent 0 3px, var(--vy-groove) 3px 4px),
+    radial-gradient(circle at 50% 50%, var(--vy-face-b) 0 30%, var(--vy-face-a) 31% 62%, var(--vy-face-b) 63%) !important;
+}
+html[data-skin^="vinyl-"] .disc__hole,
+html[data-skin^="vinyl-"] .immersive .turntable .disc__hole {
+  background: var(--vy-label) !important;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .12), 0 0 0 10px color-mix(in srgb, var(--vy-label) 55%, transparent) !important;
+}
+
+/* 降级 1: reduced-motion 盘面静止 (停 discSpin; 保留 vinyl-drag 手动拖拽, gtFloat/gtHalo 由 ins-2026 既有规则停) */
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin^="vinyl-"] .disc img { animation: none !important; }
+}
+/* 降级 2: 性能模式去 conic 高光层, 沟槽改 3 段静态环, 光晕停 (COLORVINYL_SPEC §4) */
+html[data-perf="on"][data-skin^="vinyl-"] .disc,
+html[data-perf="on"][data-skin^="vinyl-"] .immersive .turntable .disc {
+  background:
+    radial-gradient(circle at 50% 50%, transparent 0 34%, var(--vy-groove) 34% 35%, transparent 35% 66%, var(--vy-groove) 66% 67%, transparent 67%),
+    radial-gradient(circle at 50% 50%, var(--vy-face-b) 0 30%, var(--vy-face-a) 31% 62%, var(--vy-face-b) 63%) !important;
+}
+html[data-perf="on"][data-skin^="vinyl-"] .disc::after { display: none; }
+/* 降级 3: 不支持 color-mix 时标签圈外环回退固定 rgba */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  html[data-skin^="vinyl-"] .disc__hole,
+  html[data-skin^="vinyl-"] .immersive .turntable .disc__hole {
+    box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .12), 0 0 0 10px rgba(255, 255, 255, .35) !important;
+  }
+  html[data-skin^="vinyl-"]:not([data-theme="dark"]) .disc__hole,
+  html[data-skin^="vinyl-"]:not([data-theme="dark"]) .immersive .turntable .disc__hole {
+    box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .12), 0 0 0 10px rgba(120, 130, 150, .35) !important;
+  }
+}
