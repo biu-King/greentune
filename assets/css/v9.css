@@ -54,8 +54,11 @@ html[data-theme="dark"] .topbar {
   text-shadow: 0 1px 12px rgba(0, 0, 0, .55);
 }
 .slide__tag {
-  background: rgba(255, 255, 255, .16) !important;
+  background: rgba(20, 26, 40, .52) !important;
   border: 1px solid rgba(255, 255, 255, .38) !important;
+  /* 视觉走查 2026-12-29: 原 .16 白底叠亮图对比度不足, 加深玻璃 + 白字保证双主题可读 */
+  color: #fff !important;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .55);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   letter-spacing: .18em !important;

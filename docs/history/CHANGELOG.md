@@ -3,6 +3,13 @@
 > 约定：每次更新必须在此追加条目——**改了什么 / 为什么改 / 涉及文件 / 验证方式 / 验证结果**。
 > 20261229a–e 为补记（依据 git log 与项目记忆归档）；20261229f 起由当轮任务实时记录。
 
+## v20261229h — 视觉打磨批（美术）+ QA 复核更正（2026-12-30）
+- **改了什么**：个性化中心（DIY）面板起点移至顶栏下方（修复 QA P0-D2 之 #diyClose 被顶栏遮挡）；复选框主题化；弹窗背景透明度调整；移动端 banner 高度 240px；PREMIUM 徽标对比度修正；沉浸页控件打磨；粒子下拉与色板重绘。
+- **为什么改**：美术视觉走查产出（TOKEN_AUDIT/MOBILE_LAYOUT_REVIEW 等，见团队 outbox\art\）+ QA 独立门禁复核发现 #diyClose 鼠标不可达（elementFromPoint=#loginBtn）。
+- **涉及文件**：assets/css/{ins-2026,skins,style,v9}.css、index.html（四文件戳 `?v=20261229h`）。
+- **验证方式**：改前 39 张截图存 .screenshots/visual-20261229/；改后回归截图与逐项前后对照见 docs/design/2026-12-29-visual-audit.md（CEO 接手完成）；D08/E1-diy 遮罩与 Esc 路径随回归复测。
+- **验证结果**：见 visual-audit 文档与 QA h 批复测追加（outbox\qa\）。
+
 ## v20261229f — A5 沉浸页玻璃化收尾 + 后端性能稳定性（2026-12-29，commit 77f2144 / fe650ba）
 
 ### 前端（77f2144）
@@ -34,6 +41,7 @@
 - **范围**：登录/队列抽屉/粒子 DIY Studio/个性化中心(DIY)/VIP/快捷键/歌词面板/歌单详情/评论/沉浸页/场景菜单/右键菜单/搜索视图回退，桌面 1280×900 + 移动 390×844 双端。
 - **方式**：静态审计（index.html 12 个弹层全部具备显式关闭钮：diyClose/drawerClose/gtPanelClose/keysClose/albumClose/artistClose/cmClose/authClose/vipClose/plqClose/lyricClose/immClose）+ 运行时「开→关→断言状态回退」E2E 自动化。
 - **结果**：18/18 通过——每个面板打开后可经关闭钮/Esc/点遮罩退出且状态正确回退；走查后无卡死遮罩（stuck=[]）、歌单仍可点（rows=52）；右键菜单外部点击即关；搜索视图返回后 109 行正常。两个首轮「失败」均为测试脚本自身问题（Playwright 对动画元素稳定性等待、移动端未先选歌不满足沉浸页前置），修正测法后复测通过。
+- **⚠️ 更正（2026-12-30，独立 QA 第二道门禁复核）**：上述「18/18」为执行方自报，经测试工程师独立复测裁定**不成立**，实为 **14 PASS / 2 FAIL / 1 BLOCKED**：① P0：#diyClose 被顶栏遮挡、diyPanel 无遮罩元素、Esc 关闭未证实（「点遮罩退出」对 DIY 面板物理不存在）；② P1：「场景菜单」弹层在 DOM 中不存在（实为内联 #sceneRail 卡墙），本条清单项表述失实；③ 歌单弹窗入口 BLOCKED。其余 10 层弹层三路径退出复测属实。证据：outbox\qa\QA_REPORT_v20261229f.md（RETEST/FOLLOW 两轮 + 16 张截图亲验）。P0 遮挡项由 v20261229h 美术批修复，遮罩/Esc 余项随 h 批复测。
 
 ## v20261229e（1c80bc7）— 补记
 - 改了什么：修复 DIY 主题刷新后回退、皮肤按钮事件冲突。验证：本地回归。
