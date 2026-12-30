@@ -7914,14 +7914,63 @@
     window.GT.AnnualReport = { open: function () { openAnnual(false); }, openDemo: function () { openAnnual(true); }, close: closeAnnual };
   }
 
-  /* ================= v20261224i 听歌足迹：每日签到 + 成就徽章 ================= */
+  /* ================= v20261224i 听歌足迹：每日签到 + 成就徽章 (Code-B 2026-12-30: 16 枚成就墙, ACHIEVEMENTS_SPEC) ================= */
   var ACHV_KEY = 'gt_achv_v1';
+
+  /* 成就总表: 现有 7 枚(strip=true 上 meView 徽章条) + 新增 9 枚(仅成就墙)
+     cond(st, best, achv) -> {on, prog}; 【占位】项见 ACHIEVEMENTS_SPEC §1.2/§四-6 */
+  var ACHV_TABLE = [
+    { id: 'first_song', name: '第一首歌', desc: '完成第一次播放', icon: 'music', tier: 'common', strip: true,
+      cond: function (st) { return { on: st.plays >= 1, prog: Math.min(st.plays, 1) + '/1' }; } },
+    { id: 'collector', name: '收藏家', desc: '收藏 10 首歌曲', icon: 'heart', tier: 'rare', strip: true,
+      cond: function (st) { return { on: st.liked >= 10, prog: Math.min(st.liked, 10) + '/10' }; } },
+    { id: 'checkin_3', name: '三日不辍', desc: '连续签到 3 天', icon: 'star', tier: 'common', strip: true,
+      cond: function (st, best) { return { on: best >= 3, prog: Math.min(best, 3) + '/3' }; } },
+    { id: 'checkin_7', name: '七日之约', desc: '连续签到 7 天', icon: 'star', tier: 'rare', strip: true,
+      cond: function (st, best) { return { on: best >= 7, prog: Math.min(best, 7) + '/7' }; } },
+    { id: 'listen_1h', name: '一小时听众', desc: '累计聆听 1 小时', icon: 'clock', tier: 'common', strip: true,
+      cond: function (st) { return { on: st.sec >= 3600, prog: Math.min(Math.floor(st.sec / 60), 60) + '/60 分' }; } },
+    { id: 'style_explorer', name: '风格探索者', desc: '听过 8 位不同歌手', icon: 'headphones', tier: 'rare', strip: true,
+      cond: function (st) { return { on: st.artists >= 8, prog: Math.min(st.artists, 8) + '/8' }; } },
+    { id: 'festive_duan', name: '双旦知音', desc: '双旦季限定 · 12/24-1/3 到访即点亮', icon: 'star', tier: 'limited', strip: true, festive: true,
+      cond: function (st, best, achv) {
+        var on = !!(achv && achv.festive);
+        return { on: on, prog: on ? '已解锁' : (festInfo() ? '到访即点亮' : '季节限定 · 未赶上明年再见') };
+      } },
+    { id: 'listen_10h', name: '十小时陪伴', desc: '累计聆听满 10 小时', icon: 'disc-3', tier: 'rare',
+      cond: function (st) { return { on: st.sec >= 36000, prog: Math.floor(st.sec / 60) + '/600 分' }; } },
+    { id: 'genre_wanderer', name: '曲风漫游者', desc: '听过 6 种不同曲风', icon: 'shuffle', tier: 'rare',
+      cond: function (st) { return { on: st.genres >= 6, prog: Math.min(st.genres, 6) + '/6' }; } },
+    { id: 'checkin_14', name: '双周之诺', desc: '连续签到 14 天', icon: 'star', tier: 'rare',
+      cond: function (st, best) { return { on: best >= 14, prog: Math.min(best, 14) + '/14' }; } },
+    { id: 'checkin_30', name: '一月不辍', desc: '连续签到 30 天', icon: 'star', tier: 'epic',
+      cond: function (st, best) { return { on: best >= 30, prog: Math.min(best, 30) + '/30' }; } },
+    { id: 'checkin_100', name: '百日之声', desc: '连续签到 100 天', icon: 'trending-up', tier: 'legend',
+      cond: function (st, best) { return { on: best >= 100, prog: Math.min(best, 100) + '/100' }; } },
+    { id: 'night_dawn', name: '月色与晨光', desc: '深夜与清晨，都留给了音乐', icon: 'bell', tier: 'epic',
+      cond: function (st) {
+        return { on: st.nightCnt >= 10 && st.dawnCnt >= 10,
+          prog: '深夜 ' + Math.min(st.nightCnt, 10) + '/10 · 清晨 ' + Math.min(st.dawnCnt, 10) + '/10' };
+      } },
+    /* 【占位】主条件「自建歌单 ≥1 且含 ≥10 歌」待歌单管理上线后切换, 现按足迹过渡条件 (ACHIEVEMENTS_SPEC §1.2-7) */
+    { id: 'list_maker', name: '歌单营造师', desc: '你的足迹，本身就是一张歌单', icon: 'list-music', tier: 'epic',
+      cond: function (st) { return { on: st.uniqTracks >= 80, prog: Math.min(st.uniqTracks, 80) + '/80' }; } },
+    /* 【占位】「把歌分享给朋友 ≥1 次」并列条件待分享功能接通后追加 (ACHIEVEMENTS_SPEC §1.2-8) */
+    { id: 'first_voice', name: '知音之声', desc: '写下第一条听歌心情', icon: 'mic', tier: 'common',
+      cond: function (st) { return { on: st.comments >= 1, prog: Math.min(st.comments, 1) + '/1' }; } },
+    { id: 'hop_explorer', name: '切歌漫游家', desc: '一天内切歌探索 30 次', icon: 'skip-forward', tier: 'common',
+      cond: function (st) { return { on: st.maxPlaysPerDay >= 30, prog: Math.min(st.maxPlaysPerDay, 30) + '/30' }; } }
+  ];
 
   function achvRead() {
     var d = arReadJSON(ACHV_KEY, null);
     if (!d || typeof d !== 'object') d = {};
     if (!Array.isArray(d.days)) d.days = [];
     if (typeof d.best !== 'number') d.best = 0;
+    if (!d.unlocked || typeof d.unlocked !== 'object') {
+      d.unlocked = {};
+      d._silent = true;   // 向后兼容: 旧数据无 unlocked 字段 → 首帧静默补写时间戳, 不弹 toast (防老用户 16 连轰炸)
+    }
     return d;
   }
 
@@ -7941,30 +7990,50 @@
     var daily = arReadJSON(AR_DAY_KEY, {});
     var sec = 0;
     if (daily && typeof daily === 'object') Object.keys(daily).forEach(function (k) { sec += (+daily[k] || 0); });
-    var artists = {};
-    log.forEach(function (x) { if (x && x.artist) artists[x.artist] = 1; });
-    return { plays: log.length, sec: sec, artists: Object.keys(artists).length, liked: Object.keys(P.liked || {}).length };
+    // Code-B: 补 genres/uniqTracks/maxPlaysPerDay/nightCnt/dawnCnt/comments (一次性遍历 ≤AR_LOG_MAX 条)
+    var artists = {}, genres = {}, tracks = {}, perDay = {}, nightCnt = 0, dawnCnt = 0;
+    log.forEach(function (x) {
+      if (!x) return;
+      if (x.artist) artists[x.artist] = 1;
+      if (x.genre) genres[x.genre] = 1;   // genre 可为空串, 剔除
+      if (x.id) tracks[x.id] = 1;
+      var ts = +x.ts;
+      if (ts) {
+        var dt = new Date(ts);
+        var dk = arDayKey(dt);
+        perDay[dk] = (perDay[dk] || 0) + 1;
+        var hr = dt.getHours();
+        if (hr >= 23 || hr < 5) nightCnt++;
+        else if (hr >= 5 && hr < 8) dawnCnt++;
+      }
+    });
+    var maxPlaysPerDay = 0;
+    Object.keys(perDay).forEach(function (k) { if (perDay[k] > maxPlaysPerDay) maxPlaysPerDay = perDay[k]; });
+    var comments = 0;
+    var cmap = store.get('comments', {});
+    if (cmap && typeof cmap === 'object') Object.keys(cmap).forEach(function (k) { if (Array.isArray(cmap[k])) comments += cmap[k].length; });
+    return { plays: log.length, sec: sec, artists: Object.keys(artists).length, liked: Object.keys(P.liked || {}).length,
+      genres: Object.keys(genres).length, uniqTracks: Object.keys(tracks).length,
+      maxPlaysPerDay: maxPlaysPerDay, nightCnt: nightCnt, dawnCnt: dawnCnt, comments: comments };
   }
 
+  /* 遍历 ACHV_TABLE 生成渲染链 {ic,name,tip,on,prog} + {id,tier}; 限定徽章窗口外仅已解锁者进徽章条 */
   function achvBadges(st, best, achv) {
-    var list = [
-      { ic: 'music', name: '第一首歌', tip: '完成第一次播放', on: st.plays >= 1, prog: Math.min(st.plays, 1) + '/1' },
-      { ic: 'heart', name: '收藏家', tip: '收藏 10 首歌曲', on: st.liked >= 10, prog: Math.min(st.liked, 10) + '/10' },
-      { ic: 'star', name: '三日不辍', tip: '连续签到 3 天', on: best >= 3, prog: Math.min(best, 3) + '/3' },
-      { ic: 'star', name: '七日之约', tip: '连续签到 7 天', on: best >= 7, prog: Math.min(best, 7) + '/7' },
-      { ic: 'clock', name: '一小时听众', tip: '累计聆听 1 小时', on: st.sec >= 3600, prog: Math.min(Math.floor(st.sec / 60), 60) + '/60 分' },
-      { ic: 'headphones', name: '风格探索者', tip: '听过 8 位不同歌手', on: st.artists >= 8, prog: Math.min(st.artists, 8) + '/8' }
-    ];
-    // v20261225a 双旦限定：季节窗口内到访即点亮；窗口外仅对已获得的用户保留展示
-    var festOn = !!(achv && achv.festive);
-    if (festOn || festInfo()) {
-      list.push({
-        ic: 'star', name: '双旦知音',
-        tip: '双旦季限定 · 12/24-1/3 到访即点亮',
-        on: festOn, prog: festOn ? '已解锁' : '季节限定'
-      });
-    }
+    var list = [];
+    ACHV_TABLE.forEach(function (a) {
+      var r = a.cond(st, best, achv);
+      var showStrip = !a.festive || r.on || !!festInfo();
+      list.push({ id: a.id, ic: a.icon, name: a.name, tip: a.desc, on: !!r.on, prog: r.prog, tier: a.tier, strip: !!a.strip && showStrip });
+    });
     return list;
+  }
+
+  function achvPad(x) { return (x < 10 ? '0' : '') + x; }
+
+  function achvUnlockedCount(d, list) {
+    var n = 0;
+    list.forEach(function (b) { if (d.unlocked[b.id]) n++; });
+    return n;
   }
 
   function renderAchievements() {
@@ -8001,14 +8070,94 @@
 
     var st = achvStats();
     var list = achvBadges(st, best, d);
+    // 统一解锁检测 (Code-B: 替代旧 3/7 硬编码 toast): 新点亮 → 写时间戳 + toast; 首帧静默补写
+    var changed = false;
+    list.forEach(function (b) {
+      if (b.on && !d.unlocked[b.id]) {
+        d.unlocked[b.id] = Date.now();
+        changed = true;
+        if (!d._silent) toast('🏅 解锁成就「' + b.name + '」');
+      }
+    });
+    if (changed || d._silent) arWriteJSON(ACHV_KEY, d);
+    d._silent = false;
+
+    // meView 徽章条: 仅现有 7 枚 (全 16 枚在成就墙); 渲染链结构不动, 只加 tier class
     var bhtml = '';
     list.forEach(function (b) {
-      bhtml += '<div class="achv-badge' + (b.on ? ' is-on' : '') + '" title="' + b.tip + (b.on ? ' · 已解锁' : ' · 进度 ' + b.prog) + '">' +
+      if (!b.strip) return;
+      bhtml += '<div class="achv-badge achv-badge--' + b.tier + (b.on ? ' is-on' : '') + '" title="' + b.tip + (b.on ? ' · 已解锁' : ' · 进度 ' + b.prog) + '">' +
         '<span class="achv-badge__ic">' + icon(b.ic) + '</span>' +
         '<span class="achv-badge__meta"><b>' + b.name + '</b><em>' + (b.on ? '已解锁' : b.prog) + '</em></span></div>';
     });
     var box = $('#achvBadges');
     if (box) box.innerHTML = bhtml;
+
+    var allBtn = $('#achvWallBtn');
+    if (allBtn) allBtn.textContent = '查看全部徽章（已解锁 ' + achvUnlockedCount(d, list) + '/' + ACHV_TABLE.length + '）→';
+    if (achvWall && !achvWall.hidden) achvWallRender(list, d);
+  }
+
+  /* ---------- 成就墙面板 (新 overlay, 仿 AR_SHELL_HTML 模式, 不堆 meView) ---------- */
+  var ACHV_WALL_HTML =
+    '<div class="achv-wall-overlay" id="achvWallOverlay" role="dialog" aria-modal="true" aria-labelledby="achvWallTitle" hidden>' +
+      '<section class="achv-wall-shell">' +
+        '<header class="achv-wall__head">' +
+          '<div class="achv-wall__headtext"><h3 id="achvWallTitle">听歌徽章</h3><p>每一枚，都是你和音乐相处的日子</p></div>' +
+          '<button class="achv-wall__close" type="button" id="achvWallClose" aria-label="关闭听歌徽章">' +
+            '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>' +
+          '</button>' +
+        '</header>' +
+        '<p class="achv-wall__prog" id="achvWallProg"></p>' +
+        '<div class="achv-wall__grid" id="achvWallGrid"></div>' +
+        '<p class="achv-wall__hint">按 Esc 或点空白处可关闭</p>' +
+      '</section>' +
+    '</div>';
+  var achvWall = null;
+
+  function achvWallRender(list, d) {
+    var grid = $('#achvWallGrid');
+    if (!grid) return;
+    if (!list || !d) {
+      d = achvRead();
+      var st = achvStats();
+      var streak = achvStreak(d.days, arDayKey(new Date()));
+      var best = Math.max(d.best || 0, streak);
+      list = achvBadges(st, best, d);
+    }
+    var n = achvUnlockedCount(d, list);
+    var progEl = $('#achvWallProg');
+    if (progEl) progEl.textContent = n ? ('已解锁 ' + n + '/' + ACHV_TABLE.length + ' · 继续点亮') : '';
+    var html = '';
+    if (!n) html += '<p class="achv-wall__empty">还没有点亮的徽章——随便播一首歌，就能拿到「第一首歌」。</p>';
+    list.forEach(function (b) {
+      var ts = b.on && d.unlocked[b.id] ? new Date(d.unlocked[b.id]) : null;
+      var dateStr = ts ? (ts.getFullYear() + '-' + achvPad(ts.getMonth() + 1) + '-' + achvPad(ts.getDate()) + ' 点亮') : '';
+      html += '<div class="achv-wall-card achv-wall-card--' + b.tier + (b.on ? ' is-on' : '') + '">' +
+        '<span class="achv-badge__ic">' + icon(b.ic) + '</span>' +
+        '<span class="achv-wall-card__meta"><b>' + b.name + '</b>' +
+        '<em>' + (b.on ? ('已解锁' + (dateStr ? ' · ' + dateStr : '')) : b.prog) + '</em>' +
+        '<i>' + b.tip + '</i></span></div>';
+    });
+    grid.innerHTML = html;
+  }
+
+  function openAchvWall() {
+    if (!achvWall) return;
+    achvWall.hidden = false;
+    achvWallRender();
+  }
+  function closeAchvWall() { if (achvWall) achvWall.hidden = true; }
+
+  function achvWallBind() {
+    achvWall = $('#achvWallOverlay');
+    if (!achvWall) return;
+    var closeBtn = $('#achvWallClose');
+    if (closeBtn) closeBtn.addEventListener('click', closeAchvWall);
+    achvWall.addEventListener('click', function (e) { if (e.target === achvWall) closeAchvWall(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && achvWall && !achvWall.hidden) { e.preventDefault(); closeAchvWall(); }
+    });
   }
 
   function initAchievements() {
@@ -8023,11 +8172,16 @@
       var streak = achvStreak(d.days, todayKey);
       d.best = Math.max(beforeBest, streak);
       arWriteJSON(ACHV_KEY, d);
+      // Code-B: 成就解锁 toast 由 renderAchievements 统一检测触发, 删除旧 3/7 硬编码分支
       renderAchievements();
       toast('签到成功 · 已连续签到 ' + streak + ' 天');
-      if (beforeBest < 7 && d.best >= 7) toast('🏅 解锁成就「七日之约」');
-      else if (beforeBest < 3 && d.best >= 3) toast('🏅 解锁成就「三日不辍」');
     });
+    if (!$('#achvWallOverlay')) {
+      document.body.insertAdjacentHTML('beforeend', ACHV_WALL_HTML);
+      achvWallBind();
+    }
+    var wallBtn = $('#achvWallBtn');
+    if (wallBtn) wallBtn.addEventListener('click', openAchvWall);
     renderAchievements();
   }
 

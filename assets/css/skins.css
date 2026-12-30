@@ -295,3 +295,24 @@ html[data-theme="dark"][data-skin="rose"] body::before {
 /* 视觉走查美化 2026-12-29: 色板内衬圆角化, 与控件语言统一 */
 .accent-color::-webkit-color-swatch-wrapper { padding: 3px; }
 .accent-color::-webkit-color-swatch { border: none; border-radius: 7px; }
+
+/* ============================================================
+ * Code-B 2026-12-30 成就墙 tier token (ACHIEVEMENTS_SPEC §2)
+ * 5 档: common/rare/epic/legend/limited; 色只上徽章底圈/描边/进度条,
+ * 浅底小字号文本禁用彩色 (TOKEN_AUDIT §4 G3); 解锁态文字走 --text/--text-2
+ * ============================================================ */
+html {
+  --achv-common-a: #8ea4be; --achv-common-b: #b8c6d8;
+  --achv-rare-a: #4f8cff; --achv-rare-b: #4df2ff;
+  --achv-epic-a: #a06bff; --achv-epic-b: #ff7ad9;
+  --achv-legend-a: #ffb347; --achv-legend-b: #ffd76a;
+  --achv-limited-a: #ff6fa5; --achv-limited-b: #ffc2dd;
+}
+/* 浅色主题降级值: 同档加深, 保证描边/底圈在浅底可辨 */
+html:not([data-theme="dark"]) {
+  --achv-common-a: #5c7288; --achv-common-b: #8ba0b8;
+  --achv-rare-a: #2f6fd8; --achv-rare-b: #1898b0;
+  --achv-epic-a: #6a35c8; --achv-epic-b: #c8489a;
+  --achv-legend-a: #b06f14; --achv-legend-b: #c8961e;
+  --achv-limited-a: #d14b78; --achv-limited-b: #e87ba8;
+}
