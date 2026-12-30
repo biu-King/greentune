@@ -149,13 +149,14 @@
   function bindGroup(groupId, attr, onChange) {
     var g = $(groupId);
     if (!g) return;
-    g.querySelectorAll('button').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var v = b.getAttribute(attr);
-        g.querySelectorAll('button').forEach(function (x) { x.classList.remove('is-active'); });
-        b.classList.add('is-active');
-        onChange(v);
-      });
+    // Code-B 2026-12-30: 事件委托 —— 皮肤格由 app.js SKINS 同源动态生成, 逐按钮绑定会漏新卡 (修 D6 清单漂移的配套)
+    g.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('button[' + attr + ']') : null;
+      if (!b || !g.contains(b)) return;
+      var v = b.getAttribute(attr);
+      g.querySelectorAll('button').forEach(function (x) { x.classList.remove('is-active'); });
+      b.classList.add('is-active');
+      onChange(v);
     });
   }
 

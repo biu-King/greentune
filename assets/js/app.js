@@ -5603,19 +5603,43 @@
   }
 
   /* ============ 用户自定义主题皮肤 + 背景粒子 ============ */
+  /* Code-B 2026-12-30: s1/s2 = 皮肤卡色点; 皮肤格(meView)与 DIY 中心皮肤列表由 SKINS 同源生成 (修 COPY_AUDIT D6 11 vs 6 漂移)
+     彩胶 5 套: 色板 COLORVINYL_SPEC §2 × 命名 SKIN_NAMING §一, CEO 裁决映射 可乐旋胶↔cola / 樱酪大理石↔glacier / 极光泼胶↔orchid / 薄荷汽水↔moss / 落日渐变↔sunset */
   var SKINS = {
-    aurora: { name: '深空极光', theme: 'dark', pcolors: ['#86a9ff', '#93e3e6'] },
-    violet: { name: '星云紫', theme: 'dark', pcolors: ['#b7a2ff', '#f2a9d6'] },
-    sakura: { name: '樱粉', theme: 'dark', pcolors: ['#ffa9c6', '#ffd3d9'] },
-    forest: { name: '森绿', theme: 'dark', pcolors: ['#94e3c1', '#93e3e6'] },
-    amber: { name: '暗金', theme: 'dark', pcolors: ['#ffd29a', '#ffb7a1'] },
-    mono: { name: '极简黑', theme: 'dark', pcolors: ['#c9d3e8', '#eef2ff'] },
-    light: { name: '极简白', theme: 'light', pcolors: ['#5b8def', '#7cc7f5'] },
-    peach: { name: '蜜桃', theme: 'dark', pcolors: ['#ffb8a0', '#ffd8b8'] },
-    mist: { name: '雾霾蓝', theme: 'dark', pcolors: ['#a8c8e0', '#c8dff0'] },
-    mint: { name: '薄荷', theme: 'dark', pcolors: ['#9fe8d0', '#b8f0e6'] },
-    rose: { name: '玫瑰金', theme: 'dark', pcolors: ['#f0b0c4', '#f8d0dc'] }
+    aurora: { name: '深空极光', theme: 'dark', pcolors: ['#86a9ff', '#93e3e6'], s1: '#4f8cff', s2: '#4df2ff' },
+    violet: { name: '星云紫', theme: 'dark', pcolors: ['#b7a2ff', '#f2a9d6'], s1: '#a06bff', s2: '#ff7ad9' },
+    sakura: { name: '樱粉', theme: 'dark', pcolors: ['#ffa9c6', '#ffd3d9'], s1: '#ff6fa5', s2: '#ffc2dd' },
+    forest: { name: '森绿', theme: 'dark', pcolors: ['#94e3c1', '#93e3e6'], s1: '#39d98a', s2: '#4df2ff' },
+    amber: { name: '暗金', theme: 'dark', pcolors: ['#ffd29a', '#ffb7a1'], s1: '#ffb347', s2: '#ffd76a' },
+    mono: { name: '极简黑', theme: 'dark', pcolors: ['#c9d3e8', '#eef2ff'], s1: '#cfd8ee', s2: '#ffffff' },
+    light: { name: '极简白', theme: 'light', pcolors: ['#5b8def', '#7cc7f5'], s1: '#3b82f6', s2: '#e2e8f0' },
+    peach: { name: '蜜桃', theme: 'dark', pcolors: ['#ffb8a0', '#ffd8b8'], s1: '#ff9f8a', s2: '#ffd0a6' },
+    mist: { name: '雾霾蓝', theme: 'dark', pcolors: ['#a8c8e0', '#c8dff0'], s1: '#8fb8d8', s2: '#b8d8e8' },
+    mint: { name: '薄荷', theme: 'dark', pcolors: ['#9fe8d0', '#b8f0e6'], s1: '#7fe0c0', s2: '#9fe8e0' },
+    rose: { name: '玫瑰金', theme: 'dark', pcolors: ['#f0b0c4', '#f8d0dc'], s1: '#e8a0b8', s2: '#f2c0d0' },
+    'vinyl-cola': { name: '可乐旋胶', theme: 'dark', pcolors: ['#e8a8ac', '#f0c8b0'], s1: '#c05a64', s2: '#e8a898' },
+    'vinyl-glacier': { name: '樱酪大理石', theme: 'dark', pcolors: ['#a8cfe8', '#c8e4f2'], s1: '#7fa8d0', s2: '#c8e4f2' },
+    'vinyl-sunset': { name: '落日渐变', theme: 'dark', pcolors: ['#f0b890', '#e8a8b8'], s1: '#e08a5a', s2: '#f0b8a0' },
+    'vinyl-orchid': { name: '极光泼胶', theme: 'dark', pcolors: ['#c0a8e0', '#dcc8f0'], s1: '#9a86d8', s2: '#c8b8f0' },
+    'vinyl-moss': { name: '薄荷汽水', theme: 'dark', pcolors: ['#b8d8a8', '#d0e8c0'], s1: '#84a870', s2: '#c0d8a8' }
   };
+
+  /* meView 皮肤格与 DIY 中心皮肤列表同源生成 (attr: data-skin / data-diy-skin) */
+  function skinCardsHTML(attr) {
+    var html = '';
+    Object.keys(SKINS).forEach(function (k) {
+      var s = SKINS[k];
+      html += '<button class="skin-card" type="button" ' + attr + '="' + k + '" style="--s1:' + s.s1 + ';--s2:' + s.s2 + '">' +
+        '<i class="skin-card__dot"></i>' + s.name + '</button>';
+    });
+    return html;
+  }
+  function buildSkinGrids() {
+    var g = $('#skinGrid');
+    if (g) g.innerHTML = skinCardsHTML('data-skin');
+    var dg = $('#diySkinGrid');
+    if (dg) dg.innerHTML = skinCardsHTML('data-diy-skin');
+  }
 
   /* 颜色工具: 自定义主题色 */
   function _hex2rgb(h) {
@@ -6807,6 +6831,7 @@
       s.addEventListener('click', function () { setAccent(s.getAttribute('data-accent')); });
     });
     // 主题皮肤选择(个人中心): 排除 DIY 中心面板的按钮(它们用 data-diy-skin, 由 diy-center 自己绑定)
+    buildSkinGrids();   // Code-B: 两处皮肤格由 SKINS 同源生成, 先建格再绑事件
     $$('.skin-card:not([data-diy-skin])').forEach(function (c) {
       c.addEventListener('click', function () {
         var k = c.getAttribute('data-skin');
