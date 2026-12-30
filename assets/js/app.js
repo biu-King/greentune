@@ -1302,7 +1302,7 @@
         toast('📝 已加载本地歌词: ' + entry.song);
       } else {
         lyricState.timeline = null;
-        setLyricHTML('<p class="lyric__pending">暂无歌词（试试 python tools/fetch_lyrics.py "' + cur.title + '" "' + cur.artist + '"）</p>');
+        setLyricHTML('<p class="lyric__pending">暂无歌词 · 绿音正在为这首歌寻找歌词，也可以换一首试试</p>');
         $('#lyricBadge').textContent = '无歌词';
       }
     });
