@@ -400,15 +400,24 @@ html[data-theme="dark"][data-skin="vinyl-moss"] body::before {
     radial-gradient(820px 600px at 50% 110%, rgba(56, 80, 47, .20), transparent 66%) !important;
 }
 
-/* 盘面渲染 (COLORVINYL_SPEC §3): 特异度 0,1,1 胜 style.css .disc (0,1,0), 盘面不加 !important;
-   .disc__hole 因 ins-2026.css:700-701 带 !important 必须同级对抗; ::after 已被光晕占用, 高光走 conic 背景层 */
+/* 盘面渲染 (COLORVINYL_SPEC §3): 特异度 0,1,1 胜 style.css .disc (0,1,0), 桌面盘面不加 !important;
+   但沉浸页 #immDisc 位于 .turntable, player-concept.css:469 .immersive .turntable .disc (0,3,0)!important
+   会遮蔽之 → 追加同级 !important 对抗层 (0,4,1); .disc__hole 同理对抗 player-concept.css:494/ins-2026.css:700;
+   ::after 已被光晕占用, 高光走 conic 背景层 */
 html[data-skin^="vinyl-"] .disc {
   background:
     conic-gradient(from 210deg, transparent 0 12%, var(--vy-edge) 18%, transparent 26% 100%),
     repeating-radial-gradient(circle at 50% 50%, transparent 0 3px, var(--vy-groove) 3px 4px),
     radial-gradient(circle at 50% 50%, var(--vy-face-b) 0 30%, var(--vy-face-a) 31% 62%, var(--vy-face-b) 63%);
 }
-html[data-skin^="vinyl-"] .disc__hole {
+html[data-skin^="vinyl-"] .immersive .turntable .disc {
+  background:
+    conic-gradient(from 210deg, transparent 0 12%, var(--vy-edge) 18%, transparent 26% 100%),
+    repeating-radial-gradient(circle at 50% 50%, transparent 0 3px, var(--vy-groove) 3px 4px),
+    radial-gradient(circle at 50% 50%, var(--vy-face-b) 0 30%, var(--vy-face-a) 31% 62%, var(--vy-face-b) 63%) !important;
+}
+html[data-skin^="vinyl-"] .disc__hole,
+html[data-skin^="vinyl-"] .immersive .turntable .disc__hole {
   background: var(--vy-label) !important;
   box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .12), 0 0 0 10px color-mix(in srgb, var(--vy-label) 55%, transparent) !important;
 }
@@ -418,18 +427,21 @@ html[data-skin^="vinyl-"] .disc__hole {
   html[data-skin^="vinyl-"] .disc img { animation: none !important; }
 }
 /* 降级 2: 性能模式去 conic 高光层, 沟槽改 3 段静态环, 光晕停 (COLORVINYL_SPEC §4) */
-html[data-perf="on"][data-skin^="vinyl-"] .disc {
+html[data-perf="on"][data-skin^="vinyl-"] .disc,
+html[data-perf="on"][data-skin^="vinyl-"] .immersive .turntable .disc {
   background:
     radial-gradient(circle at 50% 50%, transparent 0 34%, var(--vy-groove) 34% 35%, transparent 35% 66%, var(--vy-groove) 66% 67%, transparent 67%),
-    radial-gradient(circle at 50% 50%, var(--vy-face-b) 0 30%, var(--vy-face-a) 31% 62%, var(--vy-face-b) 63%);
+    radial-gradient(circle at 50% 50%, var(--vy-face-b) 0 30%, var(--vy-face-a) 31% 62%, var(--vy-face-b) 63%) !important;
 }
 html[data-perf="on"][data-skin^="vinyl-"] .disc::after { display: none; }
 /* 降级 3: 不支持 color-mix 时标签圈外环回退固定 rgba */
 @supports not (color: color-mix(in srgb, red, blue)) {
-  html[data-skin^="vinyl-"] .disc__hole {
+  html[data-skin^="vinyl-"] .disc__hole,
+  html[data-skin^="vinyl-"] .immersive .turntable .disc__hole {
     box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .12), 0 0 0 10px rgba(255, 255, 255, .35) !important;
   }
-  html[data-skin^="vinyl-"]:not([data-theme="dark"]) .disc__hole {
+  html[data-skin^="vinyl-"]:not([data-theme="dark"]) .disc__hole,
+  html[data-skin^="vinyl-"]:not([data-theme="dark"]) .immersive .turntable .disc__hole {
     box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .12), 0 0 0 10px rgba(120, 130, 150, .35) !important;
   }
 }
