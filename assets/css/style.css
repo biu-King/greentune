@@ -2341,7 +2341,10 @@ body[data-player-style="clean"] .ctrl--play { background: #0f172a !important; co
 .diy-group h4 { margin: 0 0 10px; font-size: 13px; color: var(--text-dim, #9aa); font-weight: 600; }
 .diy-group .seg-group, .diy-group .skin-grid { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (prefers-reduced-motion: reduce) { .diy-panel { animation: none; } }
-@media (max-width: 640px) { .diy-panel { width: 100vw; } }
+/* P0-D2 2026-12-30: 移动端面板不再满宽盖死遮罩 —— 留 28px 遮罩可点区, 点外关闭(C16)可用 */
+@media (max-width: 640px) {
+  .diy-panel { width: calc(100vw - 28px); border-radius: 12px 0 0 12px; }
+}
 
 /* A1 2026-12-29 顶栏 DIY 入口: 仅桌面显示, 移动端「我的」页已有入口不重复 */
 @media (max-width: 640px) { .diy-topbar-entry { display: none !important; } }

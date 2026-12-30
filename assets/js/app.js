@@ -69,6 +69,7 @@
       .replace(/\bQQ\b/gi, '绿音')
       .replace(/网易云音乐?|NetEase/gi, '绿音云')
       .replace(/酷狗音乐?|Kugou/gi, '绿音精选')
+      .replace(/微信|WeChat/gi, '绿音扫码')
       .replace(/iTunes/gi, '绿音曲库')
       .replace(/Audius/gi, '绿音开放')
       .replace(/LRCLIB/gi, '逐字歌词');
