@@ -2,8 +2,106 @@
 
 > 约定：每次更新必须在此追加条目——**改了什么 / 为什么改 / 涉及文件 / 验证方式 / 验证结果**。
 > 20261229a–e 为补记（依据 git log 与项目记忆归档）；20261229f 起由当轮任务实时记录。
+> 20261229i / 20261230a 为 2026-12-31 归档时按 git log 补记；20261231b–d 为当轮实时记录。
+> 条目序号按批次递增，与前端资源戳 `?v=` 各自独立（S2 批无前端资产改动，占用 20261231a 序号；首屏提速批的 `assets/js/app.js` 资源戳为 20261231a）。
 
-## v20261231a — S2：Go 流式路由超时治理（2026-12-31）
+## v20261231d — Sealos 后端恢复 + 降本 + H2 持久化 + JVM 内存策略修正（2026-12-31）
+
+### 改了什么
+- **恢复（08:59-09:20）**：`greentune.sealoshzh.site` 打不开，根因为 Sealos 控制台「暂停应用」（deploy 带 `sealos.io/original-suspend-state` 注解，ns 内 3 个 deploy 副本 = 0）→ 09:05 用户授权 scale 1/1 → Pod 创建一度被 `debt-limit0` ResourceQuota 拒绝（账户欠费复发）→ 09:14 充值后配额解除，RS 退避结束后自动拉起。
+- **降本（kubectl top 实测驱动）**：稳态 CPU 19-40m、内存 RSS 247-249Mi。改前 → 改后：`requests.cpu` 200m → **100m**；`limits.cpu` 500m → **400m**（首试 250m 启动超出 liveness 90s 窗口被反复杀、restarts=2，回调 400m；实测启动峰值 ≥400m）；`requests.memory` 256Mi 不变（RSS 已贴近）；`limits.memory` 512Mi → **384Mi**。
+- **H2 持久化**：① PVC `greentune-data-pvc` 1Gi RWO `openebs-lvmpv`（WaitForFirstConsumer，挂上即 Bound，卷 `pvc-8f1306cd`，节点 sealos-run-node0032）；② strategic merge patch 挂载 `/app/data`（H2 绝对路径 `jdbc:h2:file:/app/data/greentune` 来自根 Dockerfile ENV，容器内 `df` 确认落在 LVM 卷），`/app/uploads` 按要求不挂、保持临时；③ env 增 `SPRING_SQL_INIT_MODE=never`（不动镜像/CI，跳过每次启动的清表重播种；**注意：若 PVC 全新丢失需临时改回 always 重建表**）；④ 发现 RWO + RollingUpdate 双 Pod 同挂一卷 → H2 `The file is locked` CrashLoop，**strategy 改为 Recreate**（滚动时先终止旧 Pod，代价为更新窗口约 1 分钟中断）。
+- **JVM 内存策略修正（10:49 授权，紧急）**：**事实澄清**——当前运行 Pod 里原本**没有** `JAVA_TOOL_OPTIONS`（env/secret/镜像 ENV 均无），JVM 一直用默认策略；`-Xmx512m -XX:MaxDirectMemorySize=128m` 埋在 `.sealos/template/greentune/index.yaml`，**从模板再部署会带出旧值撞 384Mi limits → 真实风险源是模板**。修法：deployment env 新增 `JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=60 -XX:InitialRAMPercentage=25 -XX:MaxDirectMemorySize=64m -XX:+ExitOnOutOfMemoryError`；**模板同文件该行同步改为一致值**（本次唯一仓库文件改动）。
+- **跨项目（09:59 用户授权）**：`kubectl scale deploy hearing-assist-app hearing-mysql --replicas=0`，两 deploy 0/0、Pod 全部终止（计算费停止）；`hearing-mysql-pvc` 10Gi 保持 Bound 未删（存储费保留数据），greentune 未动仍 1/1。
+
+### 为什么改
+- 站点不可用是**应用被暂停 + 欠费配额**双因叠加，不是代码缺陷；恢复 priority 高于一切。
+- 计算配额与实测用量严重不匹配（RSS 247-249Mi 却 requests 256Mi / limits 512Mi，CPU 常年 19-40m 却 requests 200m）→ 持续为闲置资源付费，降本是止血后的必要动作。
+- **「删 Pod 就丢数据」的真因不是没 PVC，而是 `data.sql` 开头 28 条 `DELETE FROM ...` 全表清空 + `spring.sql.init.mode=ALWAYS`**：每次启动都清空重播种，任何用户数据活不过一次重启，**挂 PVC 不解决**（详见 LESSONS §11.1 的更正）。
+- 显式 `-Xmx512m` 与容器 limits（384Mi）冲突，且模板会把该值带到任何新部署 → 必须把模板与运行态统一到按容器限额百分比计算。
+
+### 涉及文件
+- 仓库文件：`.sealos/template/greentune/index.yaml`（JAVA_TOOL_OPTIONS 行）、`docs/history/CHANGELOG.md`、`docs/history/LESSONS.md`、`docs/history/changes/2026-12-31-Sealos恢复降本与持久化.md`（本批原始运维记录，新建）。
+- 集群侧（kubectl 操作，无仓库文件）：deployment/greentune、strategy、env、SPRING_SQL_INIT_MODE、PVC `greentune-data-pvc`、Secret `gt-admin-credentials` 保持不动。
+
+### 验证方式
+1. 恢复：Pod `greentune-6b646749c5-989dk` 创建→Ready 61s（含 Spring Boot 启动 40.7s）、restarts=0；镜像 digest `sha256:006ebc35c1c27c72e78286dcbd49d4d555d769bc6b9675dc800d679ce8091ef0`（=ghcr latest）；公网 `/api/home` code=0、`/api/health` code=0（12-29 后镜像已含真实映射，修正旧结论）、首页 200（102KB）+ gzip 生效、版本戳 `20261229e/f/g`；启动日志无建表/种子异常，7 条 ERROR 均为客户端断连 Broken pipe，非应用缺陷。
+2. 降本：`kubectl top` 稳态读数；20 并发压测 20/20 成功；预热后 p95=339ms（基线 345ms，无劣化）；变更后终验 p95=393ms、20/20 成功、`/api/home` code=0。
+3. 持久化（唯一算数证据）：注册 `qa_persist_3` → 登录 code=0 → 等 30s → 删 Pod → 61s 重建 Ready → **复登录 code=0 且返回 token** ✓。单副本保持，未建 HPA。
+4. JVM：日志 `Picked up JAVA_TOOL_OPTIONS`；同 cgroup 下 PrintFlagsFinal 实测 MaxHeapSize=243269632（232Mi=384×60%）、Initial 96Mi、Direct 64Mi；复测新 Pod `greentune-58d944785b-j8hjv`：`/api/home` code=0、20 并发 20/20、p95=327ms（优于基线 345ms）、RSS 压测后 216Mi、restarts=0、无 OOMKilled → **384Mi 够用，无需回调 512Mi**。
+
+### 验证结果
+- 站点恢复可用，Pod 零重启、无 OOMKilled；降本后 CPU requests 减半、limits CPU −20%、limits 内存 −25%，p95 无劣化。
+- 删 Pod 后用户数据存活（复登录拿回 token），持久化闭环成立。
+- JVM 生效值与设计值一致（232Mi 堆 / 96Mi initial / 64Mi 直内存），OOM 策略改为「堆耗尽即退出（码 3）由编排器重启」而非半死不活继续服务。
+- 计费影响：节省 greentune 计算 requests CPU 减半、limits CPU −20%、limits 内存 −25%；新增 1Gi 云盘存储费（openebs-lvmpv）。
+- ⚠️ 局限（如实记录）：JRE 镜像无 jcmd，**堆内占用未直接测量**，以 RSS + p95 + 零重启为验收依据；「暂停期间（12-29 起）H2 运行期数据已丢失、本次拉起为重新种子化」为既成事实。
+
+### 发布状态
+**仓库改动已随 release/20261228d 分支推送归档；未推 master、未触发 Pages / build-server-image 两条 workflow；未重新部署、未删 Pod。**（集群侧恢复/降本/持久化操作已于 2026-12-31 当轮在授权下执行完毕。）
+
+## v20261231c — Java 后端平稳性加固：logback 滚动日志 + 容器 JVM 内存参数 + 静态资源 ETag（commit a1f0638，2026-12-31）
+
+### 改了什么
+1. **日志滚动（新增 `server/src/main/resources/logback-spring.xml`）**：按「天 + 单文件 50MB」双维度滚动，归档 `.gz` 压缩；`maxHistory=7` 天、`totalSizeCap=1GB` 总盘上限，防止长期运行写满磁盘；文件 appender 走 `AsyncAppender`（`neverBlock=true`），日志 IO 慢不拖慢接口响应；console appender 复用 Spring Boot 内置定义保持输出格式一致；滚动阈值可用 `logging.logback.rolling.*` 外部覆盖，便于灰度验证。
+2. **容器 JVM 参数（`Dockerfile.java`）**：`-XX:InitialRAMPercentage=25 -XX:MaxRAMPercentage=60`（堆按**容器内存限额**百分比计算，JDK10+ 默认感知 cgroup，不再按宿主机物理内存估算，避免容器内堆被撑爆被 OOMKill）；`-XX:+ExitOnOutOfMemoryError`（堆耗尽时 JVM 直接退出、码 3，交编排器重启，而不是在 OOM 边缘半死不活继续服务）；**移除固定 `-Xmx256m`**（显式 `-Xmx` 会让 `MaxRAMPercentage` 失效）。
+3. **静态资源 ETag（`WebConfig.java`）**：Boot 3.3 未暴露静态资源 ETag 开关，改用 Spring 6.1 `ResourceHandlerRegistration.setEtagGenerator` 自定义弱校验 ETag（`lastModified` + `contentLength`）；`/index.html` 仍保持 `Cache-Control: no-cache`（983da8d 修复未回退），仅增强重校验能力；assets 等其余静态资源沿用 7d 强缓存 + Last-Modified，补 ETag 使 `If-None-Match` 同样命中 304。
+4. **`server/.gitignore` 忽略 `logs/`**，避免本地日志目录误入版本库。
+
+### 为什么改
+- 长期运行且无日志滚动策略时，单文件日志会无限增长直至写满磁盘（容器根盘无冗余，写满即 Pod 异常）；且文件 appender 同步写会把 IO 延迟算进接口响应。
+- 容器内 JVM 看不见 cgroup 限额时按宿主机内存估算堆大小，堆被撑爆即 OOMKill；固定 `-Xmx256m` 在 limits 调整后又会与实际限额脱节。
+- 强缓存资源缺 ETag 时，客户端只能靠 `Last-Modified`（秒级粒度）重校验，改了文件但同秒内容变化会拿到旧内容；补 ETag 后 `If-None-Match` 能精确命中 304，避免重复传输整份 index.html。
+
+### 涉及文件
+`Dockerfile.java`、`server/src/main/resources/logback-spring.xml`（新增）、`server/src/main/java/com/greentune/config/WebConfig.java`、`server/.gitignore`。
+
+### 验证方式
+1. `cd server && mvn -o -B -DskipTests package` → **BUILD SUCCESS**（离线 module cache 解析，无外网依赖）。
+2. 本地起 jar（`java -jar target/greentune-server-1.0.0.jar`，H2 profile、`GT_STATIC_DIR` 指向仓库根）实测响应头与重校验。
+3. 观察 `server/logs/greentune-server.log` 是否由 logback 文件 appender 产出。
+
+### 验证结果
+- 构建通过，jar 正常启动，`/api/health` → `{"status":"UP","db":"UP","dbPingMs":3,"profile":"h2"}`。
+- `/` 与 `/index.html`：`Cache-Control: no-cache` + `ETag: W/"1a2c9c520eb-18ffb"` + `Last-Modified`；`/assets/css/style.css`：`Cache-Control: max-age=604800, public` + `ETag: W/"1a2c612c892-1db28"`（7d 强缓存未被 no-cache 规则误伤）。
+- 带 `If-None-Match` 重校验：入口与 assets 均返回 **304**（重复传输被消除）。
+- `server/logs/greentune-server.log` 由 logback 文件 appender 正常落盘并持续追加（新 PID 行与启动日志一致），控制台输出格式未变。
+- ⚠️ 局限：滚动/归档/总量上限阈值未在本地造满盘量验证（需长期运行观察），本轮只验证了「文件 appender 生效 + 格式不变 + 异步包装不报错」。
+
+### 发布状态
+**仅仓库改动，随 release/20261228d 分支推送归档；未推 master、未构建镜像、未部署。**（`Dockerfile.java` 的 JVM 参数变更需下次 CI 产出镜像并更新 Sealos Pod 后才在生产生效。）
+
+## v20261231b — 首屏提速第一批：LCP 图 preload 补 fetchpriority + 非首屏轮播图改懒加载（commit f7c06b8，2026-12-31）
+
+> 完整实测报告（含 3 次原始采样、审计项前后对比、体积明细、浏览器回归）见 [docs/history/changes/2026-12-31-首屏提速第一批.md](changes/2026-12-31-首屏提速第一批.md)，本条目只做五要素摘要，不重复该文。
+
+### 改了什么
+1. **index.html**：LCP 图 `<link rel="preload" as="image" href="assets/img/slides/s1.jpg?v=20261229i">` 追加 `fetchpriority="high"`。
+2. **index.html**：第 2~11 张 slide 的 19 个背景元素（7 个 `.slide__img` + 3 组四宫格 `.slide__mosaic i`）由内联 `style="background-image:url(...)"` 改为 `data-bg="url(...)"`；**第 1 张 slide（s1.jpg，LCP 图）保留内联 style 继续 eager**。
+3. **assets/js/app.js**：`initBanner()` 初始化只应用第 1 张，当前张背景 `onload` 后延迟 500ms 预取下一张（进浏览器缓存，6s 自动轮播不出现空白背景）；删除 `initGenImageFallback()`（它原先用 `new Image()` 无条件探测 b1/b2/b3，会绕过懒加载），改为在 `loadSlide()` 里「该背景真正被应用时」才探测 `probeGenFallback()`，AI 图失败回退 Pexels 稳定图的行为不变。
+4. **版本戳**：`assets/js/app.js` 戳 `20261230a` → `20261231a`；图片与 CSS 内容未变，其 `?v=` 保持原值（避免 CDN 回源重下）。
+
+### 为什么改
+- 内联 `background-image` 在 HTML 解析阶段即被 preload scanner 抓取，**运行时再搬到 `data-bg` 已经太晚**；实测基线 20 张轮播图全部在 0.05~0.15s 同时发起、占 1.5MB，与 LCP 图抢同一条 4G 链路。
+- preload 未带优先级提示时 Chrome 实测给 **Low** 优先级，LCP 图排在 12 个渲染阻塞 CSS + 13 个脚本之后，4G 上 `lcpLoadDuration` 达 6851ms；显式 `high` 后请求优先级变为 High，且 preload URL 与 slide 0 背景 URL 完全一致（含 `?v=`）命中同一份缓存响应。
+- `loading="lazy"` / `decoding="async"` 只作用于 `<img>`，对 CSS 背景图无效，因此采用等效且更彻底的做法：URL 不进内联 style，由 JS 在需要时应用。
+
+### 涉及文件
+`index.html`、`assets/js/app.js`、`docs/history/changes/2026-12-31-首屏提速第一批.md`（本批详细记录，新建）。
+
+### 验证方式
+Lighthouse 13.9.1 + Edge headless，移动 4G simulate 档；改动前整仓副本作基线、交错 A/B 各跑 3 次取中位；逐 URL 实测 `Content-Length` 统计首屏体积；真实浏览器回归（slide 背景切换/四宫格/字体状态/控制台）。
+
+### 验证结果
+- LCP **8639ms → 3990ms（−54%）**；TTI 16151ms → 9075ms（−44%）；Speed Index 10523ms → 5529ms（−47%）；性能分 0.53 → **0.71**；首屏请求数 123 → 107。
+- 首屏图片 29 个 / 1.99MB → **13 个 / 0.99MB（−50%）**；首屏传输 3.79MB → **2.80MB**（扣除 6s 自动轮播补拉的 s3+b1 共 346KB 非首屏图后为 2.45MB）。
+- 审计项：`lcp-discovery-insight / priorityHinted` **false → true**；`lcpLoadDuration` 6851ms → 3911ms；`errors-in-console` 前后均 **0**；CLS 0.00076 持平；字体栈未改 → 不闪不塌（`document.fonts.status=loaded`）。
+- ⚠️ 未达成项（如实记录）：目标「首屏传输 ≤ 2.2MB」未达成（改动后 2.45MB），剩余 1.28MB（占首屏 52%）是 Noto Serif SC 中文字体——实测三档字重共用同一批可变字体文件、**裁字重 0 字节收益**，子集裁剪因歌名等动态文本不可安全枚举，移除该 family 属设计变更，列入下一批候选。
+
+### 发布状态
+**仅仓库改动，随 release/20261228d 分支推送归档；未推 master、未部署。**（同批明确未做：12 个阻塞 CSS 结构、app.js 拆分、脚本加载顺序、图片格式转换、go/public 副本同步。）
+
+## v20261231a — S2：Go 流式路由超时治理（commit 84dbd41，2026-12-31）
 
 ### 改了什么
 - **Go 侧（`greentune-go/routetimeout.go` 新增，`greentune-go/main.go` 注册）**：用 fasthttp 的 `Server.HeaderReceived` 回调**按路由**覆盖写超时——流式音频路由 `/api/*/stream/*` 放宽到 `10m`，其余路由显式保留 `30s`；全局 `fiber.Config.WriteTimeout` 仍为 `30s` 不动（仅覆盖非流路由）。`ReadTimeout 15s`、KeepAlive/Idle 30s、`pkg.go` 中 `streamClient` 的阶段守卫（Dial 10s / TLS 10s / ResponseHeaderTimeout 15s）全部保留。
@@ -33,7 +131,66 @@
 因此本次验证能证明的是：**① per-route 覆盖机制确实生效并把流路由 deadline 从 30s 放宽到 10m；② 改动后流路由与非流路由行为、并发能力均无退化；③ 慢速 500KB/s 下整曲成功率 100%、截断率 0%。** 「改动前在真实慢速移动网络下必然截断」这一生产结论，来自 fasthttp 写 deadline 语义的实测（30.00s 准时截断于 16.12MB/31.08MB）加上写路径为单次大 Write 的事实推导，**未经真实移动网络环境实测**。上线后建议在生产侧观察长音频请求的完整字节数与 `Content-Length` 是否一致以确认闭环。
 
 ### 发布状态
-**仅本地 commit，未 push、未部署**（未触碰 GitHub Pages / Sealos / Docker 发布流程；未改根 Dockerfile、部署脚本、`assets/js` 脚本加载顺序）。
+**仓库改动已随 release/20261228d 分支推送归档；未推 master、未触发 Pages / build-server-image 两条 workflow；未部署。**（未改根 Dockerfile、部署脚本、`assets/js` 脚本加载顺序。）
+
+## v20261230a — S1 复测两缺陷修复：移动端 DIY 面板留 28px 遮罩可点区（C16）+ 登录弹窗第三方入口去「微信」改「绿音扫码」禁用（D15）（commit 95597cb，2026-12-30）
+
+### 改了什么
+- **C16（移动端退出路径）**：`assets/css/style.css` 的 `@media(max-width:640px)` 下 `.diy-panel` 宽度 `100vw` → `calc(100vw - 28px)`，并补 `border-radius:12px 0 0 12px`。移动端面板不再满宽盖死 `#diyBackdrop`，**露出 28px 遮罩可点区**，「点遮罩关闭」这条退出路径在移动端重新可用。桌面端几何不变（`min(420px,92vw)`）。
+- **D15（第三方品牌口径）**：`index.html` 登录弹窗第三方登录第三钮 label「微信」→ 「绿音扫码」、title → 「绿音扫码（即将上线）」、补 `disabled`，与前两钮（网易云/QQ，均为自有品牌「即将上线」占位并禁用）保持一致；`assets/js/app.js` 的 `brandText()` 补 `微信|WeChat` → 「绿音扫码」兜底。
+- **版本戳**：按 LESSONS §1 bump 受影响文件 `?v=20261229i` → `20261230a`（`assets/css/style.css`、`assets/js/app.js`）。
+
+### 为什么改
+- C16 来自 S1 QA 复测：移动端 DIY 面板满宽覆盖遮罩层，使「点遮罩关闭」在移动端物理上不可达——违反「每个面板必须有明确退出路径」的项目红线。P0-D2 的遮挡主因已由 h 批（f35c752）修复，Esc 与点遮罩两条路径当时仍未闭环，本批补 C16。
+- D15 来自同一轮 QA：页面可见文案出现第三方平台名「微信」，违反「页面不得出现第三方音乐平台名称，统一自有品牌文案」铁律。
+
+### 涉及文件
+`assets/css/style.css`、`assets/js/app.js`、`index.html`。
+
+### 验证方式
+Playwright + 系统 Edge 复跑 `.screenshots/s1-qa/_run.js`，1440×900 深/浅 + 390×844 深/浅 **四配置**，D08 / E1-diy / C16 / D15 全 16 项断言。
+
+### 验证结果
+16 项全 PASS。C16 移动端可点遮罩采样点数 **0 → 24**（点外关闭可用）；D15 可见文本命中 **1 → 0**、title 命中 **1 → 0**（第三方名彻底清除）。
+
+### 发布状态
+**仅仓库改动，随 release/20261228d 分支推送归档；未推 master、未部署。**
+
+## v20261229i — S1 功能批合并 + 全站版本戳统一 bump 至 20261229i（2026-12-30）
+
+### 改了什么
+- **S1 功能批合并（`f8a66cb`，合并 worktree 分支 `feat/20261229-beautify` 10 个 commit）**：
+  - **成就墙 16 枚**（`0c3bed5`）：`ACHV_TABLE`（现有 7 + 新增 9）条件全部由现有 AR_LOG / AR_DAY / liked / comments 计算，无新埋点；`gt_achv_v1` 扩展 `unlocked:{id:ts}` 且旧数据首帧静默补写防 toast 轰炸；`renderAchievements` 统一解锁检测、删除签到 3/7 硬编码 toast 分支；新 overlay 成就墙（仿 AR_SHELL_HTML，关闭钮 + Esc + 遮罩三路径、空态兜底）；`skins.css` 补 `--achv-*` 5 档 tier token（深/浅双组）。
+  - **帮助中心面板**（`563e47d`）：`HELP_COPY` 单点常量 + 新 overlay + 个人中心入口。
+  - **彩胶 5 套盘面皮肤 + 皮肤格 SKINS 同源生成**（`d8e5b09`），并追加 turntable 特异度对抗层（`7d66f9e`，COLORVINYL_SPEC §3 前提修正）。
+  - **P0-D2 闭环**（`4464b02`）：DIY 个性化中心补轻量遮罩 `#diyBackdrop` + Esc 关闭 + 点遮罩关闭；P2-D3 歌词占位去内部命令泄露改品牌文案。
+  - **P1-D4 / 文案净化**（`d70a06b` / `f5a600b` / `e5e5752`）：登录弹窗第三方入口改自有品牌「即将上线」占位并禁用；`brandText()` 补裸 QQ 正则并挂接 registerTrack / toast / 歌手 / 专辑 / 横幅汇聚点；go/public 陈旧快照可见文案去平台名、去 320kbps「无损」虚标。
+  - **CSS token 修正**（`d781e0c`）：未定义 token `--brand` 改接 `var(--green)`、`--sw` 改接 `var(--s1, var(--green))`（TOKEN_AUDIT §1.1/§1.2）。
+- **三份未跟踪稿件入库**（`517cdff`，wip）：`docs/content/achv-checkin-help-final.md`、`docs/design/colorvinyl-achvwall-visual-spec.md`、`docs/planning/2026-12-30-下一步优化方向会议纪要.md`。
+- **h 批视觉回归审计报告入库**（`705c188`）：`docs/design/2026-12-29-visual-audit.md`，7 项判定 5 改善 / 1 持平 / 1 回归，新增缺陷单 V-H1 / V-H1b / V-H2 / V-H3 / V-H4。
+- **全站版本戳统一 bump**（`d22833a`）：主站 `index.html` 70 处 `?v=` 全部 → `20261229i`；`greentune-go/public/index.html` 19 处 → `20261229i`（原挂 `20261218p`，Go 侧 `/assets` 同为 7d 强缓存，不 bump 会继续供旧文件）。
+
+### 为什么改
+- 合并批改动了 `assets/js/{app,api,diy-center}.js` 与 `assets/css/{ins-2026,interactions,skins,style}.css`，但这些资源仍挂旧戳（`?v=20261229e/f/g/h`）。**资源带戳走 7d immutable 强缓存，戳不变 = 线上/CDN 继续供旧文件**，合并成果（成就墙 / 帮助面板 / 彩胶 / DIY 遮罩 / 品牌文案净化）不会生效。
+- `greentune-go/public` 快照的 `assets/js/{app,api}.js` 同样在本批改动却仍挂 `?v=20261218p`，Go 侧 `/assets` 亦为 7d 强缓存 → 一并对齐。
+- 沿用仓库既有惯例：**全站单一版本戳**（本次 20261229i，i 为 h 之后未占用字母）。
+- 三份稿件原为未跟踪状态，若不入库则交接与后续复测拿不到基线（会议纪要 D3 文档卫生项）。
+
+### 涉及文件
+`index.html`（70 处戳）、`greentune-go/public/index.html`（19 处戳）、`assets/js/{app,api,diy-center}.js`、`assets/css/{ins-2026,interactions,skins,style,v9}.css`、`docs/content/achv-checkin-help-final.md`、`docs/design/colorvinyl-achvwall-visual-spec.md`、`docs/design/2026-12-29-visual-audit.md`、`docs/planning/2026-12-30-下一步优化方向会议纪要.md`。
+
+### 验证方式
+1. 合并冲突预演：合并前用 `git merge-tree` 预演验证零冲突，`index.html` 登录区两侧改动共存（h 批视觉戳 20261229h + 品牌占位 disabled），`app.js` 汇聚点净化与原有 toast 逻辑共存。
+2. 戳归一化比对：node 脚本去 CRLF + 去版本戳后逐行对比 HEAD 版本 → 两文件**仅版本戳差异、无内容改动**；计数复核主站 `20261229i=70` 且残留旧戳=0、`go/public` `20261229i=19` 且残留旧戳=0；BOM 前后均为 false、CRLF 行数不变（1556 / 729）。
+3. 功能面验收见 `docs/design/2026-12-29-visual-audit.md`（h 批 7 项逐条判定，45 张改后截图经 Read 逐张亲验）与 S1 QA 复测报告。
+
+### 验证结果
+- 合并零冲突，功能成果与 h 批视觉改动**双方均保留，无一方回退**。
+- 戳归一化比对通过：仅戳差异、无内容改动、无残留旧戳、无 BOM 变化。
+- ⚠️ 诚实记录（引自既有审计与 QA 更正）：h 批 7 项判定为 **5 改善 / 1 持平（弹窗透明度目标未达成，V-H2）/ 1 回归（粒子下拉箭头，V-H1）**，移动 banner 240px 仅对 430–480 区间生效、390 主流视口无效（V-H1b）；P0-D2 的 Esc 与点遮罩两条退出路径当时**仍未闭环**（h 批复测 diy Esc FAIL×4、点面板外关闭 FAIL×4），至 v20261230a 批才补上移动端遮罩可点区。
+
+### 发布状态
+**仅仓库改动，随 release/20261228d 分支推送归档；未推 master、未部署。**
 
 ## v20261229h — 视觉打磨批（美术）+ QA 复核更正（2026-12-30）
 - **改了什么**：个性化中心（DIY）面板起点移至顶栏下方（修复 QA P0-D2 之 #diyClose 被顶栏遮挡）；复选框主题化；弹窗背景透明度调整；移动端 banner 高度 240px；PREMIUM 徽标对比度修正；沉浸页控件打磨；粒子下拉与色板重绘。

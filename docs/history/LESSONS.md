@@ -24,7 +24,7 @@
 ## 4. 后端稳定性（v20261229f 实测数据）
 - Go `http.Client.Timeout` 覆盖整个响应体读取：音频流代理必须用独立客户端（无总超时 + 连接/TLS/响应头阶段超时），否则 >12s 的歌被拦腰截断。
 - Java `/api/home` 冷 258ms → 热 4-8ms（内存 TTL 缓存生效）；健康口 `/api/health` dbPing 0-3ms。
-- H2 文件库 + `spring.sql.init.mode=ALWAYS` 需 `continue-on-error: true` 保证幂等启动；线上容器无 PVC 时数据重建属预期。
+- H2 文件库 + `spring.sql.init.mode=ALWAYS` 需 `continue-on-error: true` 保证幂等启动（吞掉重复种子的主键冲突）；**但「无 PVC 时数据重建」只是表象——真因是 `data.sql` 的全表 `DELETE` + ALWAYS 每次启动清表重播种，挂 PVC 也不解决，详见 §11.1**。
 - 高频外键列（歌单创建者/歌单反查/收藏/关注）必须建索引，H2/MySQL 同理。
 
 ## 5. 测试方法
@@ -42,10 +42,12 @@
 
 ## 7. Sealos 运维（2026-12-29 实操验证）
 - 换镜像标准流程：CI 日志取 digest → 记录旧 Pod imageID（回滚凭证）→ `kubectl delete pod`（imagePullPolicy=Always）→ 等新 Pod imageID 与 digest 一致 → 用「新镜像独有接口」（如 /api/health）实证版本。
-- **`kubectl set env --from=secret/x` 与后续任何 `set env` 调用互踩**：后一次 set env 会静默丢掉 envFrom。给 Deployment 挂 Secret 一律用 `kubectl patch --type=json` 显式写 `/spec/template/spec/containers/0/envFrom`；验证看 Pod 内 initializer 日志而非仅 spec。
+- **`kubectl set env --from=secret/x` 与后续任何 `set env` 调用互踩**：后一次 set env 会静默丢掉 envFrom。给 Deployment 挂 Secret 一律用 `kubectl patch --type=json` 显式写 `/spec/template/spec/containers/0/envFrom`；验证看 Pod 内 initializer 日志而非仅 spec。**改 env 本身优先用 patch（merge/strategic），不会丢 envFrom，详见 §11.2。**
 - 移除单个 env 用 `NAME-` 语法（`--unset=NAME` 与 `--unset NAME` 在 PowerShell 下都会报 unknown flag）。
 - Spring 静态资源缓存头：过滤器 setHeader 会被 ResourceHttpRequestHandler 写响应阶段的 cachecontrol 覆盖，**必须**在 addResourceHandlers 层 `setCacheControl`。
-- Pod 无 PVC：删 Pod 即重置 H2 数据（账号/歌单回种子），属设计内行为，操作前须知。
+- Pod 无 PVC：删 Pod 即重置 H2 数据（账号/歌单回种子），属设计内行为，操作前须知。**2026-12-31 已挂 1Gi PVC + `SPRING_SQL_INIT_MODE=never` + strategy=Recreate，删 Pod 不再丢数据；但「每次启动清表重播种」的真因与幂等种子改造仍待做，详见 §11.1。**
+- **RWO PVC + RollingUpdate 会让双 Pod 同挂一卷 → H2 `The file is locked` CrashLoop**，单副本 H2 必须用 strategy=Recreate（详见 §11.1）。
+- **降本按「稳态实测」定 requests、按「启动峰值」定 limits**：limits 压太狠会导致启动超出 liveness 窗口被反复杀（本次 250m → restarts=2，回调 400m）；JRE 镜像无 jcmd，堆上限只能用 `-XX:+PrintFlagsFinal` 验（详见 §11.3 / §11.4）。
 
 ## 8. 时长令牌收敛方法论（P1 第四批实操）
 - 只做「与令牌定义字节等值」的替换（.16/.25/.45/.65s→var(--dur-1..4)），非标定值（.15/.18/.2/.22s）不动——零手感变化；脚本必须带数字边界守卫 `(?<![\d.])`、跳过 `--dur-N:` 定义行、花括号平衡校验、dry-run 先行。
@@ -68,6 +70,7 @@
 - **判截断必须按 `Content-Length` 比对实际收到的字节数**，不能只看 curl/HTTP 客户端退出码：截断时客户端常以「正常 EOF」结束，退出码为 0。
 - **限速客户端用裸 socket + 小接收缓冲**（`SetReadBuffer(4096)`）比默认缓冲更接近窄 TCP 窗口的真实移动端；默认缓冲会把慢网条件掩盖掉。
 - **致命陷阱：本机 Windows 回环的 socket 缓冲几乎无限。**实测单次 `Write(512MB)` 仅耗时 **0.11s** 且无错，客户端 30s 完全不读也不阻塞——**写永不阻塞，写 deadline 根本不会触发**，于是「30s 写超时会截断」这个缺陷在本地**测不出来**，BEFORE/AFTER 都是 0% 截断。**切勿把这种 0% 当成「缺陷不存在」**，也不得据此声称改动修好了问题。
+- **仓库自身的写路径会放大这个假阴性——`io.Copy(c.Response().BodyWriter(), resp.Body)`：fasthttp 的 `BodyWriter` 会把整个 body 全量缓冲进内存，随后 `Response.Write` 对 31MB 音频「一次性写出」**。单次大 Write 恰好是最不容易阻塞的形态，于是**仓库这条真实写路径在本地永远测不出写超时**。换言之：**要验证写超时类改动，必须绕开仓库写路径**，改用隔离探针里的 `SetBodyStreamWriter` 分块写出（见下条）——**不能用仓库代码路径的「本地跑通了」当证据**。
 - **要逼出写 deadline 必须让写真正分块**：`SetBodyStreamWriter` 分块 64KB 写出 + `Flush`，写才会阻塞。实测：连续分块写 + 5s deadline → **5.00s 准时 `i/o timeout`**；分块 64KB 写 + 30s deadline + 客户端 500KB/s → **30.00s 准时超时，只送出 16,121,856/31,076,354B**。这条才是 deadline 语义的有效证据。
 - **验证「per-route 覆盖生效」的最干净方法**：同一 fasthttp 进程、同一个全局 `WriteTimeout`，让流路由回 `10m`、非流路由回 `30s`，服务端分块写、客户端读头后长时间不读 body —— 实测流路由**写完全部 64MB 无截断**，非流路由在 **458,752B 处报错截断**。行为差异即证明覆盖生效，比「看代码觉得对」可靠得多。
 - **B3 六路并行测并行度时，客户端超时要给足**：上游取流单曲需 12.8–23.5s，六路并发争用上游带宽后单路可达 52.9–78.4s。客户端超时设 60s 会把**上游争用**误判成服务端缺陷（首测曾得 1/6 的假失败），放宽到 300s 后即 6/6 完整——**先排除客户端超时与上游争用，再判定服务端问题**。
@@ -82,3 +85,30 @@
 - PowerShell/编辑器写 CSS 可能引入 UTF-8 BOM（`\xEF\xBB\xBF`），提交前检查 `assets/css/*.css` 首字节；BOM 会让首行规则前多出不可见字符。
 - 压缩单行 CSS 的 diff 不可读，审查改动用「新增行内容预览 + 定向 grep」而非整段 diff。
 - 根 Dockerfile、部署脚本、`assets/js` 脚本加载顺序为高危区，改动需专项评估（本项目用户明令）。
+
+## 11. Sealos 恢复/降本/持久化与容器 JVM（2026-12-31 实操）
+
+### 11.1 丢数据的真因是「清表种子 + 每次启动都执行」，不是「没挂 PVC」
+- `server/src/main/resources/db/data.sql` 开头是**一整屏 `DELETE FROM t_user; DELETE FROM t_song; …`（28 张表全清）再 INSERT 种子**，配合 `spring.sql.init.mode=ALWAYS`（application.yml L85）→ **每次启动都全表清空重播种**，任何用户数据活不过一次重启。
+- **挂 PVC 不解决这个问题**：PVC 只保住「上一次写的数据文件」，但 `ALWAYS` 模式启动时照样先把表清空再重播种子。正确解法是**把 `data.sql` 改成幂等种子**（去掉 DELETE，或仅在空库时执行），或上线时设 `SPRING_SQL_INIT_MODE=never` 跳过重复清种（**注意：PVC 全新丢失时必须临时改回 always 重建表**）。
+- `continue-on-error: true`（application.yml L88）只是**吞掉重复种子插入的主键冲突**，**不是**「清表不生效」的保证——这两件事互不相干，别混为一谈。
+- 判定数据是否真的持久化，**唯一算数证据是「注册 → 登录 → 删 Pod → 重建 Ready → 复登录仍拿回 token」**，光看 Pod Ready 或 `/api/health` UP 都不算数（本次实测 `qa_persist_3` 复登录 code=0 且返回 token ✓）。
+- **RWO 卷 + RollingUpdate = 双 Pod 同挂一卷 → H2 `The file is locked` CrashLoop**：单副本 H2 + RWO PVC 必须把 deployment strategy 改为 **Recreate**（更新窗口约 1 分钟中断）；别用 RollingUpdate 配 RWO。
+
+### 11.2 strategic merge patch 改 env 不会丢 envFrom（对比 `kubectl set env`）
+- `kubectl set env --from=secret/x` 之后再执行任何 `set env`，**后一次 set env 会静默丢掉 envFrom**（本项目 12-29 踩过：initializer 日志报「GT_ADMIN_PASSWORD 未配置」+ 登录 400 才定位）。
+- **用 `kubectl patch --type=json` 显式写 `/spec/template/spec/containers/0/envFrom`** 挂 Secret 是安全做法；而**用 strategic merge patch 改 `env` 本身同样不会丢 envFrom**——`env` 与 `envFrom` 是两个独立字段，merge patch 只替换 `env` 数组。本次加 `JAVA_TOOL_OPTIONS` 用 strategic merge，核验 **envFrom 与既有 4 项 env 全保留**。
+- 推论：**改 env 优先用 `kubectl patch`（merge/strategic），少用 `kubectl set env`**；改完必须回读 Pod spec 或 initializer 日志确认，**不能只看 patch 命令返回成功**。
+
+### 11.3 JRE 镜像没有 jcmd 时，用 PrintFlagsFinal 验堆上限
+- `Dockerfile.java` 用 `eclipse-temurin:21-jre-alpine`（**JRE 不是 JDK**），镜像内**没有 `jcmd`**，无法用 `jcmd <pid> GC.heap_info` 之类手段直接测堆内占用。
+- 替代验证手段：`java -XX:+PrintFlagsFinal -version` 打印**生效后的最终参数**，直接读 `MaxHeapSize` / `InitialHeapSize` / `MaxDirectMemorySize` 三个值，即可确认容器内存限额百分比策略是否真的落到堆上限上。本次实测 MaxHeapSize=243269632（232Mi = 384×60%）、Initial 96Mi（384×25%）、Direct 64Mi。
+- **注意 `-XX:+PrintFlagsFinal` 必须在目标容器内跑**（同 cgroup 限额下才是真值）；在宿主机跑出来的是宿主机内存换算结果，无参考意义。
+- 堆上限**只能验「配得对不对」，验不了「用得满不满」**：JRE 无 jcmd 时堆内实际占用测不了，只能用 **RSS + p95 延迟 + 零重启/无 OOMKilled** 三件套做验收，且**如实记录「堆内占用未直接测量」**。
+- `ExitOnOutOfMemoryError` 让堆耗尽时 JVM 直接退出（码 3）交编排器重启，而不是在 OOM 边缘半死不活继续服务——**它不减少 OOM 发生，只是让 OOM 的后果从「静默劣化」变成「明确重启」**。
+
+### 11.4 容器内 JVM 参数与 limits 的匹配原则
+- **显式 `-Xmx` 会让 `MaxRAMPercentage` 失效**：`-Xmx` 是绝对值，优先于百分比策略。容器场景应改用 `-XX:MaxRAMPercentage=60 -XX:InitialRAMPercentage=25`（JDK10+ 默认感知 cgroup），让堆跟着 limits 走。
+- **模板里的旧 JVM 参数是「未来爆炸的地雷」**：本次线上 Pod 里本就没有 `JAVA_TOOL_OPTIONS`（env/secret/镜像 ENV 均无），JVM 用的是默认策略——真正把 `-Xmx512m` 藏住的是 **`.sealos/template/greentune/index.yaml`**。从模板再部署会把 512m 带出来撞 384Mi limits。**改运行时参数必须同步改模板，否则「下次从模板部署」会静默回退。**
+- **CPU limits 不能按「看着够用」下调**：本轮首试把 limits.cpu 压到 250m，结果启动超出 liveness 90s 窗口被反复杀（restarts=2），回调 400m 才稳定——**启动峰值 ≥ 稳态用量**，limits 要按启动峰值而非稳态 RSS/CPU 定。
+- 资源 requests/limits 的正确关系：**requests 贴近稳态实测**（本轮 CPU 200m→100m、内存 256Mi 不动）、**limits 留启动峰值余量**（limits.cpu 400m、limits.memory 512Mi→384Mi）；降 requests 不降 limits 才是真正的省钱杠杆。
