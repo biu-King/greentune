@@ -5,6 +5,85 @@
 > 20261229i / 20261230a 为 2026-12-31 归档时按 git log 补记；20261231b–d 为当轮实时记录。
 > 条目序号按批次递增，与前端资源戳 `?v=` 各自独立（S2 批无前端资产改动，占用 20261231a 序号；首屏提速批的 `assets/js/app.js` 资源戳为 20261231a）。
 
+## v20261231e — 上线发布：release/20261228d → master（commit 7c15496，2026-12-31 11:45-12:10）
+
+### 改了什么
+- **代码零改动**：本次是**纯发布**，把已在 release/20261228d 分支累积的 23 个提交推到 master，触发 Pages 静态站与 build-server-image 两条 workflow，并刷新 Sealos 后端镜像。
+- **推送方式**：`git fetch origin --prune` 后确认 `origin/master`(580cde4) 是 HEAD(7c15496) 的祖先（`git merge-base --is-ancestor` 退出码 0），再 `git push origin release/20261228d:master`（**显式 refspec**——该分支 upstream 指向 master，裸 push 会误推）。
+- **Sealos 刷新**：`kubectl -n ns-6f79t2ir rollout restart deployment/greentune`（deployment 策略为 Recreate，因 H2 挂 RWO PVC 不能双 Pod 同卷）。接受约 1 分钟断服窗口。
+- 本次发布包含的主要批次（详见各条）：Java 后端平稳性加固（logback 滚动日志 + 容器 JVM 内存参数 + 静态资源 ETag，a1f0638）、首屏提速第一批（LCP 图 preload 补 fetchpriority + 20 张非首屏轮播图改懒加载，f7c06b8）、Go 流式路由超时治理（84dbd41）、h 批视觉打磨 + S1 复测两缺陷修复。
+
+### 为什么改
+- release/20261228d 分支自 2026-12-28 起累积 23 个提交（含后端稳定性、前端首屏提速、视觉打磨、Go 超时治理），master 仍停在 580cde4，线上跑的是旧镜像 006ebc35，无法体现这些改进。
+- 后端镜像不会随 GitHub 自动更新，Sealos 侧必须显式 rollout restart 才会拉到新 digest。
+
+### 涉及文件
+- 本次发布**无新增代码改动**；随发布同步归档的是 `docs/history/CHANGELOG.md`（本条上线记录）。
+
+### 验证方式与结果
+**1）推送与两条 workflow（全部 success，无失败、无重试第二次构建）**
+| 项 | 结果 |
+|---|---|
+| 祖先校验 | `origin/master`=580cde4 是 HEAD=7c15496 的祖先，领先 23 个提交 ✓ |
+| push | `580cde4..7c15496  release/20261228d -> master`，EXIT=0 ✓ |
+| Pages workflow | run id **52896659900**，**success**，deploy job 12s ✓ |
+| build-server-image | run id **52896659863**，**success**，build job 1m22s ✓ |
+
+**2）Sealos 镜像刷新**
+| 项 | 结果 |
+|---|---|
+| rollout restart | `RESTART_AT=11:51:45` → `READY_AT=11:52:58`，**就绪耗时 73.4s**（含 Recreate 停旧 Pod + 拉新镜像 + Spring Boot 启动）✓ |
+| 新 Pod | `greentune-5dddcbb859-v2bwc` 1/1 Running，**restarts=0**，phase=Running ✓ |
+| 新镜像 digest | **`sha256:21131042327c30f5a4b5da32bd6b63106d8ce2c4562d414647b4cffe5ec7b70b`**（旧：`sha256:006ebc35c1c27c72e78286dcbd49d4d555d769bc6b9675dc800d679ce8091ef0`）✓ |
+| 启动日志 | `Picked up JAVA_TOOL_OPTIONS` 已生效；Spring Boot 3.3.5 / Tomcat 10.1.31 / Java 21.0.13；logback 滚动日志文件 `/app/logs/greentune-server.log` 已生成 ✓ |
+| 资源占用 | CPU 6m、内存 RSS 268Mi（limits 384Mi 内，无 OOMKilled）✓ |
+| H2 持久化 | PVC `greentune-data-pvc` 仍 Bound（1Gi RWO openebs-lvmpv），`SPRING_SQL_INIT_MODE=never` 保持不重建表 ✓ |
+
+**3）线上验收（https://greentune.sealoshzh.site，全部通过）**
+| 验收项 | 实测结果 | 判定 |
+|---|---|---|
+| `/api/home` | HTTP 200，**code=0**，data keys=[banners,playlists,newSongs,recommendSongs,charts,singers] | ✓ |
+| `/api/health` | HTTP 200，**code=0**，status=UP、db=UP、dbPingMs=18、profile=h2 | ✓ |
+| 首页 HTTP + 版本戳 | HTTP 200，解压后 93130 字节，版本戳集合 {20261229i, 20261230a, **20261231a**}，`assets/js/app.js?v=20261231a` 在位 | ✓ |
+| LCP 预载 | `<link rel="preload" as="image" href="assets/img/slides/s1.jpg" fetchpriority="high">` 在位 | ✓ |
+| `/index.html` 缓存头 | `Cache-Control: no-cache` + `ETag: W/"1a2ca3815f8-189e6"` + `Last-Modified` | ✓ |
+| assets 缓存头 | `Cache-Control: max-age=604800, public` + `ETag`（js `W/"1a2ca3815f8-5d47c"`、css `W/"1a2ca3815f8-134b1"`、jpg `W/"1a2ca3815f8-1d101"`） | ✓ |
+| gzip | `/index.html` **content-encoding: gzip**（93130 → 23824 字节，压缩率 74.4%）、CSS gzip、JSON API gzip | ✓ |
+| 304 重验证 | `If-None-Match`（含 `W/` 前缀原样与去前缀两种）→ **304**；`If-Modified-Since` → **304**；两者同发（浏览器真实行为）→ **304** | ✓ |
+| 首屏图片 + 轮播 | 真实浏览器实测：hero 显示真实照片背景（蝴蝶/女性特写，非空白），标题「320kbps 高品质随时畅享」+ 简介 + 两枚按钮 + 进度条齐全；点「下一张」后切到另一张（三人合影），标题文案同步更换 | ✓ |
+| 静态图片 | s1/s2/s3/s4/s5、b1/b2/b3 全部 HTTP 200（LCP 图 s1.jpg = 119041 字节） | ✓ |
+| console | 真实浏览器 console **无 JS 异常**；仅音频流 `net::ERR_ABORTED`（播放器主动中断，与本次发布无关） | ✓ |
+| `/api/home` 延迟 | 40 次采样：avg 38ms、p95 41ms、max 210ms、**0 次 >1s**（探针 timeoutSeconds=1 无风险） | ✓ |
+
+**4）公网前端验收（https://biu-king.github.io/greentune/）**
+| 验收项 | 实测结果 | 判定 |
+|---|---|---|
+| 首页 | HTTP 200，100838 字节，**版本戳含 20261231a** | ✓ |
+| `assets/js/app.js?v=20261231a` | HTTP 200，382076 字节，ETag `"6b35d0e0-5d47c"` | ✓ |
+| `assets/css/ins-2026.css?v=20261229i` | HTTP 200，79025 字节 | ✓ |
+| `assets/img/slides/s1.jpg?v=20261229i` | HTTP 200，119041 字节 | ✓ |
+| 内容一致性 | Pages 的 index.html 与 app.js 与仓库版本**逐字节相同**（仅行尾 CRLF↔LF 差异，规范化后完全一致） | ✓ |
+| gzip | Pages 侧 app.js `Content-Encoding: gzip`（GitHub 侧统一处理） | ✓ |
+
+**5）本次发布附带发现的两条既有问题（非本次发布引入，未擅自修改）**
+- **P1 · ≤390px 移动端 banner「立即播放」按钮被裁切 6-13px**：CDP 精确测量（390px 视口）显示 `.banner` 高 130px、`.slide` 底边 197px，而按钮底边 203px（溢出 6px；360px 溢出 12px、375px 溢出 13px）。根因是 `@media (max-width: 390px)` 块里的 `.banner { height: 130px }` 覆盖了 `@media (max-width: 480px)` 块的 240px。**该 390px 块在旧 master 580cde4 完全相同（130px），而本批只把 480px 块从 200px 提到 240px**，故属既有缺陷、且本次改动反而缩小了裁切幅度。393px 及以上视口（banner 240px）按钮不裁切。需在 390px 块同步抬高 banner 高度或缩小 slide 内边距。
+- **P2 · 启动后周期性 ERROR 日志**：容器日志出现 `GlobalExceptionHandler: unhandled error`，根因全部是客户端在响应体写完前断开（`Connection reset by peer` / `Broken pipe`，堆栈止于 `AbstractJackson2HttpMessageConverter.writeInternal`），**与应用缺陷无关**；`GlobalExceptionHandler` 本次未改动。复现实验：Pod 内 `curl ... | head -c 50`（管道提前关闭）可稳定复现同类日志，而正常完整读取请求不产生。空载 150s 观察仅 4 条，Pod restarts=0、Ready 正常、API code=0。
+
+### 回滚方案（若需回滚，等用户判断，不自行执行）
+```powershell
+# 1) 代码回退 master 到 580cde4（显式 refspec + force-with-lease）
+git push origin 580cde4:master --force-with-lease
+
+# 2) Sealos 回退到旧镜像 digest（Recreate 策略，Pod 会被替换）
+$env:KUBECONFIG="C:\Users\李炳辉biubiu\.sealos\kubeconfig"
+kubectl -n ns-6f79t2ir set image deployment/greentune `
+  greentune-server=ghcr.io/biu-king/greentune-server@sha256:006ebc35c1c27c72e78286dcbd49d4d555d769bc6b9675dc800d679ce8091ef0
+kubectl -n ns-6f79t2ir rollout status deployment/greentune --timeout=300s
+```
+
+### 发布状态
+**已发布并验收通过**：master=7c15496；Pages run 52896659900 success；镜像 run 52896659863 success；Sealos Pod greentune-5dddcbb859-v2bwc 运行新 digest sha256:21131042327c...，就绪耗时 73.4s。线上 API/首页/缓存头/gzip/304/首屏轮播/公网前端**全部通过**。两条附带发现（≤390px banner 按钮裁切、客户端断连 ERROR 日志）均为既有问题，不阻塞本次发布，已留待后续批次处理。
+
 ## v20261231d — Sealos 后端恢复 + 降本 + H2 持久化 + JVM 内存策略修正（2026-12-31）
 
 ### 改了什么

@@ -112,3 +112,14 @@
 - **模板里的旧 JVM 参数是「未来爆炸的地雷」**：本次线上 Pod 里本就没有 `JAVA_TOOL_OPTIONS`（env/secret/镜像 ENV 均无），JVM 用的是默认策略——真正把 `-Xmx512m` 藏住的是 **`.sealos/template/greentune/index.yaml`**。从模板再部署会把 512m 带出来撞 384Mi limits。**改运行时参数必须同步改模板，否则「下次从模板部署」会静默回退。**
 - **CPU limits 不能按「看着够用」下调**：本轮首试把 limits.cpu 压到 250m，结果启动超出 liveness 90s 窗口被反复杀（restarts=2），回调 400m 才稳定——**启动峰值 ≥ 稳态用量**，limits 要按启动峰值而非稳态 RSS/CPU 定。
 - 资源 requests/limits 的正确关系：**requests 贴近稳态实测**（本轮 CPU 200m→100m、内存 256Mi 不动）、**limits 留启动峰值余量**（limits.cpu 400m、limits.memory 512Mi→384Mi）；降 requests 不降 limits 才是真正的省钱杠杆。
+
+## 12. 上线验收方法论（2026-12-31 实战沉淀）
+- **发布分支 ≠ 可直接 push 的分支**：本项目 release 分支的 upstream 指向 master，裸 `git push` 会误推；必须 `git push origin <branch>:<target>` 显式 refspec。推前先 `git merge-base --is-ancestor origin/master HEAD` 确认快进关系。
+- **代理（ingress）返回的 ETag 要用 node 而不是 PowerShell curl 验证**：`curl.exe -H 'If-None-Match: W/"xxx"'` 在 PowerShell 里双引号被吞，实测会把 304 误判成 200，得出「ETag 失效」的错误结论。**用 node `https.request` 显式设 header 才能测准**——本次即因此从「假故障」修正为「304 正常」。
+- **判断 304 是否真的生效，要同时测四种组合**：原样 ETag（含 `W/`）、去 `W/` 前缀、`If-Modified-Since`、两者同发（浏览器真实行为）。只测一种容易误判。
+- **`Content-Type` 决定 gzip 是否命中**：Spring/Tomcat 对 `.js` 返回 `text/javascript`，而 `server.compression.mime-types` 里写的是 `application/javascript` → **JS 资源永远不会被压缩**（本次实测 app.js 无 `content-encoding`，CSS/HTML/JSON 有）。要压 JS 必须把 `text/javascript` 也加进 mime-types。
+- **判断「客户端断连」类 ERROR 日志的复现法**：在 Pod 内 `curl <接口> | head -c 50`（管道提前关闭让 SIGPIPE 打断响应体写出）可稳定复现 `Connection reset by peer` + `ClientAbortException`；完整读取则不产生。**这类日志与应用缺陷无关**，但要如实记为「客户端提前断开」而不是「服务端报错」。
+- **移动端裁切要用 CDP 量，不能靠截图目测**：用 `Emulation.setDeviceMetricsOverride` 设 390×844，再比较 `.banner` / `.slide` / 按钮三者的 `getBoundingClientRect().bottom`，才能给出「溢出 6px」这样的可判定结论。**且必须逐档位扫（360/375/390/393/412/430）**——本次正是 393px 一档不裁切、390px 及以下裁切，才定位到是 `@media (max-width: 390px)` 的旧规则覆盖了新规则。
+- **媒体查询「后写的更窄断点」会覆盖「先写的更宽断点」**：本项目 `@media (max-width: 480px)` 写 240px banner，后面的 `@media (max-width: 390px)` 写 130px，390px 视口同时命中两条 → 130px 生效。**改 banner 高度必须同步所有更窄断点**，否则「改了没生效」会被误判为浏览器缓存问题。
+- **本次发布做「既有缺陷」判定的方法**：对比旧 master 的同名 CSS 块与本次 diff（`git show 580cde4:assets/css/ins-2026.css`）→ 390px 块逐字节相同 → 判定为既有缺陷、本次改动反而缩小了裁切幅度，**不阻塞发布、不擅自修改**，交由用户决策。
+
