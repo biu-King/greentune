@@ -3,6 +3,38 @@
 > 约定：每次更新必须在此追加条目——**改了什么 / 为什么改 / 涉及文件 / 验证方式 / 验证结果**。
 > 20261229a–e 为补记（依据 git log 与项目记忆归档）；20261229f 起由当轮任务实时记录。
 
+## v20261231a — S2：Go 流式路由超时治理（2026-12-31）
+
+### 改了什么
+- **Go 侧（`greentune-go/routetimeout.go` 新增，`greentune-go/main.go` 注册）**：用 fasthttp 的 `Server.HeaderReceived` 回调**按路由**覆盖写超时——流式音频路由 `/api/*/stream/*` 放宽到 `10m`，其余路由显式保留 `30s`；全局 `fiber.Config.WriteTimeout` 仍为 `30s` 不动（仅覆盖非流路由）。`ReadTimeout 15s`、KeepAlive/Idle 30s、`pkg.go` 中 `streamClient` 的阶段守卫（Dial 10s / TLS 10s / ResponseHeaderTimeout 15s）全部保留。
+- **nginx 侧（`nginx.conf`）**：`/api/` location 内补 `proxy_read_timeout 300s;` 与 `proxy_send_timeout 300s;`；`proxy_buffering off` / `proxy_cache off` / `proxy_request_buffering off` / `chunked_transfer_encoding on` 及静态资源缓存头**全部未动**。
+
+### 为什么改
+`greentune-go/main.go` 原先全局 `WriteTimeout: 30s`。fasthttp v1.51.0 的写 deadline 在 **handler 返回之后**才设置（`server.go`：`writeTimeout` → `SetWriteDeadline`），因此它覆盖**整个响应体写出**，而非仅握手/首字节。实测上游取流单曲需 12.8–23.5s，500KB/s 移动网络下写出 31MB 音频需约 60s——**远超 30s，会被服务端主动掐断**，客户端表现为音频中途截断。`nginx` 的 `/api/` 反代未设 `proxy_read_timeout`/`proxy_send_timeout`，默认 60s，会在 Go 侧已放宽后**二次掐断**长响应，故两处必须一起改。
+
+### 涉及文件
+`greentune-go/routetimeout.go`（新增）、`greentune-go/main.go`、`nginx.conf`、`docs/history/CHANGELOG.md`、`docs/history/LESSONS.md`。
+
+### 验证方式
+1. `go vet ./...` + `go build`（均在 `greentune-go/` 下，退出码 0、无输出）。
+2. **BEFORE/AFTER 慢速截断测试**：本地起 Go 服务（:9091），曲目 `32419095`（777s / 31,076,354B，≥300s），客户端按 **500KB/s** 限速读取，按 **Content-Length 比对实际字节数**判截断（不看 curl 退出码）。BEFORE 3 次、AFTER 1 次。
+3. **BEFORE/AFTER B3 六路并行同曲**：同一曲目并行 6 个请求，逐路核对字节数是否等于完整长度。
+4. **per-route 覆盖生效性验证（隔离探针，与仓库 `routetimeout.go` 同一份回调逻辑）**：同一 fasthttp 进程、全局 `WriteTimeout=30s`，流路由回 `10m`、非流路由回 `30s`；服务端用 `SetBodyStreamWriter` **分块 64KB 写出**（使写真正阻塞），客户端读头后 45s 不读 body。
+5. **写 deadline 语义实测（隔离探针，同 fasthttp v1.51.0）**：连续分块写 + 5s deadline → **5.00s 准时 `i/o timeout`**；分块 64KB 写 + 30s deadline + 客户端 500KB/s → **30.00s 超时，只送出 16,121,856/31,076,354B**。
+
+### 验证结果
+- **慢速 500KB/s（31,076,354B）**：BEFORE 3 次均 **31,076,354B 全收到、截断率 0%**（耗时 60.63s / 60.78s / 61.06s）；AFTER 1 次 **31,076,354B 全收到、截断率 0%**（60.91s）。→ **未退化**。
+- **B3 六路并行同曲**：BEFORE **6/6 完整**（单路 52.86–78.40s）；AFTER **6/6 完整**（单路 52.62–63.17s）。→ **6/6 未退化**。
+- **per-route 覆盖生效（隔离探针）**：`/api/netease/stream/123`（10m）服务端**写完全部 67,108,864B**、客户端收全、无截断；`/api/banners`（30s）在 **458,752B 处报错截断**、客户端仅收到 192,512B。→ 同进程同全局 30s 下两类路由行为截然不同，**per-route 覆盖确实生效**。
+- **写 deadline 语义实测**：见上「验证方式 5」，**deadline 生效且准时**。
+
+### ⚠️ 验证局限（须如实记录，不以「0% 截断」当作缺陷已复现）
+本地 BEFORE 慢速测试同样 0% 截断，**并非说明 30s 写超时无害**，而是本机环境失真：仓库写路径为 `io.Copy(c.Response().BodyWriter(), resp.Body)`——fasthttp 的 `BodyWriter` 会把整个 body **全量缓冲进内存**，随后 `Response.Write` 对 31MB **一次性写出**；而本机 Windows 回环的 socket 缓冲可一次性吞下整个 body（实测单次 `Write(512MB)` 仅耗时 0.11s 且无错），**写永不阻塞 → 写 deadline 根本不会触发**。故本地无法用「全量缓冲后单次写」这条路径复现截断；截断只有在写真正阻塞时才会发生（已由上述分块写实测证明）。
+因此本次验证能证明的是：**① per-route 覆盖机制确实生效并把流路由 deadline 从 30s 放宽到 10m；② 改动后流路由与非流路由行为、并发能力均无退化；③ 慢速 500KB/s 下整曲成功率 100%、截断率 0%。** 「改动前在真实慢速移动网络下必然截断」这一生产结论，来自 fasthttp 写 deadline 语义的实测（30.00s 准时截断于 16.12MB/31.08MB）加上写路径为单次大 Write 的事实推导，**未经真实移动网络环境实测**。上线后建议在生产侧观察长音频请求的完整字节数与 `Content-Length` 是否一致以确认闭环。
+
+### 发布状态
+**仅本地 commit，未 push、未部署**（未触碰 GitHub Pages / Sealos / Docker 发布流程；未改根 Dockerfile、部署脚本、`assets/js` 脚本加载顺序）。
+
 ## v20261229h — 视觉打磨批（美术）+ QA 复核更正（2026-12-30）
 - **改了什么**：个性化中心（DIY）面板起点移至顶栏下方（修复 QA P0-D2 之 #diyClose 被顶栏遮挡）；复选框主题化；弹窗背景透明度调整；移动端 banner 高度 240px；PREMIUM 徽标对比度修正；沉浸页控件打磨；粒子下拉与色板重绘。
 - **为什么改**：美术视觉走查产出（TOKEN_AUDIT/MOBILE_LAYOUT_REVIEW 等，见团队 outbox\art\）+ QA 独立门禁复核发现 #diyClose 鼠标不可达（elementFromPoint=#loginBtn）。

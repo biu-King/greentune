@@ -46,6 +46,10 @@ func main() {
 		})
 	})
 
+	// 按路由区分写超时: 流式音频放宽, 其余沿用全局 30s
+	// 必须在 app.Listen 之前注册
+	registerRouteTimeouts(app)
+
 	// Banners / Charts / Playlists / Home
 	registerMetaRoutes(app)
 
