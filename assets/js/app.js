@@ -7136,24 +7136,6 @@
     });
   }
 
-  // AI 生成 Banner 图若在当前网络加载失败，自动回退到已验证稳定的 Pexels 图，避免裂图
-  function initGenImageFallback() {
-    $$('.slide__img[data-gen="1"]').forEach(function (el) {
-      var bg = el.getAttribute('data-bg') || el.getAttribute('style') || '';
-      var m = /url\(\s*['"]?([^'")]+)['"]?\s*\)/.exec(bg);
-      var url = m ? m[1] : '';
-      var fb = el.getAttribute('data-fallback') || '';
-      if (!url || !fb) return;
-      var im = new Image();
-      im.onerror = function () {
-        var v = "url('" + fb + "')";
-        el.setAttribute('data-bg', v);
-        el.style.backgroundImage = v;
-      };
-      im.src = url;
-    });
-  }
-
   /* ================= v20261225h p 批：音乐日历（日期表） + 今日节目时间表 ================= */
   // 日历事件只收录高置信度的音乐人生日（公历月-日，年度重复），不虚构专辑具体发行日期
   var GT_BIRTHDAYS = {
@@ -7411,7 +7393,6 @@
   function initDailyRefresh() {
     try { initDailyRail(); } catch (e) {}
     try { initSceneRail(); } catch (e) {}
-    try { initGenImageFallback(); } catch (e) {}
     try { initCalendarSchedule(); } catch (e) {}
   }
 
@@ -8499,7 +8480,9 @@
     var paused = false;
     var banner = $('#discover');
 
-    // 轮播图懒加载: 首屏只加载当前 + 下一张, 其余切换时再加载 (初始图片请求大幅减少)
+    // 轮播图懒加载 (v20261231a)：HTML 内联 background-image 已改为 data-bg，
+    // 浏览器解析阶段不再发起非首屏图片请求；首屏只应用第 1 张（LCP 图），
+    // 其余在切到之前再拉，避免与 LCP 图抢 4G 带宽
     var allSlideEls = $$('.slide');
     allSlideEls.forEach(function (sl) {
       sl.querySelectorAll('.slide__img, .slide__mosaic i').forEach(function (el) {
@@ -8507,6 +8490,45 @@
         if (bg && bg !== 'none') { el.setAttribute('data-bg', bg); el.style.backgroundImage = 'none'; }
       });
     });
+    // 从 data-bg 里取出图片 URL
+    function bgUrl(el) {
+      var m = /url\(\s*['"]?([^'")]+)['"]?\s*\)/.exec(el.getAttribute('data-bg') || '');
+      return m ? m[1] : '';
+    }
+    // AI 生成图加载失败时回退到已验证稳定的 Pexels 图：
+    // 只在该图真正被应用时才探测，避免首屏主动拉取非首屏大图
+    function probeGenFallback(el) {
+      if (el.getAttribute('data-gen') !== '1') return;
+      if (el.getAttribute('data-gen-probed')) return;
+      el.setAttribute('data-gen-probed', '1');
+      var url = bgUrl(el);
+      var fb = el.getAttribute('data-fallback') || '';
+      if (!url || !fb) return;
+      var im = new Image();
+      im.onerror = function () {
+        var v = "url('" + fb + "')";
+        el.setAttribute('data-bg', v);
+        el.style.backgroundImage = v;
+      };
+      im.src = url;
+    }
+    // 预取下一张背景（进浏览器缓存），自动轮播切换时不出现空白背景
+    var prefetched = {};
+    function prefetchSlide(i) {
+      var n = allSlideEls.length;
+      if (!n) return;
+      var k = ((i % n) + n) % n;
+      if (prefetched[k]) return;
+      prefetched[k] = true;
+      var sl = allSlideEls[k];
+      if (!sl) return;
+      sl.querySelectorAll('[data-bg]').forEach(function (el) {
+        var u = bgUrl(el);
+        if (!u) return;
+        var im = new Image();
+        im.src = u;
+      });
+    }
     function loadSlide(i) {
       var n = allSlideEls.length;
       if (n <= 0) return;
@@ -8515,11 +8537,20 @@
       sl.querySelectorAll('[data-bg]').forEach(function (el) {
         if (!el.style.backgroundImage || el.style.backgroundImage === 'none') {
           el.style.backgroundImage = el.getAttribute('data-bg');
+          probeGenFallback(el);
+          // 本张背景就绪后再预取下一张（此时 LCP 图已加载完，不抢首屏带宽）
+          var u = bgUrl(el);
+          if (u) {
+            var im = new Image();
+            im.onload = function () {
+              setTimeout(function () { prefetchSlide(i + 1); }, 500);
+            };
+            im.src = u;
+          }
         }
       });
     }
     loadSlide(0);
-    loadSlide(1);
 
     function go(i, dir) {
       var n = slides.length;

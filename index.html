@@ -53,8 +53,9 @@
 <meta name="theme-color" content="#0b1020">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<!-- 首屏轮播 LCP 图本地预加载（v20261224j 起 banner 图全部本地化，与 slide 0 同 URL 命中缓存） -->
-<link rel="preload" as="image" href="assets/img/slides/s1.jpg?v=20261229i">
+<!-- 首屏轮播 LCP 图本地预加载（v20261224j 起 banner 图全部本地化，与 slide 0 同 URL 命中缓存）
+     v20261231a：补 fetchpriority="high"，4G 下让 LCP 图优先于字体/其余图片下载 -->
+<link rel="preload" as="image" href="assets/img/slides/s1.jpg?v=20261229i" fetchpriority="high">
 <!-- 首屏CDN预连接(v20261225i精简: 同一域名不再重复preconnect+dns-prefetch, preconnect已含DNS+TLS握手) -->
 <link rel="preconnect" href="https://music.163.com" crossorigin>
 <link rel="preconnect" href="https://p1.music.126.net" crossorigin>
@@ -420,7 +421,7 @@
           </div>
         </article>
         <article class="slide" data-slide="1">
-          <div class="slide__img" style="background-image:url('assets/img/slides/s2.jpg?v=20261229i')"></div>
+          <div class="slide__img" data-bg="url('assets/img/slides/s2.jpg?v=20261229i')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
@@ -437,7 +438,7 @@
           </div>
         </article>
         <article class="slide" data-slide="2">
-          <div class="slide__img" style="background-image:url('assets/img/slides/s3.jpg?v=20261229i')"></div>
+          <div class="slide__img" data-bg="url('assets/img/slides/s3.jpg?v=20261229i')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
@@ -454,7 +455,7 @@
           </div>
         </article>
         <article class="slide" data-slide="3">
-          <div class="slide__img" data-gen="1" data-fallback="assets/img/slides/s3.jpg?v=20261229i" style="background-image:url('assets/img/banners/b1.jpg?v=20261229i')"></div>
+          <div class="slide__img" data-gen="1" data-fallback="assets/img/slides/s3.jpg?v=20261229i" data-bg="url('assets/img/banners/b1.jpg?v=20261229i')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
@@ -471,7 +472,7 @@
           </div>
         </article>
         <article class="slide" data-slide="4">
-          <div class="slide__img" data-gen="1" data-fallback="assets/img/slides/s1.jpg?v=20261229i" style="background-image:url('assets/img/banners/b2.jpg?v=20261229i')"></div>
+          <div class="slide__img" data-gen="1" data-fallback="assets/img/slides/s1.jpg?v=20261229i" data-bg="url('assets/img/banners/b2.jpg?v=20261229i')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
@@ -489,10 +490,10 @@
         </article>
         <article class="slide" data-slide="5">
           <div class="slide__mosaic" aria-hidden="true">
-            <i style="background-image:url('assets/img/banners/m4.jpg?v=20261229i')"></i>
-            <i style="background-image:url('assets/img/banners/m1.jpg?v=20261229i')"></i>
-            <i style="background-image:url('assets/img/banners/m5.jpg?v=20261229i')"></i>
-            <i style="background-image:url('assets/img/banners/m6.jpg?v=20261229i')"></i>
+            <i data-bg="url('assets/img/banners/m4.jpg?v=20261229i')"></i>
+            <i data-bg="url('assets/img/banners/m1.jpg?v=20261229i')"></i>
+            <i data-bg="url('assets/img/banners/m5.jpg?v=20261229i')"></i>
+            <i data-bg="url('assets/img/banners/m6.jpg?v=20261229i')"></i>
           </div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
@@ -510,7 +511,7 @@
           </div>
         </article>
         <article class="slide" data-slide="6">
-          <div class="slide__img" style="background-image:url('assets/img/slides/s4.jpg?v=20261229i')"></div>
+          <div class="slide__img" data-bg="url('assets/img/slides/s4.jpg?v=20261229i')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
@@ -528,10 +529,10 @@
         </article>
         <article class="slide" data-slide="7">
           <div class="slide__mosaic" aria-hidden="true">
-            <i style="background-image:url('assets/img/banners/m2.jpg?v=20261229i')"></i>
-            <i style="background-image:url('assets/img/banners/m3.jpg?v=20261229i')"></i>
-            <i style="background-image:url('assets/img/banners/m7.jpg?v=20261229i')"></i>
-            <i style="background-image:url('assets/img/banners/m8.jpg?v=20261229i')"></i>
+            <i data-bg="url('assets/img/banners/m2.jpg?v=20261229i')"></i>
+            <i data-bg="url('assets/img/banners/m3.jpg?v=20261229i')"></i>
+            <i data-bg="url('assets/img/banners/m7.jpg?v=20261229i')"></i>
+            <i data-bg="url('assets/img/banners/m8.jpg?v=20261229i')"></i>
           </div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
@@ -549,7 +550,7 @@
           </div>
         </article>
         <article class="slide" data-slide="8">
-          <div class="slide__img" data-gen="1" data-fallback="assets/img/slides/s5.jpg?v=20261229i" style="background-image:url('assets/img/banners/b3.jpg?v=20261229i')"></div>
+          <div class="slide__img" data-gen="1" data-fallback="assets/img/slides/s5.jpg?v=20261229i" data-bg="url('assets/img/banners/b3.jpg?v=20261229i')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
@@ -567,10 +568,10 @@
         </article>
         <article class="slide" data-slide="9">
           <div class="slide__mosaic" aria-hidden="true">
-            <i style="background-image:url('assets/img/banners/m9.jpg?v=20261229i')"></i>
-            <i style="background-image:url('assets/img/banners/m10.jpg?v=20261229i')"></i>
-            <i style="background-image:url('assets/img/banners/m11.jpg?v=20261229i')"></i>
-            <i style="background-image:url('assets/img/banners/m12.jpg?v=20261229i')"></i>
+            <i data-bg="url('assets/img/banners/m9.jpg?v=20261229i')"></i>
+            <i data-bg="url('assets/img/banners/m10.jpg?v=20261229i')"></i>
+            <i data-bg="url('assets/img/banners/m11.jpg?v=20261229i')"></i>
+            <i data-bg="url('assets/img/banners/m12.jpg?v=20261229i')"></i>
           </div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
@@ -588,7 +589,7 @@
           </div>
         </article>
         <article class="slide" data-slide="10">
-          <div class="slide__img" style="background-image:url('assets/img/slides/s5.jpg?v=20261229i')"></div>
+          <div class="slide__img" data-bg="url('assets/img/slides/s5.jpg?v=20261229i')"></div>
           <div class="slide__overlay"></div>
           <div class="slide__particles"></div>
           <div class="slide__body">
@@ -1401,7 +1402,7 @@
 <script defer src="assets/js/settings-sync.js?v=20261229i"></script>
 <script defer src="assets/js/online.js?v=20261229i"></script>
 <script defer src="assets/js/stage.js?v=20261229i"></script>
-<script defer src="assets/js/app.js?v=20261230a"></script>
+<script defer src="assets/js/app.js?v=20261231a"></script>
 <script defer src="assets/js/aurora-stage.js?v=20261229i"></script>
 <script defer src="assets/js/scene-fx.js?v=20261229i"></script>
 <script defer src="assets/js/interactions.js?v=20261229i"></script>
