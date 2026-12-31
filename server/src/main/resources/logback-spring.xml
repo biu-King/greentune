@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  GreenTune Java 后端日志配置（Spring Boot 识别 logback-spring.xml）。
+  目标：长期运行不写满磁盘 —— 按「天 + 单文件大小」双维度滚动，并设总量上限。
+  日志目录：取 logging.file.path（容器内可用 LOGGING_FILE_PATH 指定），
+  未配置时默认 ./logs（相对进程工作目录，即本地 server/logs）。
+  console appender 复用 Spring Boot 内置定义，保持与框架一致的输出格式。
+-->
+<configuration>
+
+    <!-- Spring Boot 内置默认：日志级别、CONSOLE_LOG_PATTERN 等 -->
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+    <springProperty scope="context" name="LOG_DIR" source="logging.file.path" defaultValue="./logs"/>
+    <!-- 滚动阈值可外部覆盖（便于灰度验证），默认：单文件 50MB / 保留 7 天 / 总量封顶 1GB -->
+    <springProperty scope="context" name="LOG_MAX_FILE_SIZE"
+                    source="logging.logback.rolling.max-file-size" defaultValue="50MB"/>
+    <springProperty scope="context" name="LOG_MAX_HISTORY"
+                    source="logging.logback.rolling.max-history" defaultValue="7"/>
+    <springProperty scope="context" name="LOG_TOTAL_SIZE_CAP"
+                    source="logging.logback.rolling.total-size-cap" defaultValue="1GB"/>
+
+    <!-- 控制台：容器/本地实时输出，便于 docker logs / kubectl logs 观察 -->
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <!-- 文件：按天滚动 + 单文件超 50MB 即再切一份，归档 .gz 压缩；最多留 7 天且总量封顶 1GB -->
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_DIR}/greentune-server.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_DIR}/greentune-server.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
+            <maxFileSize>${LOG_MAX_FILE_SIZE}</maxFileSize>
+            <maxHistory>${LOG_MAX_HISTORY}</maxHistory>
+            <totalSizeCap>${LOG_TOTAL_SIZE_CAP}</totalSizeCap>
+            <cleanHistoryOnStart>true</cleanHistoryOnStart>
+        </rollingPolicy>
+        <encoder>
+            <pattern>${CONSOLE_LOG_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <!-- 异步包装文件 appender：磁盘 IO 慢时不拖慢接口响应；队列满则丢弃而非无限堆积 -->
+    <appender name="ASYNC_FILE" class="ch.qos.logback.classic.AsyncAppender">
+        <queueSize>1024</queueSize>
+        <discardingThreshold>0</discardingThreshold>
+        <neverBlock>true</neverBlock>
+        <appender-ref ref="FILE"/>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="ASYNC_FILE"/>
+    </root>
+
+</configuration>

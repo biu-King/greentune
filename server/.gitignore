@@ -2,3 +2,4 @@ target/
 uploads/
 *.log
 .h2/
+logs/

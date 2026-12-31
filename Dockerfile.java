@@ -17,7 +17,13 @@ COPY server/target/greentune-server-1.0.0.jar /app/app.jar
 COPY index.html        /app/static/
 COPY assets            /app/static/assets/
 
-ENV JAVA_OPTS="-Xms64m -Xmx256m" \
+# JVM 参数：
+# - MaxRAMPercentage：堆按「容器内存限额」百分比计算（JDK10+ 默认感知 cgroup），
+#   不再按宿主机物理内存估算，避免容器内堆被撑爆被 OOMKill。
+# - ExitOnOutOfMemoryError：堆内存耗尽时 JVM 直接退出（退出码 3），
+#   交给编排器重启，而不是在 OOM 边缘半死不活地继续服务。
+# 注意：不与 -Xmx 同时使用 —— 显式 -Xmx 会让 MaxRAMPercentage 失效。
+ENV JAVA_OPTS="-XX:InitialRAMPercentage=25 -XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError" \
     GT_STATIC_DIR="/app/static" \
     SERVER_PORT="9090" \
     SPRING_PROFILES_ACTIVE="h2"
