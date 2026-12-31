@@ -123,3 +123,8 @@
 - **媒体查询「后写的更窄断点」会覆盖「先写的更宽断点」**：本项目 `@media (max-width: 480px)` 写 240px banner，后面的 `@media (max-width: 390px)` 写 130px，390px 视口同时命中两条 → 130px 生效。**改 banner 高度必须同步所有更窄断点**，否则「改了没生效」会被误判为浏览器缓存问题。
 - **本次发布做「既有缺陷」判定的方法**：对比旧 master 的同名 CSS 块与本次 diff（`git show 580cde4:assets/css/ins-2026.css`）→ 390px 块逐字节相同 → 判定为既有缺陷、本次改动反而缩小了裁切幅度，**不阻塞发布、不擅自修改**，交由用户决策。
 
+
+## 13. 390px banner 裁切修复（2026-12-31）
+- 窄断点会覆盖宽断点：`@media(max-width:390px)` 的 `height:130px` 覆盖了 `@media(max-width:480px)` 的 240px，只改宽断点等于白改。
+- 修法用 `min-height` 而不是再写死一个 `height`，内容多时能自然撑开。
+- 验收用 CDP 逐档量 banner 高度、按钮 bottom、scrollWidth，四档 × 双主题 + console 0 error 才算过。

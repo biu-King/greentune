@@ -1322,7 +1322,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .player__center .ctrl { width: 26px !important; height: 26px !important; }
   .player__center .ctrl--play { width: 30px !important; height: 30px !important; }
 
-  .banner { height: 130px !important; }
+  .banner { min-height: 240px; }
   .slide__title { font-size: clamp(14px, 4vw, 18px) !important; }
   .slide__desc { font-size: 10px !important; }
 

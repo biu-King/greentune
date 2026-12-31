@@ -5,6 +5,14 @@
 > 20261229i / 20261230a 为 2026-12-31 归档时按 git log 补记；20261231b–d 为当轮实时记录。
 > 条目序号按批次递增，与前端资源戳 `?v=` 各自独立（S2 批无前端资产改动，占用 20261231a 序号；首屏提速批的 `assets/js/app.js` 资源戳为 20261231a）。
 
+## v20261231f — 修复 390px 以下首页 banner「立即播放」按钮裁切（2026-12-31）
+
+- 改了什么：`assets/css/ins-2026.css` 的 `@media (max-width:390px)` 块内 `.banner { height:130px !important; }` 改为 `.banner { min-height:240px; }`，不再覆盖 480px 断点的 240px。
+- 为什么改：390px 及以下 130px 高度装不下 banner 内容，按钮被裁；实测 390px 溢 6px、375px 溢 13px、360px 溢 12px。
+- 涉及文件：assets/css/ins-2026.css、index.html（ins-2026.css ?v=20261231b）。
+- 验证方式：tools/banner_probe.py，Playwright + 系统 Edge，CDP 设 320/360/375/390 四档 × 深/浅主题，量 banner 高度与按钮底部余量。
+- 验证结果：四档均 240px，按钮底部余量 -44.6/-51.6/-50.9/-50.3px，横向无溢出，console 0 error，PASS。
+
 ## v20261231e — 上线发布：release/20261228d → master（commit 7c15496，2026-12-31 11:45-12:10）
 
 ### 改了什么
